@@ -6,7 +6,7 @@ export const ST: any = { pending: 'Ожидает', confirmed: 'Подтверж
 export const BS: any = { draft: 'Черновик', pending: 'На проверке', approved: 'Одобрен', rejected: 'Отклонён', suspended: 'Приостановлен' }
 export const FT: any = { question: 'Вопрос', idea: 'Предложение', complaint: 'Жалоба', bug: 'Ошибка' }
 export const FS: any = { new: 'Новое', progress: 'В работе', answered: 'Отвечено', closed: 'Закрыто' }
-export const PLANS: any = { FREE: { price: 0, svc: 3, emp: 1, secure: false }, START: { price: 199, svc: 10, emp: 3, secure: false }, PRO: { price: 399, svc: 30, emp: 10, secure: true }, BUSINESS: { price: 799, svc: 999, emp: 999, secure: true } }
+export const PLANS: any = { FREE: { price: 0, svc: 5, emp: 2, promo: 1, secure: false, features: [] as string[] }, START: { price: 199, svc: 15, emp: 5, promo: 3, secure: false, features: [] as string[] }, PRO: { price: 399, svc: 50, emp: 15, promo: 10, secure: true, features: [] as string[] }, BUSINESS: { price: 799, svc: 999, emp: 999, promo: 50, secure: true, features: [] as string[] } }
 export const WD = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
 export const lim = (n: number) => n >= 999 ? 'без лимита' : String(n)
 
@@ -16,7 +16,7 @@ export const m2t = (m: number) => String(Math.floor(m / 60)).padStart(2, '0') + 
 export const t2m = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 export const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 export const nowStr = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace('T', ' ')
-export const fmtD = (d: string) => d.split('-').reverse().join('.')
+export const fmtD = (d: string) => (d || '').slice(0, 10).split('-').reverse().join('.')
 export const go = (p: string) => { location.hash = '#/' + p }
 export const notify = (d: any, userId: string, text: string) => d.notes.push({ id: uid(), userId, text, date: nowStr(), read: false })
 export const logA = (d: any, text: string) => d.log.unshift({ id: uid(), date: nowStr(), text })

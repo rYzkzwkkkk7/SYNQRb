@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { QRSection } from './qr'
 import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, FeedbackForm, PLANS, ST, BS, WD, lim, rub, t2m, today, uid, fmtD, notify, newBiz } from './ui'
 
 export default function Cab({ db, save, user }: any) {
@@ -106,10 +107,10 @@ export default function Cab({ db, save, user }: any) {
       {bk.length === 0 && <Empty t="Записей пока нет. Поделитесь ссылкой или QR-кодом." />}
       {view === 'list' ? sorted.map(row) : days.map((d) => <div key={d} className="space-y-2"><h3 className="font-bold text-sm text-slate-500">{fmtD(d)}</h3>{bk.filter((x: any) => x.date === d).sort((a: any, b: any) => a.time.localeCompare(b.time)).map(row)}</div>)}
     </>}
-    {tab === 'qr' && <><QR link={link} id={'qr-cab'} name={'synqr-' + mine.slug} /><a className={pri + ' block text-center'} href={'#/b/' + mine.slug}>Открыть как клиент</a></>}
+    {tab === 'qr' && <QRSection db={db} user={user} />}
     {tab === 'plan' && <>
-      <div className={card + ' space-y-1 text-sm'}><div className="flex justify-between"><b>Текущий тариф: {mine.plan}</b><Badge t="Активна" /></div><div>Начало: {fmtD(mine.planStart)} · Окончание: {mine.planEnd ? fmtD(mine.planEnd) : 'не ограничено'}</div><div className="text-xs text-slate-500">Платежи пока недоступны. Тариф назначает администратор SYNQR (тестовый режим).</div></div>
-      {Object.keys(PLANS).map((k) => <div key={k} className={card + ' text-sm ' + (k === mine.plan ? 'border-brand' : '')}><div className="flex justify-between"><b>{k}</b><b>{rub(PLANS[k].price)}/мес</b></div>Услуг: {lim(PLANS[k].svc)} · Сотрудников: {lim(PLANS[k].emp)}<br />Secure Booking (предоплата): {PLANS[k].secure ? 'в плане, платежи пока недоступны' : 'нет'}</div>)}
+      <div className={card + ' space-y-1 text-sm'}><div className="flex justify-between"><b>Текущий тариф: {mine.plan}</b><Badge t="Активна" /></div><div>Начало: {fmtD(mine.planStart)} · Окончание: {mine.planEnd ? fmtD(mine.planEnd) : 'не ограничено'}</div><div className="text-xs text-slate-500">Платежи пока недоступны. Тариф назначает администратор или выдаёт промокод (раздел SYNQRE).</div></div>
+      {Object.keys(PLANS).map((k) => <div key={k} className={card + ' text-sm ' + (k === mine.plan ? 'border-brand' : '')}><div className="flex justify-between"><b>{k}</b><b>{rub(PLANS[k].price)}/мес</b></div>Услуг: {lim(PLANS[k].svc)} · Сотрудников: {lim(PLANS[k].emp)}<br />Secure Booking (предоплата): {PLANS[k].secure ? 'в плане, платежи пока недоступны' : 'нет'}{(PLANS[k].features || []).map((f: string) => <div key={f} className="text-xs text-slate-500">• {f}</div>)}</div>)}
       <h2 className="font-bold">История изменений</h2>{mine.planLog.map((l: any, i: number) => <div key={i} className="text-sm text-slate-600">{fmtD(l.d)} — {l.p} ({l.by})</div>)}
     </>}
     {tab === 'fb' && <FeedbackForm db={db} save={save} user={user} />}

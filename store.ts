@@ -6,8 +6,9 @@ const env = (import.meta as any).env
 export const sb = env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY ? createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY) : null
 
 const KEY = 'synqr_demo_v2'
-const empty = () => ({ users: [], prof: {}, biz: [], bookings: [], reviews: [], notes: [], feedback: [], log: [], cats: [], fav: {} } as any)
+const empty = () => ({ users: [], prof: {}, biz: [], bookings: [], reviews: [], notes: [], feedback: [], log: [], cats: [], fav: {}, promotions: [], rules: [], ledger: [], perks: [], codes: [], redemptions: [], referrals: [], refCode: '' } as any)
 let CATS: any[] = []
+let RELOAD: any = null
 const catId = (n: string) => CATS.find((c) => c.name === n)?.id ?? null
 const st2db = (s: string) => s === 'suspended' ? 'blocked' : s === 'draft' ? 'pending' : s
 const st2app = (s: string) => s === 'blocked' ? 'suspended' : s
@@ -73,14 +74,20 @@ async function sync(prev: any, next: any, me: string) {
 // ---------- Чтение из Supabase ----------
 async function load() {
   const t = (n: string, o?: string) => { const q = sb!.from(n).select('*'); return o ? q.order(o) : q }
-  const [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, bz]: any[] = await Promise.all([t('business_categories', 'id'), t('businesses', 'created_at'), t('services'), t('employees'), t('employee_services'), t('subscriptions'), t('bookings'), t('reviews', 'created_at'), t('favorites'), t('notifications', 'created_at'), t('feedback', 'created_at'), t('admin_logs', 'created_at'), t('profiles'), sb!.rpc('public_busy')])
-  const bad = [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr].find((x) => x.error); if (bad) throw bad.error
+  const ses = await sb!.auth.getSession(), meId = ses.data.session?.user.id
+  const [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf, bz]: any[] = await Promise.all([t('business_categories', 'id'), t('businesses', 'created_at'), t('services'), t('employees'), t('employee_services'), t('subscriptions'), t('bookings'), t('reviews', 'created_at'), t('favorites'), t('notifications', 'created_at'), t('feedback', 'created_at'), t('admin_logs', 'created_at'), t('profiles'), t('subscription_plans'), t('promotions', 'created_at'), t('synqre_rules'), t('synqre_ledger', 'created_at'), t('synqre_perks'), t('promo_codes', 'created_at'), t('promo_redemptions', 'created_at'), t('referrals'), sb!.rpc('public_busy')])
+  const bad = [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf].find((x) => x.error); if (bad) throw bad.error
   CATS = c.data
   const d = empty(), today = new Date().toISOString().slice(0, 10)
   d.cats = c.data.map((x: any) => x.name)
+  pl.data.forEach((r: any) => { PLANS[r.plan] = { price: r.price_rub, svc: r.max_services, emp: r.max_employees, promo: r.max_promos, secure: r.plan === 'PRO' || r.plan === 'BUSINESS', features: (r.features || '').split('\n').filter(Boolean) } })
+  d.promotions = pm.data.map((r: any) => ({ id: r.id, bizId: r.business_id, svcId: r.service_id || '', title: r.title, desc: r.description || '', img: r.image_url || '', kind: r.kind, value: r.value, start: r.starts_on, end: r.ends_on, status: r.status }))
+  d.rules = rl.data; d.perks = pk.data; d.codes = pc.data; d.redemptions = rd.data; d.referrals = rf.data
+  d.ledger = sl.data.map((r: any) => ({ id: r.id, userId: r.user_id, amount: r.amount, reason: r.reason, kind: r.kind, date: (r.created_at || '').slice(0, 16).replace('T', ' ') })).reverse()
+  d.refCode = (pr.data.find((p: any) => p.id === meId) || {}).ref_code || ''
   d.biz = b.data.map((r: any) => {
     const s = sub.data.find((x: any) => x.business_id === r.id)
-    return { id: r.id, slug: r.slug, owner: r.owner_id, name: r.name, cat: c.data.find((x: any) => x.id === r.category_id)?.name || '', desc: r.description || '', addr: r.address || '', phone: r.phone || '', img: r.image_url || '', status: st2app(r.status), city: r.city || '', ownerName: r.owner_name || '', open: r.open_time || '09:00', close: r.close_time || '18:00', days: r.days || [1, 2, 3, 4, 5, 6], breakS: r.break_start || '', breakE: r.break_end || '', created: (r.created_at || '').slice(0, 10), plan: s?.plan || 'FREE', planStart: s?.plan_start || today, planEnd: s?.current_period_end || '', planLog: s?.plan_log || [],
+    return { id: r.id, slug: r.slug, owner: r.owner_id, name: r.name, cat: c.data.find((x: any) => x.id === r.category_id)?.name || '', desc: r.description || '', addr: r.address || '', phone: r.phone || '', img: r.image_url || '', status: st2app(r.status), city: r.city || '', ownerName: r.owner_name || '', open: r.open_time || '09:00', close: r.close_time || '18:00', days: r.days || [1, 2, 3, 4, 5, 6], breakS: r.break_start || '', breakE: r.break_end || '', created: (r.created_at || '').slice(0, 10), plan: !s?.current_period_end || new Date(s.current_period_end) > new Date() ? (s?.plan || 'FREE') : 'FREE', planStart: s?.plan_start || today, planEnd: (s?.current_period_end || '').slice(0, 10), boostUntil: r.boost_until || '', promoUntil: r.promo_until || '', designUntil: r.design_until || '', extraPromos: r.extra_promos || 0, planLog: s?.plan_log || [],
       services: sv.data.filter((x: any) => x.business_id === r.id).map((x: any) => ({ id: x.id, name: x.name, price: x.price_rub, min: x.duration_min, active: x.is_active, desc: x.description || '' })),
       employees: em.data.filter((x: any) => x.business_id === r.id).map((x: any) => ({ id: x.id, name: x.name, photo: x.photo || '', active: x.is_active, open: x.open_time || '', close: x.close_time || '', svc: es.data.filter((l: any) => l.employee_id === x.id).map((l: any) => l.service_id) })) }
   })
@@ -106,6 +113,7 @@ export function useDB(user: any) {
   me.current = user?.id || ''
   const set = (n: any) => { ref.current = n; setDb(n) }
   const reload = async () => { if (!sb || pend.current) return; try { set(await load()); setReady(true) } catch (e: any) { setErr(msg(e)); setReady(true) } }
+  RELOAD = reload
   useEffect(() => { if (!sb) return; reload(); const t = setInterval(reload, 20000); return () => clearInterval(t) }, [user?.id])
   const save = (fn: (d: any) => void) => {
     const prev = ref.current, next = structuredClone(prev); fn(next); set(next)
@@ -115,3 +123,6 @@ export function useDB(user: any) {
   }
   return [db, save, { ready, err, clear: () => setErr('') }] as const
 }
+
+export async function run(p: any) { const { data, error } = await p; if (error) throw new Error(error.message); await RELOAD?.(); return data }
+export function trackView(slug: string, src: string) { if (!sb) return; const k = 'v:' + slug + ':' + src; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); sb.rpc('track_view', { p_slug: slug, p_src: src }).then(() => {}) }

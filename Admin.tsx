@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Tariffs, Codes, Rewards, PromosMod } from './Admin2'
 import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, BS, ST, FT, FS, PLANS, uid, today, fmtD, notify, logA } from './ui'
 
 export default function Admin({ db, save }: any) {
@@ -9,7 +10,7 @@ export default function Admin({ db, save }: any) {
   const addCat = () => { const n = nc.trim(); if (n.length < 2 || db.cats.includes(n)) return setM('Введите новое название категории'); save((d: any) => { d.cats.push(n); logA(d, `Добавлена категория «${n}»`) }); setNc(''); setM('Готово') }
   const delCat = (c: string) => db.biz.some((b: any) => b.cat === c) ? setM('Категория используется компаниями, удалить нельзя') : save((d: any) => { d.cats = d.cats.filter((x: string) => x !== c); logA(d, `Удалена категория «${c}»`) })
   const pend = db.biz.filter((b: any) => b.status === 'pending').length, newFb = db.feedback.filter((x: any) => x.status === 'new').length
-  const tabs = [['st', 'Статистика'], ['mod', 'Модерация' + (pend ? ' (' + pend + ')' : '')], ['usr', 'Пользователи'], ['sub', 'Подписки'], ['fb', 'Обращения' + (newFb ? ' (' + newFb + ')' : '')], ['cat', 'Категории'], ['bk', 'Записи'], ['log', 'Журнал']]
+  const tabs = [['st', 'Статистика'], ['mod', 'Модерация' + (pend ? ' (' + pend + ')' : '')], ['usr', 'Пользователи'], ['tf', 'Тарифы'], ['pc', 'Промокоды'], ['rw', 'SYNQRE'], ['pm', 'Акции'], ['fb', 'Обращения' + (newFb ? ' (' + newFb + ')' : '')], ['cat', 'Категории'], ['bk', 'Записи'], ['log', 'Журнал']]
   const biz = (id: string) => db.biz.find((b: any) => b.id === id)?.name
   return <>
     <h1 className="text-xl font-bold">Администрирование</h1>
@@ -24,7 +25,10 @@ export default function Admin({ db, save }: any) {
         {b.status === 'suspended' && <button className={sec} onClick={() => setB(b, 'approved', 'Разблокирована')}>Разблокировать</button>}
         <a className={sec} href={'#/b/' + b.slug}>Открыть</a></div></div>)}
     {tab === 'usr' && db.users.map((u: any) => <div key={u.id} className={card + ' text-sm'}><b>{u.name}</b> <Badge t={u.role} /><div className="text-xs text-slate-500">{u.email}{db.biz.filter((b: any) => b.owner === u.id).map((b: any) => ' · ' + b.name).join('')}</div></div>)}
-    {tab === 'sub' && <><p className="text-xs text-slate-500">Тестовое назначение тарифа. Платежи не подключены.</p>{db.biz.map((b: any) => <div key={b.id} className={card + ' space-y-2'}><div className="flex justify-between"><b>{b.name}</b><Badge t={b.plan} /></div><select className={inp} value={b.plan} onChange={(e) => setPlan(b, e.target.value)}>{Object.keys(PLANS).map((p) => <option key={p} value={p}>{p} — {PLANS[p].price} ₽/мес</option>)}</select></div>)}</>}
+    {tab === 'tf' && <Tariffs db={db} />}
+    {tab === 'pc' && <Codes db={db} />}
+    {tab === 'rw' && <Rewards db={db} />}
+    {tab === 'pm' && <PromosMod db={db} />}
     {tab === 'fb' && (db.feedback.length ? db.feedback.map((x: any) => <div key={x.id} className={card + ' space-y-2 text-sm'}><div className="flex justify-between"><b>{x.topic}</b><Badge t={FS[x.status]} /></div><div className="text-xs text-slate-500">{FT[x.type]} · {x.userName} · {x.date}</div><p>{x.text}</p>{x.reply && <p className="text-brand">Ответ: {x.reply}</p>}
       <Area l="Ответ" value={rep[x.id] ?? ''} onChange={(e: any) => setRep({ ...rep, [x.id]: e.target.value })} />
       <div className="flex gap-2 flex-wrap"><button className={pri} onClick={() => (rep[x.id] || '').trim() ? setFb(x, 'answered', rep[x.id].trim()) : setM('Напишите ответ')}>Ответить</button><button className={sec} onClick={() => setFb(x, 'progress')}>В работу</button><button className={sec} onClick={() => setFb(x, 'closed')}>Закрыть</button></div></div>) : <Empty t="Обращений пока нет." />)}

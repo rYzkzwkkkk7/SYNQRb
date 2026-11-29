@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { sb, useDB } from './store'
+import { sb, useDB, run } from './store'
+import Promo from './Promo'
+import Wallet from './Wallet'
+import { QRSection } from './qr'
 import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, Stars, rating, rub, uid, go, seed, newBiz } from './ui'
 import Biz from './Biz'
 import Cab from './Cab'
@@ -42,21 +45,26 @@ export default function App() {
     return () => tg.BackButton.offClick(back)
   }, [tg, r.join('/')])
 
+  useEffect(() => { if (r[0] === 'auth' && r[2]) localStorage.setItem('synqr_ref', r[2]) }, [r.join('/')])
+  useEffect(() => { const c = localStorage.getItem('synqr_ref'); if (sb && user && c) { localStorage.removeItem('synqr_ref'); run(sb.rpc('use_referral', { p_code: c })).catch(() => {}) } }, [user?.id])
   const out = async () => { if (sb) await sb.auth.signOut(); else { localStorage.removeItem('synqr_session'); setUser(null) } go('') }
   const need = (role: string) => !user ? <div className={card}>Войдите, чтобы продолжить. <button className={pri + ' ml-2'} onClick={() => go('auth')}>Войти</button></div> : user.role !== role ? <div className={card}>Нет доступа к этому разделу.</div> : null
 
   let page: any
   if (!st.ready) page = <Empty t="Загрузка…" />
-  else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} />
+  else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
   else if (r[0] === 'cab') page = need('BUSINESS') || <Cab db={db} save={save} user={user} />
   else if (r[0] === 'me') page = need('CLIENT') || <Me db={db} save={save} user={user} />
   else if (r[0] === 'admin') page = need('ADMIN') || <Admin db={db} save={save} />
+  else if (r[0] === 'promo') page = <Promo db={db} user={user} />
+  else if (r[0] === 'wallet') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <Wallet db={db} user={user} />
+  else if (r[0] === 'qr') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <QRSection db={db} user={user} />
   else page = <Home db={db} user={user} all={r[0] === 'catalog'} />
 
   const mine = user?.role === 'BUSINESS' ? ['cab', 'Кабинет'] : user?.role === 'ADMIN' ? ['admin', 'Админ'] : ['me', 'Профиль']
   const unread = user ? db.notes.filter((n: any) => n.userId === user.id && !n.read).length : 0
-  const nav = (p: string, l: string) => <a href={'#/' + p} className={'text-sm font-semibold ' + (r[0] === p ? 'text-brand' : 'text-slate-500')}>{l}</a>
+  const nav = (p: string, l: any) => <a href={'#/' + p} className={'text-[13px] font-semibold ' + (r[0] === p ? 'text-brand' : 'text-slate-500')}>{l}</a>
   return (
     <div className="min-h-screen max-w-xl mx-auto pb-24">
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
@@ -67,8 +75,8 @@ export default function App() {
       </header>
       <main className="px-4 space-y-4">{page}</main>
       <nav className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 flex justify-around py-3 max-w-xl mx-auto" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
-        {nav('', 'Главная')}{nav('catalog', 'Каталог')}
-        {user ? nav(mine[0], mine[1] + (unread ? ' (' + unread + ')' : '')) : nav('auth', 'Войти')}
+        {nav('', 'Главная')}
+        {!user ? <>{nav('catalog', 'Каталог')}{nav('promo', 'Акции')}{nav('auth', 'Войти')}</> : user.role === 'ADMIN' ? <>{nav('promo', 'Акции')}{nav(mine[0], mine[1])}</> : <>{nav('promo', 'Акции')}{nav('qr', 'QR')}{nav('wallet', 'SYNQRE')}{nav(mine[0], mine[1] + (unread ? ' (' + unread + ')' : ''))}</>}
       </nav>
     </div>
   )
@@ -140,17 +148,18 @@ function Auth({ db, save, setUser, pre }: any) {
 }
 
 function BizCard({ b, db }: any) {
-  const rt = rating(db, b.id), prices = b.services.filter((s: any) => s.active).map((s: any) => s.price)
-  return <a href={'#/b/' + b.slug} className={card + ' flex gap-3 items-center block'}><Logo b={b} /><div className="min-w-0"><div className="font-bold truncate">{b.name}</div><div className="text-xs text-slate-500">{b.cat} · {b.city}</div><div className="text-xs mt-1 text-brand">{prices.length ? 'от ' + rub(Math.min(...prices)) : 'Услуги не добавлены'}{rt.n > 0 && <span className="ml-2 text-amber-600">★ {rt.avg.toFixed(1)} ({rt.n})</span>}</div></div></a>
+  const live = (t: string) => t && new Date(t) > new Date(), td = new Date().toISOString().slice(0, 10), hasPromo = (db.promotions || []).some((p: any) => p.bizId === b.id && p.status === 'active' && p.start <= td && p.end >= td), rt = rating(db, b.id), prices = b.services.filter((s: any) => s.active).map((s: any) => s.price)
+  return <a href={'#/b/' + b.slug} className={card + ' flex gap-3 items-center block'}><Logo b={b} /><div className="min-w-0"><div className="font-bold truncate">{b.name}{live(b.boostUntil) && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-brand/10 text-brand align-middle">Продвигается</span>}{hasPromo && <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-aqua/15 text-aqua align-middle">Акция</span>}</div><div className="text-xs text-slate-500">{b.cat} · {b.city}</div><div className="text-xs mt-1 text-brand">{prices.length ? 'от ' + rub(Math.min(...prices)) : 'Услуги не добавлены'}{rt.n > 0 && <span className="ml-2 text-amber-600">★ {rt.avg.toFixed(1)} ({rt.n})</span>}</div></div></a>
 }
 
 function Home({ db, user, all }: any) {
   const [q, setQ] = useState(''), [c, setC] = useState(''), [city, setCity] = useState(''), [sort, setSort] = useState('pop')
   const ok = db.biz.filter((b: any) => b.status === 'approved')
   const cities = [...new Set(ok.map((b: any) => b.city))] as string[]
+  const boosted = (b: any) => b.boostUntil && new Date(b.boostUntil) > new Date() ? 1 : 0
   const cnt = (b: any) => db.bookings.filter((x: any) => x.bizId === b.id).length
   const list = ok.filter((b: any) => (!c || b.cat === c) && (!city || b.city === city) && b.name.toLowerCase().includes(q.toLowerCase()))
-    .sort((a: any, b: any) => sort === 'rate' ? rating(db, b.id).avg - rating(db, a.id).avg : sort === 'name' ? a.name.localeCompare(b.name) : cnt(b) - cnt(a))
+    .sort((a: any, b: any) => boosted(b) - boosted(a) || (sort === 'rate' ? rating(db, b.id).avg - rating(db, a.id).avg : sort === 'name' ? a.name.localeCompare(b.name) : cnt(b) - cnt(a)))
   const filtering = all || q || c
   return <>
     <section className="rounded-3xl bg-gradient-to-br from-brand to-aqua text-white p-6">

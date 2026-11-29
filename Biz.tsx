@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { trackView } from './store'
+import { PromoList } from './Promo'
 import { card, pri, sec, Field, Area, Pill, Logo, QR, Stars, Empty, Msg, rating, rub, today, go, uid, fmtD, nowStr, freeSlots, notify, WD } from './ui'
 
-export default function Biz({ db, save, user, slug }: any) {
+export default function Biz({ db, save, user, slug, src }: any) {
   const b = db.biz.find((x: any) => x.slug === slug)
   const [svc, setSvc] = useState<any>(null), [emp, setEmp] = useState(''), [date, setDate] = useState(today()), [time, setTime] = useState(''), [res, setRes] = useState('')
   const [rv, setRv] = useState({ rating: 5, text: '' }), [rm, setRm] = useState('')
+  useEffect(() => { trackView(slug, src === 'qr' ? 'qr' : 'link') }, [slug])
   if (!b || (b.status !== 'approved' && b.owner !== user?.id && user?.role !== 'ADMIN')) return <Empty t="Бизнес не найден или ещё не опубликован." />
   const link = location.origin + location.pathname + '#/b/' + b.slug
   const emps = svc ? b.employees.filter((e: any) => e.active && e.svc.includes(svc.id)) : []
@@ -37,6 +40,7 @@ export default function Biz({ db, save, user, slug }: any) {
       {b.services.filter((s: any) => s.active).length === 0 && <p className="text-sm text-slate-500">Услуги пока не добавлены.</p>}
       {b.services.filter((s: any) => s.active).map((s: any) => <button key={s.id} onClick={() => pick(s)} className={'w-full flex justify-between text-left p-3 rounded-xl border ' + (svc?.id === s.id ? 'border-brand bg-brand/5' : 'border-slate-200')}><span>{s.name}<span className="block text-xs text-slate-500">{s.min} мин{s.desc ? ' · ' + s.desc : ''}</span></span><b>{rub(s.price)}</b></button>)}
     </div>
+    <PromoList db={db} bizId={b.id} />
     {b.employees.some((e: any) => e.active) && <div className={card + ' text-sm'}><b>Специалисты:</b> {b.employees.filter((e: any) => e.active).map((e: any) => e.name).join(', ')}</div>}
     {svc && <div className={card + ' space-y-3'}>
       <h2 className="font-bold">Запись: {svc.name}</h2>
