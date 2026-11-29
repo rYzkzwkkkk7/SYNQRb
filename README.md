@@ -14,11 +14,13 @@ React + TypeScript + Vite + Tailwind + Supabase + Telegram Mini App. Всё бе
 - Специалисты, управление категориями в админке, отзывы, интерфейс тарифов (таблицы в схеме есть).
 
 ## 1. Supabase
-1. supabase.com → войдите через Google/GitHub → New project.
-2. SQL Editor → New query → вставьте весь `supabase/schema.sql` → Run.
-3. Project Settings → API: скопируйте Project URL и anon public key (не service_role!).
-4. Authentication → URL Configuration: в Site URL укажите адрес вашего сайта после публикации.
-5. Администратор: выполните два SQL-запроса из конца `schema.sql`, подставив свой email.
+1. supabase.com → войдите
+2.
+3. через Google/GitHub → New project.
+4. SQL Editor → New query → вставьте весь `supabase/schema.sql` → Run.
+5. Project Settings → API: скопируйте Project URL и anon public key (не service_role!).
+6. Authentication → URL Configuration: в Site URL укажите адрес вашего сайта после публикации.
+7. Администратор: выполните два SQL-запроса из конца `schema.sql`, подставив свой email.
 
 ## 2. Код на GitHub (с Android)
 1. github.com → New repository (Public) → название `synqr`.
