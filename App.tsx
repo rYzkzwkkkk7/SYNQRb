@@ -1,20 +1,11 @@
 import { useEffect, useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { sb, useDB } from './store'
 import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, Stars, rating, rub, uid, go, seed, newBiz } from './ui'
 import Biz from './Biz'
 import Cab from './Cab'
 import Me from './Me'
 import Admin from './Admin'
 
-const env = (import.meta as any).env
-const sb = env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY ? createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY) : null
-
-const KEY = 'synqr_demo_v2'
-function useDB() {
-  const [db, setDb] = useState<any>(() => { try { return JSON.parse(localStorage.getItem(KEY) || '') } catch { return seed() } })
-  const save = (fn: (d: any) => void) => setDb((p: any) => { const n = structuredClone(p); fn(n); localStorage.setItem(KEY, JSON.stringify(n)); return n })
-  return [db, save] as const
-}
 const useRoute = () => {
   const [h, setH] = useState(location.hash || '#/')
   useEffect(() => { const f = () => setH(location.hash || '#/'); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
@@ -23,8 +14,8 @@ const useRoute = () => {
 const mapU = (u: any) => !u ? null : { id: u.id, email: u.email, name: u.user_metadata?.name || u.email, role: u.app_metadata?.role === 'ADMIN' ? 'ADMIN' : u.user_metadata?.role === 'BUSINESS' ? 'BUSINESS' : 'CLIENT' }
 
 export default function App() {
-  const [db, save] = useDB()
   const [user, setUser] = useState<any>(null)
+  const [db, save, st] = useDB(user)
   const [tg, setTg] = useState<any>(null)
   const r = useRoute()
 
@@ -55,7 +46,8 @@ export default function App() {
   const need = (role: string) => !user ? <div className={card}>Войдите, чтобы продолжить. <button className={pri + ' ml-2'} onClick={() => go('auth')}>Войти</button></div> : user.role !== role ? <div className={card}>Нет доступа к этому разделу.</div> : null
 
   let page: any
-  if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} />
+  if (!st.ready) page = <Empty t="Загрузка…" />
+  else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
   else if (r[0] === 'cab') page = need('BUSINESS') || <Cab db={db} save={save} user={user} />
   else if (r[0] === 'me') page = need('CLIENT') || <Me db={db} save={save} user={user} />
@@ -68,6 +60,7 @@ export default function App() {
   return (
     <div className="min-h-screen max-w-xl mx-auto pb-24">
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
+      {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
       <header className="px-4 pt-4 pb-2 flex items-center justify-between">
         <a href="#/" className="text-2xl font-black tracking-tight"><span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span></a>
         {user && <button className="text-sm text-slate-500" onClick={out}>Выйти</button>}

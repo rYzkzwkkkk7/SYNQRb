@@ -10,7 +10,7 @@ export const PLANS: any = { FREE: { price: 0, svc: 3, emp: 1, secure: false }, S
 export const WD = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
 export const lim = (n: number) => n >= 999 ? 'без лимита' : String(n)
 
-export const uid = () => Math.random().toString(36).slice(2, 10)
+export const uid = () => crypto.randomUUID()
 export const rub = (n: number) => Number(n).toLocaleString('ru-RU') + ' ₽'
 export const m2t = (m: number) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
 export const t2m = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
@@ -38,7 +38,7 @@ export const rating = (db: any, id: string) => { const r = db.reviews.filter((x:
 export const Logo = ({ b, big }: any) => b.img ? <img src={b.img} className={(big ? 'w-full h-40' : 'w-14 h-14') + ' rounded-2xl object-cover'} /> : <div className={(big ? 'w-full h-40 text-5xl' : 'w-14 h-14 text-xl') + ' rounded-2xl bg-gradient-to-br from-brand to-aqua text-white font-black flex items-center justify-center shrink-0'}>{b.name[0]}</div>
 
 // ---------- Демо-данные ----------
-const mkBiz = (o: any) => ({ id: uid(), slug: uid(), status: 'approved', desc: '', addr: '', phone: '', city: 'Москва', ownerName: '', img: '', open: '09:00', close: '18:00', days: [1, 2, 3, 4, 5, 6], breakS: '', breakE: '', plan: 'FREE', planStart: today(), planEnd: '', planLog: [{ d: today(), p: 'FREE', by: 'система' }], services: [] as any[], employees: [] as any[], created: today(), ...o })
+const mkBiz = (o: any) => ({ id: uid(), slug: uid().slice(0, 8), status: 'approved', desc: '', addr: '', phone: '', city: 'Москва', ownerName: '', img: '', open: '09:00', close: '18:00', days: [1, 2, 3, 4, 5, 6], breakS: '', breakE: '', plan: 'FREE', planStart: today(), planEnd: '', planLog: [{ d: today(), p: 'FREE', by: 'система' }], services: [] as any[], employees: [] as any[], created: today(), ...o })
 export const newBiz = (owner: string, f: any) => mkBiz({ owner, status: 'pending', name: f.name, cat: f.cat, city: f.city, addr: f.addr || '', phone: f.phone, desc: f.desc || '', ownerName: f.ownerName || '', img: f.img || '' })
 export const seed = () => ({
   users: [
