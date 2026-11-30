@@ -128,7 +128,6 @@ export function useDB(user: any) {
   const set = (n: any) => { ref.current = n; setDb(n) }
   const reload = async () => {
     if (!sb || pend.current) return
-    setReady(false)
     const userId = user?.id || ''
     try {
       const before = await sb!.auth.getSession()
