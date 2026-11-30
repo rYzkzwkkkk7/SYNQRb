@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { QRSection } from './qr'
-import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, FeedbackForm, PLANS, ST, BS, WD, lim, rub, t2m, today, uid, fmtD, notify, newBiz } from './ui'
+import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, FeedbackForm, PLANS, ST, BS, WD, lim, rub, t2m, today, uid, fmtD, newBiz } from './ui'
 
 export default function Cab({ db, save, user }: any) {
   const mine = db.biz.find((b: any) => b.owner === user.id)
@@ -32,7 +32,7 @@ export default function Cab({ db, save, user }: any) {
   const S = sc || { days: mine.days, open: mine.open, close: mine.close, breakS: mine.breakS, breakE: mine.breakE }
   const bk = db.bookings.filter((x: any) => x.bizId === mine.id)
   const up = bk.filter((x: any) => ['pending', 'confirmed'].includes(x.status) && x.date >= today()).sort((a: any, b: any) => (a.date + a.time).localeCompare(b.date + b.time))
-  const setSt = (x: any, st: string) => save((d: any) => { const y = d.bookings.find((i: any) => i.id === x.id); y.status = st; notify(d, y.clientId, `Запись «${y.svcName}» ${fmtD(y.date)} ${y.time}: ${ST[st].toLowerCase()}`) })
+  const setSt = (x: any, st: string) => save((d: any) => { const y = d.bookings.find((i: any) => i.id === x.id); y.status = st })
 
   const saveSvc = () => {
     if (ns.name.trim().length < 2 || ns.price === '' || +ns.price < 0 || !(+ns.min > 0)) return setMsg('Заполните название, цену (от 0) и длительность в минутах')
