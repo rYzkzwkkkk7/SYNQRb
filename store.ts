@@ -114,12 +114,36 @@ async function load() {
 export function useDB(user: any) {
   const [db, setDb] = useState<any>(() => { if (sb) return empty(); try { return JSON.parse(localStorage.getItem(KEY) || '') } catch { return seed() } })
   const [ready, setReady] = useState(!sb), [err, setErr] = useState('')
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const ref = useRef(db), q = useRef<Promise<any>>(Promise.resolve()), pend = useRef(0), me = useRef('')
   me.current = user?.id || ''
   const set = (n: any) => { ref.current = n; setDb(n) }
-  const reload = async () => { if (!sb || pend.current) return; try { set(await load()); setReady(true) } catch (e: any) { setErr(msg(e)); setReady(true) } }
+  const reload = async () => {
+    if (!sb || pend.current) return
+    try {
+      set(await load())
+      setLoadedFor(user?.id || '')
+      setReady(true)
+    } catch (e: any) {
+      setErr(msg(e))
+      setLoadedFor(user?.id || '')
+      setReady(true)
+    }
+  }
   RELOAD = reload
-  useEffect(() => { if (!sb) return; reload(); const t = setInterval(reload, 20000); return () => clearInterval(t) }, [user?.id])
+  useEffect(() => {
+    if (!sb) return
+    // Do not render the previous account's cached rows while the next session loads.
+    const blank = empty()
+    ref.current = blank
+    setDb(blank)
+    setLoadedFor(null)
+    setReady(false)
+    setErr('')
+    reload()
+    const t = setInterval(reload, 20000)
+    return () => clearInterval(t)
+  }, [user?.id])
   const save = (fn: (d: any) => void, actorOverride?: string) => {
     const prev = ref.current, next = structuredClone(prev); fn(next); set(next)
     if (!sb) { localStorage.setItem(KEY, JSON.stringify(next)); return }
@@ -136,7 +160,7 @@ export function useDB(user: any) {
       return sync(prev, next, actor)
     }).then(() => setErr('')).catch((e) => setErr(msg(e))).then(() => { pend.current--; return reload() })
   }
-  return [db, save, { ready, err, clear: () => setErr('') }] as const
+  return [db, save, { ready: !sb || (ready && loadedFor === (user?.id || '')), err, clear: () => setErr('') }] as const
 }
 
 export async function run(p: any) { const { data, error } = await p; if (error) { const e: any = new Error(error.message); e.code = error.code; e.details = error.details; e.hint = error.hint; throw e } await RELOAD?.(); return data }
