@@ -127,9 +127,10 @@ export function useDB(user: any) {
     pend.current++
     q.current = q.current.then(() => {
       const active = me.current
-      // Do not let a queued write from one account run after the user switches accounts.
-      if (actor && actor !== active) return
-      return sync(prev, next, actor || active)
+      // A queued write is valid only for the exact account that created it.
+      // Never replay guest writes as the newly signed-in user's changes.
+      if (!actor || actor !== active) return
+      return sync(prev, next, actor)
     }).then(() => setErr('')).catch((e) => setErr(msg(e))).then(() => { pend.current--; return reload() })
   }
   return [db, save, { ready, err, clear: () => setErr('') }] as const
