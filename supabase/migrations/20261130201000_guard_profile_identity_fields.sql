@@ -18,10 +18,13 @@ begin
     end if;
   end if;
 
-  if new.role is distinct from old.role
-     and old.role = 'OWNER'
-     and (select count(*) from public.profiles where role = 'OWNER') <= 1 then
-    raise exception 'Нельзя убрать последнего владельца';
+  if new.role is distinct from old.role and old.role = 'OWNER' then
+    -- Serialize concurrent owner demotions so two owners cannot remove
+    -- the final OWNER account at the same time.
+    perform pg_advisory_xact_lock(hashtext('synqr_owner_roles'));
+    if (select count(*) from public.profiles where role = 'OWNER') <= 1 then
+      raise exception 'Нельзя убрать последнего владельца';
+    end if;
   end if;
 
   return new;
