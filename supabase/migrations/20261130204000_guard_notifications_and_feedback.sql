@@ -1,4 +1,6 @@
 drop policy if exists nt_all on public.notifications;
+drop policy if exists nt_sel on public.notifications;
+drop policy if exists nt_upd on public.notifications;
 create policy nt_sel on public.notifications
 for select to authenticated
 using (user_id = (select auth.uid()));
