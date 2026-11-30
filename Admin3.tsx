@@ -127,7 +127,7 @@ export function Users({ db, user, can, sub }: any) {
 export function Complaints({ db }: any) {
   const [f, setF] = useState('complaint'), [m, setM] = useState(''), [rep, setRep] = useState<any>({})
   const l = db.feedback.filter((x: any) => f === 'all' || x.type === f)
-  const set = async (x: any, status: string, reply?: string) => { await act(sb!.from('feedback').update(reply !== undefined ? { status, reply } : { status }).eq('id', x.id), 'Готово: обращение обновлено', setM); if (reply) await sb!.from('notifications').insert({ user_id: x.userId, title: 'Ответ на обращение «' + x.topic + '»' }) }
+  const set = async (x: any, status: string, reply?: string) => { await act(sb!.from('feedback').update(reply !== undefined ? { status, reply } : { status }).eq('id', x.id), 'Готово: обращение обновлено', setM) }
   return <>
     <div className="flex gap-2"><Pill on={f === 'complaint'} onClick={() => setF('complaint')}>Жалобы</Pill><Pill on={f === 'all'} onClick={() => setF('all')}>Все обращения</Pill></div>
     <Msg t={m} />{l.length === 0 && <Empty t="Обращений нет." />}
