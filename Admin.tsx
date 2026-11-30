@@ -19,7 +19,7 @@ export default function Admin({ db, save, user }: any) {
   const biz = (id: string) => db.biz.find((b: any) => b.id === id)?.name
   return <>
     <h1 className="text-xl font-bold">Администрирование</h1>
-    {!tabs.length ? <div className={card}>У вашей учётной записи пока нет административных разрешений.</div> : <div className="flex gap-2 overflow-x-auto">{tabs.map(([k, l]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setM('') }}>{l}</Pill>)}</div>
+    <div className="flex gap-2 overflow-x-auto">{tabs.map(([k, l]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setM('') }}>{l}</Pill>)}</div>{!tabs.length && <div className={card}>У вашей учётной записи пока нет административных разрешений.</div>}
     {tab === 'st' && <div className="grid grid-cols-2 gap-3">{[['Пользователей', db.users.length], ['Компаний', db.biz.length], ['На проверке', pend], ['Записей', db.bookings.length], ['Отзывов', db.reviews.length], ['Новых обращений', newFb]].map(([l, v]) => <div key={l as string} className={card}><div className="text-2xl font-black text-brand">{v}</div><div className="text-xs text-slate-500">{l}</div></div>)}</div>}
     {tab === 'mod' && db.biz.map((b: any) => <div key={b.id} className={card + ' space-y-2'}><div className="flex justify-between"><div><b>{b.name}</b><div className="text-xs text-slate-500">{b.cat} · {b.city} · {b.ownerName || 'владелец не указан'} · {b.phone}</div></div><Badge t={BS[b.status]} /></div>
       {b.desc && <p className="text-sm">{b.desc}</p>}
@@ -40,6 +40,6 @@ export default function Admin({ db, save, user }: any) {
     {tab === 'cat' && <><div className={card + ' space-y-2'}><Field l="Новая категория" value={nc} onChange={(e: any) => setNc(e.target.value)} /><button className={pri + ' w-full'} onClick={addCat}>Добавить</button></div>{db.cats.map((c: string) => <div key={c} className={card + ' flex justify-between items-center'}>{c}<button className={dng} onClick={() => delCat(c)}>Удалить</button></div>)}</>}
     {tab === 'bk' && (db.bookings.length ? db.bookings.slice().reverse().map((x: any) => <div key={x.id} className={card + ' text-sm'}><b>{biz(x.bizId)}</b> · {x.svcName}<div className="text-xs text-slate-500">{fmtD(x.date)} {x.time} · {x.clientName} · {ST[x.status]}</div></div>) : <Empty t="Записей пока нет." />)}
     {tab === 'log' && (db.log.length ? db.log.map((l: any) => <div key={l.id} className={card + ' text-sm'}>{l.text}<div className="text-xs text-slate-400">{l.date}</div></div>) : <Empty t="Журнал пуст: действия администратора появятся здесь." />)}
-    <Msg t={m} />}
+    <Msg t={m} />
   </>
 }
