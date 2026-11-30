@@ -1,0 +1,26 @@
+name: Build check
+
+on:
+  push:
+    branches:
+      - main
+      - "fix/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Audit dependency vulnerabilities
+        run: npm audit --audit-level=moderate
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Validate Cloudflare Worker bundle (dry run)
+        run: npx --yes wrangler@4 deploy --dry-run --outdir .wrangler-dry-run

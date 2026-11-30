@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { card, pri, sec, dng, Field, Pill, Badge, Empty, Msg, Notes, FeedbackForm, ST, rub, today, fmtD, freeSlots, notify, go } from './ui'
+import { card, pri, sec, dng, Field, Pill, Badge, Empty, Msg, Notes, FeedbackForm, ST, rub, today, fmtD, freeSlots, go } from './ui'
 
 export default function Me({ db, save, user }: any) {
   const [tab, setTab] = useState('bk'), [rs, setRs] = useState<any>(null), [nd, setNd] = useState(today()), [nt, setNt] = useState(''), [m, setM] = useState('')
@@ -8,12 +8,12 @@ export default function Me({ db, save, user }: any) {
   const all = db.bookings.filter((x: any) => x.clientId === user.id).sort((a: any, b: any) => (b.date + b.time).localeCompare(a.date + a.time))
   const act = all.filter((x: any) => ['pending', 'confirmed'].includes(x.status)), hist = all.filter((x: any) => !act.includes(x))
   const biz = (id: string) => db.biz.find((b: any) => b.id === id)
-  const setSt = (x: any, st: string) => save((d: any) => { const y = d.bookings.find((i: any) => i.id === x.id); y.status = st; const b = d.biz.find((i: any) => i.id === x.bizId); if (b) notify(d, b.owner, `Клиент ${user.name}: запись ${fmtD(x.date)} ${x.time} — ${ST[st].toLowerCase()}`) })
+  const setSt = (x: any, st: string) => save((d: any) => { const y = d.bookings.find((i: any) => i.id === x.id); y.status = st })
   const rsCtx = (x: any) => { const b = biz(x.bizId); return { b, svc: { min: x.min }, emp: b?.employees.find((e: any) => e.id === x.empId) || null } }
   const slots = rs ? (() => { const c = rsCtx(rs); return freeSlots(db, c.b, c.svc, c.emp, nd, rs.id) })() : []
   const doResched = () => {
     if (!slots.includes(nt)) return setM('Выберите свободное время')
-    save((d: any) => { const y = d.bookings.find((i: any) => i.id === rs.id); y.date = nd; y.time = nt; y.status = 'pending'; const b = d.biz.find((i: any) => i.id === rs.bizId); notify(d, b.owner, `Клиент ${user.name} перенёс запись на ${fmtD(nd)} ${nt}`) })
+    save((d: any) => { const y = d.bookings.find((i: any) => i.id === rs.id); y.date = nd; y.time = nt; y.status = 'pending' })
     setRs(null); setNt(''); setM('Готово! Запись перенесена и ожидает подтверждения.')
   }
   const Row = ({ x, c }: any) => <div className={card + ' space-y-2'}>

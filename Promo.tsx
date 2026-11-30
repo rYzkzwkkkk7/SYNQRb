@@ -34,6 +34,7 @@ export default function Promo({ db, user }: any) {
   const create = async () => {
     if (!sb) return setM('Акции работают только при подключённой базе.')
     if (f.title.trim().length < 3) return setM('Введите название (от 3 символов)')
+    if (used >= cap) return setM(`Лимит тарифа ${b.plan}: ${cap} активных акций. Увеличьте тариф или используйте дополнительный слот.`)
     if (f.end < f.start) return setM('Дата окончания раньше начала')
     const v = +f.value
     if (f.kind === 'percent' && !(v >= 1 && v <= 99)) return setM('Скидка: от 1 до 99%')

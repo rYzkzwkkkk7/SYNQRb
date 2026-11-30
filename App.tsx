@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { sb, useDB, run } from './store'
-import Promo from './Promo'
-import Wallet from './Wallet'
-import { QRSection } from './qr'
 import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Glyph, Coin, Qubi } from './ui'
-import Biz from './Biz'
-import Cab from './Cab'
-import Me from './Me'
-import Admin from './Admin'
+
+const Promo = lazy(() => import('./Promo'))
+const Wallet = lazy(() => import('./Wallet'))
+const QRSection = lazy(() => import('./qr').then((m) => ({ default: m.QRSection })))
+const Biz = lazy(() => import('./Biz'))
+const Cab = lazy(() => import('./Cab'))
+const Me = lazy(() => import('./Me'))
+const Admin = lazy(() => import('./Admin'))
 
 const useRoute = () => {
   const [h, setH] = useState(location.hash || '#/')
@@ -15,6 +16,17 @@ const useRoute = () => {
   return h.slice(2).split('/')
 }
 const mapU = (u: any) => !u ? null : { id: u.id, email: u.email, name: u.user_metadata?.name || u.email, role: u.app_metadata?.role === 'ADMIN' ? 'ADMIN' : u.user_metadata?.role === 'BUSINESS' ? 'BUSINESS' : 'CLIENT' }
+
+const applyAuthUser = (u: any, setUser: (v: any) => void) => {
+  const base = mapU(u)
+  setUser(base)
+  if (!u || !sb) return
+  sb.from('profiles').select('role,full_name').eq('id', u.id).maybeSingle().then(({ data, error }) => {
+    if (error || !data) return
+    const role = ['OWNER', 'ADMIN', 'BUSINESS', 'CLIENT'].includes(data.role) ? data.role : base.role
+    setUser((current: any) => current?.id === u.id ? { ...current, role, name: data.full_name || current.name } : current)
+  })
+}
 
 export default function App() {
   const [user, setUser] = useState<any>(null)
@@ -26,8 +38,8 @@ export default function App() {
 
   useEffect(() => {
     if (sb) {
-      sb.auth.getSession().then(({ data }) => setUser(mapU(data.session?.user)))
-      const { data } = sb.auth.onAuthStateChange((_e, s) => setUser(mapU(s?.user)))
+      sb.auth.getSession().then(({ data }) => applyAuthUser(data.session?.user, setUser))
+      const { data } = sb.auth.onAuthStateChange((_e, s) => applyAuthUser(s?.user, setUser))
       return () => data.subscription.unsubscribe()
     }
     const id = localStorage.getItem('synqr_session')
@@ -47,7 +59,16 @@ export default function App() {
     return () => tg.BackButton.offClick(back)
   }, [tg, r.join('/')])
   useEffect(() => { if (r[0] === 'auth' && r[2]) localStorage.setItem('synqr_ref', r[2]) }, [r.join('/')])
-  useEffect(() => { const c = localStorage.getItem('synqr_ref'); if (sb && user && c) { localStorage.removeItem('synqr_ref'); run(sb.rpc('use_referral', { p_code: c })).catch(() => {}) } }, [user?.id])
+  useEffect(() => {
+    const c = localStorage.getItem('synqr_ref')
+    if (sb && user && c) {
+      run(sb.rpc('use_referral', { p_code: c }))
+        .then(() => localStorage.removeItem('synqr_ref'))
+        .catch((e: any) => {
+          if (e?.code === 'P0001' || e?.code === '23505') localStorage.removeItem('synqr_ref')
+        })
+    }
+  }, [user?.id])
 
   // всплывающее начисление SYNQRE, когда баланс вырос
   const bal = user ? db.ledger.filter((x: any) => x.userId === user.id).reduce((s: number, x: any) => s + x.amount, 0) : 0
@@ -61,19 +82,21 @@ export default function App() {
   const out = async () => { if (sb) await sb.auth.signOut(); else { localStorage.removeItem('synqr_session'); setUser(null) } go('') }
   const need = (role: string) => !user ? <div className={card}>Войдите, чтобы продолжить. <button className={pri + ' ml-2'} onClick={() => go('auth')}>Войти</button></div> : user.role !== role ? <div className={card}>Нет доступа к этому разделу.</div> : null
 
+  const activeBlock = user ? db.blocks.find((b: any) => b.user_id === user.id && !b.lifted_at && (!b.until || new Date(b.until) > new Date())) : null
   let page: any
   if (!st.ready) page = <Empty t="Загрузка…" />
+  else if (activeBlock && ['cab', 'me', 'admin', 'wallet', 'qr'].includes(r[0])) page = <div className={card}>Аккаунт заблокирован. {activeBlock.reason || 'Доступ к действиям ограничен.'} {activeBlock.until ? 'Блокировка действует до ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'}</div>
   else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
   else if (r[0] === 'cab') page = need('BUSINESS') || <Cab db={db} save={save} user={user} />
   else if (r[0] === 'me') page = need('CLIENT') || <Me db={db} save={save} user={user} />
-  else if (r[0] === 'admin') page = need('ADMIN') || <Admin db={db} save={save} />
+  else if (r[0] === 'admin') page = !user ? need('ADMIN') : !['ADMIN', 'OWNER'].includes(user.role) ? <div className={card}>Нет доступа к этому разделу.</div> : <Admin db={db} save={save} user={user} sub={r[2]} />
   else if (r[0] === 'promo') page = <Promo db={db} user={user} />
   else if (r[0] === 'wallet') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <Wallet db={db} user={user} />
   else if (r[0] === 'qr') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <QRSection db={db} user={user} />
   else page = <Home db={db} user={user} save={save} all={r[0] === 'catalog'} q={q} />
 
-  const mine = user?.role === 'BUSINESS' ? ['cab', 'Кабинет'] : user?.role === 'ADMIN' ? ['admin', 'Админ'] : ['me', 'Профиль']
+  const mine = user?.role === 'BUSINESS' ? ['cab', 'Кабинет'] : ['ADMIN', 'OWNER'].includes(user?.role) ? ['admin', 'Админ'] : ['me', 'Профиль']
   const unread = user ? db.notes.filter((n: any) => n.userId === user.id && !n.read).length : 0
   const tab = (p: string, icon: string, label: string, dot = false) => <a href={'#/' + p} className={'relative flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold ' + (r[0] === p || (p === '' && r[0] === 'catalog') ? 'text-brand' : 'text-slate-500')}>
     <Ico n={icon} s={24} />{label}{dot && <span className="absolute top-0 right-[26%] w-2 h-2 rounded-full bg-red-500" />}
@@ -81,6 +104,7 @@ export default function App() {
   return (
     <div className="min-h-screen max-w-xl mx-auto pb-36">
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
+      {activeBlock && <div className="bg-red-100 text-red-800 text-sm px-4 py-2"><b>Аккаунт заблокирован.</b> {activeBlock.reason || 'Доступ к действиям временно ограничен.'} {activeBlock.until ? 'До ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'} Обратитесь в поддержку.</div>}
       {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
       <header className="px-4 pt-4 pb-3 flex items-center gap-3">
         <a href="#/" className="flex items-center gap-1.5 shrink-0"><Glyph h={34} /><span className="text-[22px] font-black tracking-tight text-ink">SYNQR</span></a>
@@ -88,7 +112,7 @@ export default function App() {
           <input className="w-full min-w-0 bg-transparent outline-none text-sm text-ink placeholder:text-slate-400" placeholder="Поиск бизнеса…" value={q} onChange={(e) => { setQ(e.target.value); if (r[0] !== '' && r[0] !== 'catalog') go('catalog') }} /></label>
         {user && <button aria-label="Выйти" className="text-slate-500 shrink-0" onClick={out}><Ico n="logout" s={20} /></button>}
       </header>
-      <main className="px-4 space-y-4">{page}</main>
+      <main className="px-4 space-y-4"><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
       {toast !== null && <div className="fixed top-3 inset-x-0 z-40 flex justify-center pop pointer-events-none"><div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-brand to-aqua text-white pl-2 pr-5 py-2 shadow-xl"><Coin s={36} /><div><div className="font-black leading-none">+{toast} SYNQRE</div><div className="text-[11px] text-white/85">Бонус начислен</div></div></div></div>}
       <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
         <div className="relative bg-white/95 backdrop-blur rounded-[28px] shadow-[0_10px_30px_-8px_rgba(21,94,239,.35)] border border-sky-100 flex items-end justify-between px-2 pt-3 pb-3">
@@ -108,8 +132,18 @@ function Auth({ db, save, setUser, pre }: any) {
   const [f, setF] = useState<any>({ email: '', pass: '', name: '', role: pre === 'business' ? 'BUSINESS' : 'CLIENT', company: '', cat: db.cats[0], city: '', addr: '', phone: '', desc: '' })
   const [msg, setMsg] = useState('')
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
-  const done = (u: any) => { setUser(u); go(u.role === 'BUSINESS' ? 'cab' : u.role === 'ADMIN' ? 'admin' : '') }
-  const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) })
+  const done = async (u: any) => {
+    let final = u
+    // Resolve the authoritative database role before choosing the post-login route.
+    // Auth metadata may still say CLIENT/BUSINESS for an account promoted to OWNER.
+    if (sb) {
+      const { data } = await sb.from('profiles').select('role,full_name').eq('id', u.id).maybeSingle()
+      if (data) final = { ...u, role: data.role, name: data.full_name || u.name }
+    }
+    setUser(final)
+    go(final.role === 'BUSINESS' ? 'cab' : ['ADMIN', 'OWNER'].includes(final.role) ? 'admin' : '')
+  }
+  const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) }, id)
 
   const submit = async () => {
     setMsg('')
@@ -119,7 +153,8 @@ function Auth({ db, save, setUser, pre }: any) {
       const { error } = await sb.auth.resetPasswordForEmail(f.email)
       return setMsg(error ? error.message : 'Письмо со ссылкой отправлено на почту.')
     }
-    if (f.pass.length < 6) return setMsg('Пароль — минимум 6 символов')
+    if (mode === 'register' && f.pass.length < 8) return setMsg('Для нового аккаунта пароль должен содержать минимум 8 символов')
+    if (mode === 'login' && f.pass.length < 6) return setMsg('Введите пароль не короче 6 символов')
     const reg = mode === 'register', biz = reg && f.role === 'BUSINESS'
     if (reg && f.name.trim().length < 2) return setMsg('Введите имя')
     if (biz && (f.company.trim().length < 2 || !f.city.trim() || f.phone.trim().length < 6 || f.desc.trim().length < 10)) return setMsg('Заполните название компании, город, телефон и описание (от 10 символов)')
