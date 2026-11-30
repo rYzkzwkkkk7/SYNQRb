@@ -126,6 +126,7 @@ begin
   end if;
   select full_name into profile_name from profiles where id = new.client_id;
   new.client_name := coalesce(profile_name, new.client_name);
+  new.created_at := now();
   return new;
 end;
 $$;
