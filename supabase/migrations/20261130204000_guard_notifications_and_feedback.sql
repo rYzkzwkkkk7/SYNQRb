@@ -61,5 +61,31 @@ create trigger guard_feedback_insert_t
 before insert on public.feedback
 for each row execute function public.guard_feedback_insert();
 
+create or replace function public.guard_feedback_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $function$
+begin
+  if new.id is distinct from old.id
+     or new.user_id is distinct from old.user_id
+     or new.user_name is distinct from old.user_name
+     or new.type is distinct from old.type
+     or new.topic is distinct from old.topic
+     or new.message is distinct from old.message
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Исходный текст обращения и данные отправителя изменять нельзя';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists guard_feedback_update_t on public.feedback;
+create trigger guard_feedback_update_t
+before update on public.feedback
+for each row execute function public.guard_feedback_update();
+
 revoke execute on function public.guard_notification() from public, anon, authenticated;
 revoke execute on function public.guard_feedback_insert() from public, anon, authenticated;
+revoke execute on function public.guard_feedback_update() from public, anon, authenticated;
