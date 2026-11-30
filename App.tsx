@@ -58,7 +58,14 @@ export default function App() {
     return () => tg.BackButton.offClick(back)
   }, [tg, r.join('/')])
   useEffect(() => { if (r[0] === 'auth' && r[2]) localStorage.setItem('synqr_ref', r[2]) }, [r.join('/')])
-  useEffect(() => { const c = localStorage.getItem('synqr_ref'); if (sb && user && c) { localStorage.removeItem('synqr_ref'); run(sb.rpc('use_referral', { p_code: c })).catch(() => {}) } }, [user?.id])
+  useEffect(() => {
+    const c = localStorage.getItem('synqr_ref')
+    if (sb && user && c) {
+      run(sb.rpc('use_referral', { p_code: c }))
+        .then(() => localStorage.removeItem('synqr_ref'))
+        .catch(() => {})
+    }
+  }, [user?.id])
 
   // всплывающее начисление SYNQRE, когда баланс вырос
   const bal = user ? db.ledger.filter((x: any) => x.userId === user.id).reduce((s: number, x: any) => s + x.amount, 0) : 0
