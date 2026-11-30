@@ -430,7 +430,8 @@ end;
 $function$;
 
 drop trigger if exists guard_promo_t on public.promotions;
-create trigger guard_promo_t before insert or update on public.promotions
+drop trigger if exists a_guard_promo_t on public.promotions;
+create trigger a_guard_promo_t before insert or update on public.promotions
 for each row execute function public.guard_promo();
 
 create or replace function public.chk_verif()
