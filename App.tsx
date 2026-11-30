@@ -132,7 +132,17 @@ function Auth({ db, save, setUser, pre }: any) {
   const [f, setF] = useState<any>({ email: '', pass: '', name: '', role: pre === 'business' ? 'BUSINESS' : 'CLIENT', company: '', cat: db.cats[0], city: '', addr: '', phone: '', desc: '' })
   const [msg, setMsg] = useState('')
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
-  const done = (u: any) => { setUser(u); go(u.role === 'BUSINESS' ? 'cab' : ['ADMIN', 'OWNER'].includes(u.role) ? 'admin' : '') }
+  const done = async (u: any) => {
+    let final = u
+    // Resolve the authoritative database role before choosing the post-login route.
+    // Auth metadata may still say CLIENT/BUSINESS for an account promoted to OWNER.
+    if (sb) {
+      const { data } = await sb.from('profiles').select('role,full_name').eq('id', u.id).maybeSingle()
+      if (data) final = { ...u, role: data.role, name: data.full_name || u.name }
+    }
+    setUser(final)
+    go(final.role === 'BUSINESS' ? 'cab' : ['ADMIN', 'OWNER'].includes(final.role) ? 'admin' : '')
+  }
   const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) }, id)
 
   const submit = async () => {
