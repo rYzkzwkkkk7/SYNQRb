@@ -21,9 +21,12 @@ const Switch = ({ on, onClick }: any) => <button role="switch" aria-checked={on}
 const Search = ({ v, on, ph }: any) => <label className="flex items-center gap-2 rounded-full bg-white/80 border border-sky-200 px-4 py-2.5 text-slate-400"><Ico n="search" s={18} /><input className="flex-1 min-w-0 bg-transparent outline-none text-sm text-ink" placeholder={ph} value={v} onChange={(e) => on(e.target.value)} /></label>
 const biz = (db: any, id: string) => db.biz.find((b: any) => b.id === id)
 
-export function Overview({ db }: any) {
+export function Overview({ db, can }: any) {
   const c = (a: any[], f: (x: any) => boolean) => a.filter(f).length
-  const S: any[] = [['Пользователей', db.users.length], ['Бизнесов', db.biz.length], ['Опубликовано', c(db.biz, (b) => b.status === 'approved')], ['На модерации', c(db.biz, (b) => b.status === 'pending')], ['С галочкой', c(db.biz, (b) => b.verified)], ['Заявок на галочку', c(db.verifs, (v) => v.status === 'pending')], ['Записей', db.bookings.filter((x: any) => !x.busy).length], ['Ждут ответа', c(db.bookings, (x) => x.status === 'pending' && !x.busy)], ['Завершено', c(db.bookings, (x) => x.status === 'done')], ['Новых обращений', c(db.feedback, (x) => x.status === 'new')], ['Активных акций', c(db.promotions, live)], ['Блокировок', c(db.blocks, (b) => !b.lifted_at && (!b.until || new Date(b.until) > now()))]]
+  const S: any[] = [['Пользователей', db.users.length], ['Бизнесов', db.biz.length], ['Опубликовано', c(db.biz, (b) => b.status === 'approved')], ['На модерации', c(db.biz, (b) => b.status === 'pending')], ['С галочкой', c(db.biz, (b) => b.verified)], ['Записей', db.bookings.filter((x: any) => !x.busy).length], ['Ждут ответа', c(db.bookings, (x) => x.status === 'pending' && !x.busy)], ['Завершено', c(db.bookings, (x) => x.status === 'done')], ['Активных акций', c(db.promotions, live)]]
+  if (can('verify')) S.push(['Заявок на галочку', c(db.verifs, (v) => v.status === 'pending')])
+  if (can('view_complaints')) S.push(['Новых обращений', c(db.feedback, (x) => x.status === 'new')])
+  if (can('block_users')) S.push(['Блокировок', c(db.blocks, (b) => !b.lifted_at && (!b.until || new Date(b.until) > now()))])
   return <>
     <div className="grid grid-cols-2 gap-3">{S.map(([l, v]) => <div key={l} className={card + ' !py-3'}><div className="text-2xl font-black text-brand">{v}</div><div className="text-xs text-slate-500">{l}</div></div>)}</div>
     <h2 className="font-bold">Последние действия</h2>
