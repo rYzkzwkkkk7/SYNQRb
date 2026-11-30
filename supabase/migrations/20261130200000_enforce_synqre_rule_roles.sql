@@ -70,6 +70,8 @@ begin
     from public.businesses
     where id = p_business and owner_id = u;
     if not found then raise exception 'Выберите свой бизнес'; end if;
+    -- Coordinate SYNQRE purchases that change business quotas with quota checks.
+    perform pg_advisory_xact_lock(hashtext(b.id::text));
   end if;
 
   perform set_config('synqre.sys', '1', true);
