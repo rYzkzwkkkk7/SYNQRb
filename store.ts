@@ -120,13 +120,17 @@ export function useDB(user: any) {
   const set = (n: any) => { ref.current = n; setDb(n) }
   const reload = async () => {
     if (!sb || pend.current) return
+    const markActiveSession = async () => {
+      const { data } = await sb!.auth.getSession()
+      setLoadedFor(data.session?.user.id || '')
+    }
     try {
       set(await load())
-      setLoadedFor(user?.id || '')
+      await markActiveSession()
       setReady(true)
     } catch (e: any) {
       setErr(msg(e))
-      setLoadedFor(user?.id || '')
+      await markActiveSession()
       setReady(true)
     }
   }
