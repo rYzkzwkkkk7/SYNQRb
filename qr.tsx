@@ -4,9 +4,9 @@ import * as QRLib from 'qrcode'
 import jsQR from 'jsqr'
 import { sb } from './store'
 import { IMG } from './assets'
-import { card, Pill, Empty, Msg, Ico } from './ui'
+import { card, Pill, Empty, Msg, Ico, SITE } from './ui'
 
-const base = () => location.origin + location.pathname
+const base = () => SITE + '/'
 const W = 1000, H = 1100
 
 // Фирменный QR SYNQR Classic: скруглённые модули, три угловых маркера, QUBI в центре, коррекция ошибок H

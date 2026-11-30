@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { sb, run } from './store'
 import { IMG } from './assets'
-import { card, pri, sec, Field, Empty, Msg, Ico, Qubi, Coin, fmtD } from './ui'
+import { card, pri, sec, Field, Empty, Msg, Ico, Coin, fmtD, SITE, Support } from './ui'
 
 const TABS: any[] = [['w', 'grid', 'Обзор'], ['e', 'star', 'Заработать'], ['s', 'wallet', 'Потратить'], ['h', 'history', 'История'], ['r', 'userplus', 'Рефералы']]
 const Ticket = () => <svg viewBox="0 0 64 48" width="64" height="48"><path d="M8 8h48a4 4 0 0 1 4 4v8a5 5 0 0 0 0 8v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-8a5 5 0 0 0 0-8v-8a4 4 0 0 1 4-4z" fill="#2B7BFF" /><path d="M32 14l3.4 7 7.6 1.1-5.5 5.4 1.3 7.6L32 31.5l-6.8 3.6 1.3-7.6L21 22.1l7.6-1.1z" fill="#fff" /></svg>
@@ -14,7 +14,7 @@ export default function Wallet({ db, user }: any) {
   const mine = db.biz.filter((b: any) => b.owner === user.id), bizId = bz || mine[0]?.id || ''
   const earn = db.rules.filter((r: any) => r.kind === 'earn' && r.active && (r.role === 'ALL' || r.role === user.role))
   const spend = db.rules.filter((r: any) => r.kind === 'spend' && r.active)
-  const base = location.origin + location.pathname, isBiz = user.role === 'BUSINESS'
+  const base = SITE + '/', isBiz = user.role === 'BUSINESS'
   const live = (t: string) => t && new Date(t) > new Date()
   const perks = [...mine.filter((b: any) => live(b.boostUntil) || live(b.promoUntil) || live(b.designUntil) || b.extraPromos).map((b: any) => ({ id: b.id, t: b.name, l: [live(b.boostUntil) && 'Поднятие в каталоге до ' + fmtD(b.boostUntil), live(b.promoUntil) && 'Продвижение до ' + fmtD(b.promoUntil), live(b.designUntil) && 'Оформление до ' + fmtD(b.designUntil), b.extraPromos > 0 && 'Дополнительных акций: ' + b.extraPromos].filter(Boolean) })),
     ...db.perks.filter((p: any) => p.user_id === user.id && !p.used).map((p: any) => ({ id: p.id, t: p.note, l: [] }))]
@@ -24,7 +24,7 @@ export default function Wallet({ db, user }: any) {
   const redeem = async () => { try { const r = await run(sb!.rpc('redeem_promo', { p_code: code.trim(), p_business: bizId || null })); setM('Готово: ' + r); setPrev(''); setCode('') } catch (e: any) { setM(e.message) } }
   const buy = async () => { try { const r = await run(sb!.rpc('spend_synqre', { p_rule: ask.key, p_business: ask.key === 'tariff_discount' ? null : bizId || null })); setM('Готово: ' + r); setAsk(null) } catch (e: any) { setM(e.message); setAsk(null) } }
   const useInvite = async () => { try { await run(sb!.rpc('use_referral', { p_code: inv.trim() })); setM('Готово: приглашение принято'); setInv('') } catch (e: any) { setM(e.message) } }
-  const Done = () => m.startsWith('Готово') ? <div className="pop flex items-center gap-3 rounded-2xl bg-aqua/10 p-3 text-sm"><Qubi pose="gift" h={56} /><span>{m}</span></div> : <Msg t={m} />
+  const Done = () => m.startsWith('Готово') ? <div className="pop flex items-center gap-3 rounded-2xl bg-aqua/10 p-3 text-sm"><Coin s={40} big /><span>{m}</span></div> : <Msg t={m} />
 
   return <>
     <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1555E8] via-[#1E86F0] to-[#18CDB5] text-white p-5 shadow-[0_14px_30px_-14px_rgba(21,94,239,.7)]">
@@ -48,6 +48,7 @@ export default function Wallet({ db, user }: any) {
     {isBiz && mine.length > 1 && ['w', 's'].includes(tab) && <div className="flex gap-2 overflow-x-auto">{mine.map((x: any) => <button key={x.id} onClick={() => setBz(x.id)} className={'px-3 py-1.5 rounded-full text-sm whitespace-nowrap ' + (x.id === bizId ? 'bg-brand text-white' : 'bg-white border border-sky-200')}>{x.name}</button>)}</div>}
 
     {tab === 'w' && <>
+      <div className="flex justify-end"><Support label="Помощь с бонусами" /></div>
       <div className={card + ' space-y-3'}>
         <div className="flex items-center gap-3"><span className="w-14 h-14 rounded-2xl bg-sky-50 text-brand flex items-center justify-center"><Ico n="gift" s={32} /></span><div><b className="text-lg">Промокод</b><div className="text-sm text-slate-500 leading-snug">Введите код и получите бонусы или доступ к тарифу</div></div></div>
         <div className="flex gap-2"><input className="flex-1 min-w-0 rounded-full border border-sky-200 bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-brand/30" placeholder="Введите промокод" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setPrev('') }} />
@@ -61,7 +62,7 @@ export default function Wallet({ db, user }: any) {
     </>}
 
     {tab === 'e' && <>
-      <div className="flex items-center gap-2"><Qubi pose="point" h={92} /><div><b className="text-lg">Как заработать SYNQRE</b><div className="text-sm text-slate-500">Награды начисляются автоматически за подтверждённые действия.</div></div></div>
+      <div className="flex items-center gap-2"><Coin s={56} big /><div><b className="text-lg">Как заработать SYNQRE</b><div className="text-sm text-slate-500">Награды начисляются автоматически за подтверждённые действия.</div></div></div>
       {earn.map((r: any) => <div key={r.key} className={card + ' flex items-center gap-3 text-sm !py-3'}><Coin s={30} /><span className="flex-1">{r.title}</span><b className="text-aqua whitespace-nowrap">+{r.amount}</b></div>)}
       <p className="text-xs text-slate-500">Одноразовые награды выдаются один раз. За отменённые и дублирующиеся действия баллы не начисляются.</p></>}
 
