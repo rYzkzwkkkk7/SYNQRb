@@ -35,9 +35,10 @@ create index if not exists working_hours_business_id_idx on public.working_hours
 create index if not exists working_hours_employee_id_idx on public.working_hours (employee_id);
 
 -- Enforce booking status transitions on the database, not only in the UI.
--- Clients may only cancel their own pending/confirmed bookings.
+-- Clients may only cancel their own pending/confirmed bookings or reschedule them.
 -- Business members/admins may confirm/reject pending bookings, and complete,
--- mark no-show, or cancel confirmed bookings. Terminal states cannot be reopened.
+-- mark no-show, or cancel confirmed bookings. Terminal states cannot be reopened
+-- or have their scheduled time changed by the client.
 create or replace function public.chk_booking_time()
 returns trigger
 language plpgsql
@@ -54,8 +55,15 @@ begin
   if tg_op = 'UPDATE' then
     if new.status is distinct from old.status then
       if auth.uid() = old.client_id then
+        if old.status not in ('pending', 'confirmed') then
+          raise exception 'Завершённую или отменённую запись нельзя отменить';
+        end if;
         if new.status <> 'cancelled' then
           raise exception 'Клиент может только отменить свою запись';
+        end if;
+        if new.starts_at is distinct from old.starts_at
+           or new.ends_at is distinct from old.ends_at then
+          raise exception 'Нельзя менять время одновременно с отменой записи';
         end if;
       elsif public.is_member(old.business_id) or public.is_admin() then
         if old.status = 'pending' then
@@ -95,6 +103,12 @@ begin
          or new.client_phone is distinct from old.client_phone
          or new.created_at is distinct from old.created_at then
         raise exception 'Клиент может менять только время или статус своей записи';
+      end if;
+
+      if (new.starts_at is distinct from old.starts_at
+          or new.ends_at is distinct from old.ends_at)
+         and old.status not in ('pending', 'confirmed') then
+        raise exception 'Нельзя переносить завершённую или отменённую запись';
       end if;
     elsif public.is_member(old.business_id) or public.is_admin() then
       if new.id is distinct from old.id
