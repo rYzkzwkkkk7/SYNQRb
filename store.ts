@@ -74,11 +74,18 @@ async function sync(prev: any, next: any, me: string) {
 }
 
 // ---------- Чтение из Supabase ----------
-async function load() {
+async function load(expectedSessionId?: string) {
   const t = (n: string, o?: string) => { const q = sb!.from(n).select('*'); return o ? q.order(o) : q }
-  const ses = await sb!.auth.getSession(), meId = ses.data.session?.user.id
+  const ses = await sb!.auth.getSession(), meId = ses.data.session?.user.id || ''
+  if (expectedSessionId !== undefined && meId !== expectedSessionId) {
+    const e: any = new Error('SYNQR_SESSION_CHANGED'); e.code = 'SYNQR_SESSION_CHANGED'; throw e
+  }
   const [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz]: any[] = await Promise.all([t('business_categories', 'id'), t('businesses', 'created_at'), t('services'), t('employees'), t('employee_services'), t('subscriptions'), t('bookings'), t('reviews', 'created_at'), t('favorites'), t('notifications', 'created_at'), t('feedback', 'created_at'), t('admin_logs', 'created_at'), t('profiles'), t('subscription_plans'), t('promotions', 'created_at'), t('synqre_rules'), t('synqre_ledger', 'created_at'), t('synqre_perks'), t('promo_codes', 'created_at'), t('promo_redemptions', 'created_at'), t('referrals'), t('admin_permissions'), t('user_blocks'), t('verification_requests'), sb!.rpc('public_busy')])
   const bad = [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz].find((x) => x.error); if (bad) throw bad.error
+  const after = await sb!.auth.getSession()
+  if ((after.data.session?.user.id || '') !== meId) {
+    const e: any = new Error('SYNQR_SESSION_CHANGED'); e.code = 'SYNQR_SESSION_CHANGED'; throw e
+  }
   CATS = c.data
   const d = empty(), today = new Date().toISOString().slice(0, 10)
   d.cats = c.data.map((x: any) => x.name)
@@ -121,20 +128,43 @@ export function useDB(user: any) {
   const set = (n: any) => { ref.current = n; setDb(n) }
   const reload = async () => {
     if (!sb || pend.current) return
-    const markActiveSession = async () => {
-      const { data } = await sb!.auth.getSession()
-      setLoadedFor(data.session?.user.id || '')
-    }
+    setReady(false)
+    const userId = user?.id || ''
     try {
-      set(await load())
-      await markActiveSession()
+      const before = await sb!.auth.getSession()
+      const sessionId = before.data.session?.user.id || ''
+      if (sessionId !== userId) {
+        set(empty()); setLoadedFor(null); setLoadedRole(null)
+        return
+      }
+      const data = await load(sessionId)
+      const after = await sb!.auth.getSession()
+      const activeId = after.data.session?.user.id || ''
+      if (activeId !== sessionId || activeId !== (user?.id || '')) {
+        set(empty()); setLoadedFor(null); setLoadedRole(null)
+        return
+      }
+      set(data)
+      setLoadedFor(sessionId)
       setLoadedRole(user?.role || '')
       setReady(true)
     } catch (e: any) {
+      if (e?.code === 'SYNQR_SESSION_CHANGED' || e?.message === 'SYNQR_SESSION_CHANGED') {
+        const active = await sb!.auth.getSession()
+        if ((active.data.session?.user.id || '') === (user?.id || '')) return reload()
+        set(empty()); setLoadedFor(null); setLoadedRole(null)
+        return
+      }
       setErr(msg(e))
-      await markActiveSession()
-      setLoadedRole(user?.role || '')
-      setReady(true)
+      const active = await sb!.auth.getSession()
+      const activeId = active.data.session?.user.id || ''
+      if (activeId === (user?.id || '')) {
+        setLoadedFor(activeId)
+        setLoadedRole(user?.role || '')
+        setReady(true)
+      } else {
+        set(empty()); setLoadedFor(null); setLoadedRole(null)
+      }
     }
   }
   RELOAD = reload
