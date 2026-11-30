@@ -1,3 +1,38 @@
+create or replace function public.admin_set_business_status(p_biz uuid,p_status text,p_reason text default null)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $function$
+declare
+  b public.businesses;
+begin
+  if not (public.has_perm('moderate_business') or public.has_perm('manage_businesses')) then
+    raise exception 'Недостаточно прав';
+  end if;
+  if p_status is null or p_status not in ('approved','rejected','blocked','pending') then
+    raise exception 'Неверный статус';
+  end if;
+  if p_status in ('rejected','blocked') and coalesce(trim(p_reason),'') = '' then
+    raise exception 'Укажите причину';
+  end if;
+
+  select * into b from public.businesses where id = p_biz for update;
+  if not found then raise exception 'Бизнес не найден'; end if;
+
+  perform set_config('synqre.sys','1',true);
+  update public.businesses set status = p_status where id = p_biz;
+  perform set_config('synqre.sys','',true);
+
+  perform public.log_admin('Бизнес «' || b.name || '»: ' || p_status || coalesce(' (' || p_reason || ')',''));
+  insert into public.notifications(user_id,title)
+  values (b.owner_id,'Статус «' || b.name || '»: ' || p_status || coalesce('. ' || p_reason,''));
+end;
+$function$;
+
+revoke execute on function public.admin_set_business_status(uuid,text,text) from public, anon;
+grant execute on function public.admin_set_business_status(uuid,text,text) to authenticated;
+
 -- Harden existing tariff and verification actions against invalid inputs and stale records.
 
 create or replace function public.admin_set_plan(p_biz uuid, p_plan text, p_days integer)
