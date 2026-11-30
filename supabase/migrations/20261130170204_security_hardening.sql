@@ -11,7 +11,9 @@ begin
   if not has_perm('block_users') then
     raise exception 'Недостаточно прав';
   end if;
+  if p_user is null then raise exception 'Пользователь не найден'; end if;
 
+  perform pg_advisory_xact_lock(hashtext(p_user::text));
   select role into target_role from profiles where id = p_user;
   if target_role is null then
     raise exception 'Пользователь не найден';
@@ -49,8 +51,10 @@ begin
   if not has_perm('block_users') then raise exception 'Недостаточно прав'; end if;
   if coalesce(trim(p_reason), '') = '' then raise exception 'Укажите причину блокировки'; end if;
   if p_days is not null and p_days < 1 then raise exception 'Срок блокировки должен быть не меньше одного дня'; end if;
+  if p_user is null then raise exception 'Пользователь не найден'; end if;
   if p_user = auth.uid() then raise exception 'Нельзя заблокировать себя'; end if;
 
+  perform pg_advisory_xact_lock(hashtext(p_user::text));
   select role into target_role from profiles where id = p_user;
   if target_role is null then raise exception 'Пользователь не найден'; end if;
   if target_role = 'OWNER' then raise exception 'Нельзя заблокировать владельца'; end if;

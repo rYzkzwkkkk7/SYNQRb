@@ -1,48 +1,63 @@
-# SYNQR 1.0 — один QR, вся запись
+# SYNQR
 
-React + TypeScript + Vite + Tailwind + Supabase + Telegram Mini App. Всё бесплатно, всё делается с телефона через браузер.
+**ONE QR. ONE BUSINESS ECOSYSTEM.**
 
-## Что работает
-- Демо-режим без настроек: каталог, поиск, категории, страница бизнеса с QR, запись без пересечений, кабинет предпринимателя, профиль клиента, админ-панель. Данные хранятся только в браузере.
-- Демо-аккаунты: `biz@synqr.demo / demo123` (предприниматель), `admin@synqr.demo / admin123` (админ). Они есть только в демо-режиме.
-- Вход, регистрация, выход и восстановление пароля через Supabase (после подключения).
-- Telegram: определение запуска, expand, тема, кнопка «Назад».
+SYNQR — платформа для сервисного бизнеса: цифровая страница компании, услуги, специалисты, QR-код и онлайн-запись. Стек: React, TypeScript, Vite, Tailwind, Supabase и Cloudflare Workers.
 
-## Что пока не подключено
-- Основные данные приложения читаются и синхронизируются с Supabase: профили, бизнесы, услуги, сотрудники, записи, отзывы, избранное, уведомления, тарифы, акции и SYNQRE-модули. Для работы нужны актуальные таблицы и функции из последней миграции базы.
-- Проверка Telegram `initData` на сервере (нужна Supabase Edge Function с токеном бота).
-- Специалисты, управление категориями в админке, отзывы, интерфейс тарифов (таблицы в схеме есть).
+## Что уже реализовано
 
-## 1. Supabase
-1. supabase.com → войдите
-2.
-3. через Google/GitHub → New project.
-4. SQL Editor → New query → вставьте весь `supabase/schema.sql` → Run.
-5. Project Settings → API: скопируйте Project URL и anon public key (не service_role!).
-6. Authentication → URL Configuration: в Site URL укажите адрес вашего сайта после публикации.
-7. Администратор: выполните два SQL-запроса из конца `schema.sql`, подставив свой email.
+- Регистрация, вход и восстановление пароля через Supabase Auth.
+- Роли CLIENT, BUSINESS, ADMIN и OWNER.
+- Публичные страницы одобренных бизнесов, каталог и QR-ссылки.
+- Кабинет предпринимателя: профиль бизнеса, услуги, сотрудники, расписание и записи.
+- Клиентский профиль, избранное, бронирования и отзывы.
+- Админ-панель с правами по отдельным разрешениям, блокировками, модерацией, тарифами и обращениями.
+- SYNQRE: начисления, списания, рефералы и промокоды.
+- Серверные RLS-политики, триггеры и проверки для ключевых операций.
+- Telegram Mini App: определение запуска в Telegram, раскрытие окна, тема и кнопка «Назад».
 
-## 2. Код на GitHub (с Android)
-1. github.com → New repository (Public) → название `synqr`.
-2. «creating a new file»: в поле имени введите `package.json`, вставьте содержимое, Commit. Повторите для каждого файла. Для папок вводите путь с `/`: `src/App.tsx`, `src/main.tsx`, `src/index.css`, `supabase/schema.sql`.
-3. Файлы: `package.json`, `vite.config.ts`, `index.html`, `.env.example`, `src/*`, `supabase/schema.sql`, `README.md`.
+Демо-аккаунты доступны только в локальном демо-режиме без Supabase:
+- `biz@synqr.demo / demo123`
+- `admin@synqr.demo / admin123`
 
-## 3. Публикация
-1. dash.cloudflare.com → Workers & Pages → Create → Pages → Connect to Git → выберите репозиторий (Netlify и Vercel подходят так же).
-2. Build command: `npm run build`, output directory: `dist`.
-3. Environment variables: `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`. Без них сайт работает в демо-режиме.
-4. После сборки получите адрес `https://...pages.dev`. Если сборка упала, откройте лог и пришлите мне ошибку.
+## База данных Supabase
 
-## 4. Telegram Mini App
-1. В Telegram откройте @BotFather → `/newbot` → получите токен. Токен никому не показывайте и не вставляйте в код сайта.
-2. `/newapp` (или Bot Settings → Menu Button) → укажите https-адрес сайта.
-3. Откройте бота в Telegram — SYNQR запустится внутри.
-4. Для входа через Telegram нужна серверная проверка `initData` (Supabase Edge Function с токеном в Secrets). В этой версии её нет.
+Для чистой установки:
 
-## Дальше
-Подключить чтение и запись бизнесов, услуг и записей к Supabase, затем Edge Function для Telegram, затем специалисты и категории в админке.
+1. Создайте Supabase project.
+2. В SQL Editor выполните корневой файл `schema.sql` — это базовая схема.
+3. Затем примените **все** SQL-файлы из `supabase/migrations/` строго по возрастанию имени файла. Миграции дополняют базовую схему таблицами, функциями, триггерами и RLS-политиками.
+4. В Authentication включите Email provider. Для новых паролей в настройках Auth установите минимальную длину не менее 8 символов.
+5. В настройках приложения используйте Project URL и Publishable key. Не помещайте `service_role` или секретный ключ во frontend, GitHub-код или Vite-переменные.
 
+Для текущего рабочего проекта таблицы и миграции уже применялись к существующей базе. Не запускайте отдельные старые SQL-фрагменты повторно вне установленного порядка.
 
-## Проверка сборки
+## Переменные окружения
 
-GitHub Actions автоматически выполняет `npm install` и `npm run build` при изменениях в основной и рабочих ветках. Изменения в `fix/audit-2026-11-30` проверены: production-сборка прошла успешно.
+Для локальной или Cloudflare-сборки нужны:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY` — Publishable key проекта
+
+Если переменные не заданы, приложение использует локальный демо-режим. Секреты добавляйте в защищённые Variables/Secrets, не в исходный код.
+
+## Cloudflare
+
+- Основной Worker называется `worker`. Каждый push или merge в `main` запускает автоматический production-деплой. Не объединяйте PR с `main`, пока не готовы публиковать изменения.
+- Ветка `fix/audit-2026-11-30` использует отдельный preview Worker `synqr-preview`.
+- Preview доступен публично по адресу workers.dev и сейчас использует те же Supabase-переменные, что и основное приложение. Поэтому тестовые действия в preview могут изменять данные рабочей базы. Используйте тестовые аккаунты и тестовые данные.
+
+## Telegram Mini App
+
+Запуск внутри Telegram распознаётся, интерфейс адаптируется под Telegram WebApp. **Серверная проверка Telegram `initData` ещё не подключена**, поэтому Telegram-идентичность пока нельзя считать подтверждённым способом авторизации. Не храните токен Telegram-бота в frontend.
+
+## Проверки
+
+GitHub Actions выполняет:
+- установку зависимостей;
+- `npm audit`;
+- TypeScript typecheck;
+- production build;
+- Wrangler dry-run без публикации production Worker.
+
+Preview workflow отдельно публикует только `synqr-preview`. Production Worker не обновляется этим workflow.

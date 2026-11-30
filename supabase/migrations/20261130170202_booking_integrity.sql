@@ -126,6 +126,7 @@ begin
   end if;
   select full_name into profile_name from profiles where id = new.client_id;
   new.client_name := coalesce(profile_name, new.client_name);
+  new.created_at := now();
   return new;
 end;
 $$;
@@ -138,6 +139,4 @@ for each row execute function public.validate_review();
 revoke execute on function public.chk_booking_time() from public, anon, authenticated;
 revoke execute on function public.validate_review() from public, anon, authenticated;
 
-create unique index if not exists reviews_booking_id_unique
-  on public.reviews(booking_id)
-  where booking_id is not null;
+-- schema.sql already defines booking_id as UNIQUE; do not add a duplicate index.
