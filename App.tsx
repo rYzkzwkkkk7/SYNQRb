@@ -78,13 +78,13 @@ export default function App() {
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
   else if (r[0] === 'cab') page = need('BUSINESS') || <Cab db={db} save={save} user={user} />
   else if (r[0] === 'me') page = need('CLIENT') || <Me db={db} save={save} user={user} />
-  else if (r[0] === 'admin') page = need('ADMIN') || <Admin db={db} save={save} />
+  else if (r[0] === 'admin') page = !user ? need('ADMIN') : !['ADMIN', 'OWNER'].includes(user.role) ? <div className={card}>Нет доступа к этому разделу.</div> : <Admin db={db} save={save} />
   else if (r[0] === 'promo') page = <Promo db={db} user={user} />
   else if (r[0] === 'wallet') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <Wallet db={db} user={user} />
   else if (r[0] === 'qr') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <QRSection db={db} user={user} />
   else page = <Home db={db} user={user} save={save} all={r[0] === 'catalog'} q={q} />
 
-  const mine = user?.role === 'BUSINESS' ? ['cab', 'Кабинет'] : user?.role === 'ADMIN' ? ['admin', 'Админ'] : ['me', 'Профиль']
+  const mine = user?.role === 'BUSINESS' ? ['cab', 'Кабинет'] : ['ADMIN', 'OWNER'].includes(user?.role) ? ['admin', 'Админ'] : ['me', 'Профиль']
   const unread = user ? db.notes.filter((n: any) => n.userId === user.id && !n.read).length : 0
   const tab = (p: string, icon: string, label: string, dot = false) => <a href={'#/' + p} className={'relative flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold ' + (r[0] === p || (p === '' && r[0] === 'catalog') ? 'text-brand' : 'text-slate-500')}>
     <Ico n={icon} s={24} />{label}{dot && <span className="absolute top-0 right-[26%] w-2 h-2 rounded-full bg-red-500" />}
