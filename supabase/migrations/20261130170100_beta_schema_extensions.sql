@@ -493,6 +493,39 @@ drop trigger if exists trg_review_reward_t on public.reviews;
 create trigger trg_review_reward_t after insert on public.reviews
 for each row execute function public.trg_review_reward();
 
+create or replace function public.rls_auto_enable()
+returns event_trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  cmd record;
+  tbl name;
+begin
+  for cmd in
+    select * from pg_event_trigger_ddl_commands()
+    where command_tag in ('CREATE TABLE','CREATE TABLE AS','SELECT INTO')
+      and object_type in ('table','partitioned table')
+  loop
+    if cmd.schema_name = 'public' then
+      begin
+        select c.relname into tbl from pg_catalog.pg_class c where c.oid = cmd.objid;
+        execute format('alter table if exists %I.%I enable row level security',cmd.schema_name,tbl);
+      exception when others then
+        raise log 'rls_auto_enable: could not enable RLS for %',cmd.object_identity;
+      end;
+    end if;
+  end loop;
+end;
+$function$;
+
+drop event trigger if exists ensure_rls;
+create event trigger ensure_rls
+on ddl_command_end
+when tag in ('CREATE TABLE','CREATE TABLE AS','SELECT INTO')
+execute function public.rls_auto_enable();
+
 revoke execute on function public.create_subscription() from public, anon, authenticated;
 revoke execute on function public.effective_plan(uuid) from public, anon, authenticated;
 revoke execute on function public.plan_limit(uuid,text) from public, anon, authenticated;
