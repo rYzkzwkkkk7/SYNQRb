@@ -406,6 +406,7 @@ create or replace function public.chk_verif()
 returns trigger language plpgsql security definer set search_path = public
 as $function$
 begin
+  perform pg_advisory_xact_lock(hashtext(new.business_id::text));
   new.status := 'pending';
   new.reason := null;
   new.decided_by := null;
