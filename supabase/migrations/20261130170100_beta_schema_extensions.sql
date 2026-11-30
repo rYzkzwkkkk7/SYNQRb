@@ -77,6 +77,17 @@ alter table public.subscriptions
   add column if not exists plan_start date default current_date,
   add column if not exists plan_log jsonb not null default '[]'::jsonb;
 
+update public.subscriptions set plan_start = current_date where plan_start is null;
+update public.subscriptions set plan_log = '[]'::jsonb where plan_log is null;
+alter table public.subscriptions
+  alter column plan_start set default current_date,
+  alter column plan_start set not null,
+  alter column plan_log set default '[]'::jsonb,
+  alter column plan_log set not null;
+
+update public.businesses set days = array[1,2,3,4,5,6] where days is null;
+alter table public.businesses alter column days set not null;
+
 create table if not exists public.feedback (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
