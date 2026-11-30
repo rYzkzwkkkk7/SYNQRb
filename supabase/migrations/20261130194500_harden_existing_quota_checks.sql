@@ -8,13 +8,23 @@ declare
   lim integer;
   cnt integer;
   extra integer := 0;
+  old_included boolean := false;
+  new_included boolean := false;
 begin
-  if tg_op = 'UPDATE' and new.business_id is not distinct from old.business_id then
+  if tg_table_name = 'promotions' then
+    new_included := new.status <> 'disabled' and new.ends_on >= current_date;
+    if not new_included then
+      return new;
+    end if;
+    if tg_op = 'UPDATE' and new.business_id is not distinct from old.business_id then
+      old_included := old.status <> 'disabled' and old.ends_on >= current_date;
+      if old_included then return new; end if;
+    end if;
+  elsif tg_op = 'UPDATE' and new.business_id is not distinct from old.business_id then
     return new;
   end if;
 
-  -- Serialize quota checks per destination business to prevent parallel inserts
-  -- from both observing the same remaining slot.
+  -- Share one business-level lock with plan changes and SYNQRE quota purchases.
   perform pg_advisory_xact_lock(hashtext(new.business_id::text));
 
   if tg_table_name = 'services' then
@@ -66,7 +76,7 @@ for each row execute function public.chk_limit();
 
 drop trigger if exists chk_limit_p on public.promotions;
 create trigger chk_limit_p
-before insert or update of business_id on public.promotions
+before insert or update of business_id,status,ends_on on public.promotions
 for each row execute function public.chk_limit();
 
 revoke execute on function public.chk_limit() from public, anon, authenticated;
