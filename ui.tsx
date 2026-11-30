@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { IMG } from './assets'
 import { QRCodeCanvas } from 'qrcode.react'
 
-export const SITE = window.location.origin
 export const CATS0 = ['Салоны красоты', 'Барбершопы', 'Мастера и специалисты', 'Здоровье и wellness', 'Автосервисы', 'Образование', 'Спорт', 'Ремонт', 'Другое']
 export const ST: any = { pending: 'Ожидает', confirmed: 'Подтверждена', done: 'Завершена', cancelled: 'Отменена', rejected: 'Отклонена', noshow: 'Не пришёл' }
 export const BS: any = { draft: 'Черновик', pending: 'На проверке', approved: 'Одобрен', rejected: 'Отклонён', suspended: 'Приостановлен' }
