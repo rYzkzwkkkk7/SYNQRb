@@ -63,7 +63,8 @@ export default function Admin({ db, save, user, sub }: any) {
     {tab === 'mod' && <Moderation db={db} can={can} />}
     {tab === 'biz' && <Businesses db={db} can={can} />}
     {tab === 'verify' && <VerifyAdmin db={db} />}
-    {tab === 'usr' && <Users db={db} user={user} can={can} sub={sub} />}
+    {tab === 'usr' && can('block_users') && <Users db={db} user={user} can={can} sub={sub} />}
+    {sub && !can('block_users') && <div className={card}>Нет доступа к управлению пользователями.</div>}
     {tab === 'tf' && <Tariffs db={db} />}
     {tab === 'pc' && <Codes db={db} />}
     {tab === 'rw' && <Rewards db={db} />}
