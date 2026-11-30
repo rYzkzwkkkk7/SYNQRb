@@ -8,6 +8,10 @@ alter table public.profiles
   add column if not exists avatar text,
   add column if not exists ref_code text default substr(md5(random()::text || clock_timestamp()::text),1,8);
 
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('CLIENT','BUSINESS','ADMIN','OWNER'));
+
 create unique index if not exists profiles_ref_code_key on public.profiles(ref_code);
 
 alter table public.businesses
@@ -25,7 +29,28 @@ alter table public.businesses
   add column if not exists verified boolean not null default false,
   add column if not exists banner_url text;
 
-alter table public.services add column if not exists image_url text;
+alter table public.services
+  add column if not exists description text,
+  add column if not exists image_url text;
+
+alter table public.employees
+  add column if not exists photo text,
+  add column if not exists open_time text,
+  add column if not exists close_time text;
+
+alter table public.bookings
+  add column if not exists svc_name text,
+  add column if not exists price_rub integer,
+  add column if not exists duration_min integer,
+  add column if not exists emp_name text,
+  add column if not exists client_name text,
+  add column if not exists client_phone text;
+
+alter table public.bookings drop constraint if exists bookings_status_check;
+alter table public.bookings add constraint bookings_status_check
+  check (status in ('pending','confirmed','rejected','cancelled','done','noshow'));
+
+alter table public.reviews add column if not exists client_name text;
 alter table public.subscriptions
   add column if not exists plan_start date default current_date,
   add column if not exists plan_log jsonb not null default '[]'::jsonb;
