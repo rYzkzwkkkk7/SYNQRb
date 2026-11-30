@@ -7,6 +7,10 @@ as $function$
 begin
   if coalesce(current_setting('synqre.sys', true), '') <> '1' then
     if tg_op = 'INSERT' then
+      if new.slug is null or new.slug !~ '^[a-z0-9][a-z0-9-]{2,63}$' then
+        raise exception 'Некорректная ссылка бизнеса';
+      end if;
+      new.created_at := now();
       new.status := 'pending';
       new.owner_id := auth.uid();
       new.verified := false;
