@@ -140,7 +140,8 @@ function Auth({ db, save, setUser, pre }: any) {
       const { error } = await sb.auth.resetPasswordForEmail(f.email)
       return setMsg(error ? error.message : 'Письмо со ссылкой отправлено на почту.')
     }
-    if (f.pass.length < 6) return setMsg('Пароль — минимум 6 символов')
+    if (mode === 'register' && f.pass.length < 8) return setMsg('Для нового аккаунта пароль должен содержать минимум 8 символов')
+    if (mode === 'login' && f.pass.length < 6) return setMsg('Введите пароль не короче 6 символов')
     const reg = mode === 'register', biz = reg && f.role === 'BUSINESS'
     if (reg && f.name.trim().length < 2) return setMsg('Введите имя')
     if (biz && (f.company.trim().length < 2 || !f.city.trim() || f.phone.trim().length < 6 || f.desc.trim().length < 10)) return setMsg('Заполните название компании, город, телефон и описание (от 10 символов)')
