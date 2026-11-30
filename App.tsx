@@ -133,7 +133,7 @@ function Auth({ db, save, setUser, pre }: any) {
   const [msg, setMsg] = useState('')
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
   const done = (u: any) => { setUser(u); go(u.role === 'BUSINESS' ? 'cab' : ['ADMIN', 'OWNER'].includes(u.role) ? 'admin' : '') }
-  const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) })
+  const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) }, id)
 
   const submit = async () => {
     setMsg('')
