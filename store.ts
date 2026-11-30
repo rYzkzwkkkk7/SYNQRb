@@ -123,8 +123,14 @@ export function useDB(user: any) {
   const save = (fn: (d: any) => void) => {
     const prev = ref.current, next = structuredClone(prev); fn(next); set(next)
     if (!sb) { localStorage.setItem(KEY, JSON.stringify(next)); return }
+    const actor = me.current
     pend.current++
-    q.current = q.current.then(() => sync(prev, next, me.current)).then(() => setErr('')).catch((e) => setErr(msg(e))).then(() => { pend.current--; return reload() })
+    q.current = q.current.then(() => {
+      const active = me.current
+      // Do not let a queued write from one account run after the user switches accounts.
+      if (actor && actor !== active) return
+      return sync(prev, next, actor || active)
+    }).then(() => setErr('')).catch((e) => setErr(msg(e))).then(() => { pend.current--; return reload() })
   }
   return [db, save, { ready, err, clear: () => setErr('') }] as const
 }
