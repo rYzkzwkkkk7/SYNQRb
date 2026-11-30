@@ -115,6 +115,7 @@ export function useDB(user: any) {
   const [db, setDb] = useState<any>(() => { if (sb) return empty(); try { return JSON.parse(localStorage.getItem(KEY) || '') } catch { return seed() } })
   const [ready, setReady] = useState(!sb), [err, setErr] = useState('')
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const [loadedRole, setLoadedRole] = useState<string | null>(null)
   const ref = useRef(db), q = useRef<Promise<any>>(Promise.resolve()), pend = useRef(0), me = useRef('')
   me.current = user?.id || ''
   const set = (n: any) => { ref.current = n; setDb(n) }
@@ -127,10 +128,12 @@ export function useDB(user: any) {
     try {
       set(await load())
       await markActiveSession()
+      setLoadedRole(user?.role || '')
       setReady(true)
     } catch (e: any) {
       setErr(msg(e))
       await markActiveSession()
+      setLoadedRole(user?.role || '')
       setReady(true)
     }
   }
@@ -142,12 +145,13 @@ export function useDB(user: any) {
     ref.current = blank
     setDb(blank)
     setLoadedFor(null)
+    setLoadedRole(null)
     setReady(false)
     setErr('')
     reload()
     const t = setInterval(reload, 20000)
     return () => clearInterval(t)
-  }, [user?.id])
+  }, [user?.id, user?.role])
   const save = (fn: (d: any) => void, actorOverride?: string) => {
     const prev = ref.current, next = structuredClone(prev); fn(next); set(next)
     if (!sb) { localStorage.setItem(KEY, JSON.stringify(next)); return }
@@ -162,9 +166,9 @@ export function useDB(user: any) {
       // This also prevents guest/previous-account writes crossing account boundaries.
       if (!actor || actor !== active) return
       return sync(prev, next, actor)
-    }).then(() => setErr('')).catch((e) => setErr(msg(e))).then(() => { pend.current--; return reload() })
+    }).then(() => setErr('')).catch((e) => setErr(msg(e))).then(() => { pend.current--; return RELOAD ? RELOAD() : reload() })
   }
-  return [db, save, { ready: !sb || (ready && loadedFor === (user?.id || '')), err, clear: () => setErr('') }] as const
+  return [db, save, { ready: !sb || (ready && loadedFor === (user?.id || '') && loadedRole === (user?.role || '')), err, clear: () => setErr('') }] as const
 }
 
 export async function run(p: any) { const { data, error } = await p; if (error) { const e: any = new Error(error.message); e.code = error.code; e.details = error.details; e.hint = error.hint; throw e } await RELOAD?.(); return data }
