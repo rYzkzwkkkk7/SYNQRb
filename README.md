@@ -41,3 +41,8 @@ React + TypeScript + Vite + Tailwind + Supabase + Telegram Mini App. Всё бе
 
 ## Дальше
 Подключить чтение и запись бизнесов, услуг и записей к Supabase, затем Edge Function для Telegram, затем специалисты и категории в админке.
+
+
+## Проверка сборки
+
+GitHub Actions автоматически выполняет `npm install` и `npm run build` при изменениях в основной и рабочих ветках.
