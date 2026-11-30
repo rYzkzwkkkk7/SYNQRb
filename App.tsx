@@ -79,8 +79,10 @@ export default function App() {
   const out = async () => { if (sb) await sb.auth.signOut(); else { localStorage.removeItem('synqr_session'); setUser(null) } go('') }
   const need = (role: string) => !user ? <div className={card}>Войдите, чтобы продолжить. <button className={pri + ' ml-2'} onClick={() => go('auth')}>Войти</button></div> : user.role !== role ? <div className={card}>Нет доступа к этому разделу.</div> : null
 
+  const activeBlock = user ? db.blocks.find((b: any) => b.user_id === user.id && !b.lifted_at && (!b.until || new Date(b.until) > new Date())) : null
   let page: any
   if (!st.ready) page = <Empty t="Загрузка…" />
+  else if (activeBlock && ['cab', 'me', 'admin', 'wallet', 'qr'].includes(r[0])) page = <div className={card}>Аккаунт заблокирован. {activeBlock.reason || 'Доступ к действиям ограничен.'} {activeBlock.until ? 'Блокировка действует до ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'}</div>
   else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
   else if (r[0] === 'cab') page = need('BUSINESS') || <Cab db={db} save={save} user={user} />
@@ -93,7 +95,6 @@ export default function App() {
 
   const mine = user?.role === 'BUSINESS' ? ['cab', 'Кабинет'] : ['ADMIN', 'OWNER'].includes(user?.role) ? ['admin', 'Админ'] : ['me', 'Профиль']
   const unread = user ? db.notes.filter((n: any) => n.userId === user.id && !n.read).length : 0
-  const activeBlock = user ? db.blocks.find((b: any) => b.user_id === user.id && !b.lifted_at && (!b.until || new Date(b.until) > new Date())) : null
   const tab = (p: string, icon: string, label: string, dot = false) => <a href={'#/' + p} className={'relative flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold ' + (r[0] === p || (p === '' && r[0] === 'catalog') ? 'text-brand' : 'text-slate-500')}>
     <Ico n={icon} s={24} />{label}{dot && <span className="absolute top-0 right-[26%] w-2 h-2 rounded-full bg-red-500" />}
     {(r[0] === p || (p === '' && r[0] === 'catalog')) && <span className="absolute -bottom-2 h-[3px] w-9 rounded-full bg-brand" />}</a>
