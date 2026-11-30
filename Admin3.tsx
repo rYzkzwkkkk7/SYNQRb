@@ -58,14 +58,14 @@ export function Businesses({ db, can }: any) {
   const ok = can('manage_businesses') || can('moderate_business')
   return <>
     <Search v={q} on={setQ} ph="Поиск по названию, городу, владельцу" />
-    <div className="flex gap-2 overflow-x-auto">{[['all', 'Все'], ['approved', 'Опубликованные'], ['pending', 'На проверке'], ['blocked', 'Заблокированные'], ['rejected', 'Отклонённые']].map(([k, n]) => <Pill key={k} on={f === k} onClick={() => setF(k)}>{n}</Pill>)}</div>
+    <div className="flex gap-2 overflow-x-auto">{[['all', 'Все'], ['approved', 'Опубликованные'], ['pending', 'На проверке'], ['suspended', 'Заблокированные'], ['rejected', 'Отклонённые']].map(([k, n]) => <Pill key={k} on={f === k} onClick={() => setF(k)}>{n}</Pill>)}</div>
     <Msg t={m} />
     {l.length === 0 && <Empty t="Ничего не найдено." />}
     {l.map((b: any) => <div key={b.id} className={card + ' space-y-2'}>
       <div className="flex items-center gap-3"><span className="w-12 h-12 rounded-2xl overflow-hidden shrink-0"><Avatar b={b} cls="text-lg" /></span><div className="min-w-0 flex-1"><b className="truncate flex items-center gap-1">{b.name}{b.verified && <Verified s={16} />}</b><div className="text-xs text-slate-500 truncate">{b.cat} · {b.city} · {owner(b)}</div></div><Badge t={BS[b.status]} /></div>
       <div className="flex gap-2 flex-wrap items-start"><a className={sec} href={'#/b/' + b.slug}>Открыть</a>
         {ok && b.status === 'approved' && <ReasonAction label="Заблокировать" onGo={(r: string) => act(sb!.rpc('admin_set_business_status', { p_biz: b.id, p_status: 'blocked', p_reason: r }), 'Готово: бизнес заблокирован', setM)} />}
-        {ok && b.status === 'blocked' && <Danger label="Разблокировать" cls={sec} onGo={() => act(sb!.rpc('admin_set_business_status', { p_biz: b.id, p_status: 'approved' }), 'Готово: бизнес разблокирован', setM)} />}</div></div>)}
+        {ok && b.status === 'suspended' && <Danger label="Разблокировать" cls={sec} onGo={() => act(sb!.rpc('admin_set_business_status', { p_biz: b.id, p_status: 'approved' }), 'Готово: бизнес разблокирован', setM)} />}</div></div>)}
   </>
 }
 
@@ -101,6 +101,7 @@ export function Users({ db, user, can, sub }: any) {
     const has = (p: string) => db.perms.some((x: any) => x.user_id === u.id && x.perm === p)
     const hist = db.blocks.filter((b: any) => b.user_id === u.id).slice().reverse()
     return <>
+      <a href="#/admin" className={sec + ' inline-flex'}>← К списку пользователей</a>
       <div className="text-center space-y-1"><div className="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-brand to-aqua text-white text-4xl font-black flex items-center justify-center">{(u.name || '?').slice(0, 2).toUpperCase()}</div><h2 className="text-2xl font-black">{u.name}</h2><div className="text-sm text-slate-500">{u.email}</div><Badge t={ROLE[u.role]} /></div>
       <div className="grid grid-cols-3 gap-2 text-center">{[['Бизнесов', mine.length], ['Записей', bks.length], ['Статус', bl ? 'Блок' : 'Активен']].map(([l, v]) => <div key={l as string} className={card + ' !p-2'}><div className="text-lg font-black text-brand">{v}</div><div className="text-[11px] text-slate-500">{l}</div></div>)}</div>
       <div className={card + ' text-sm space-y-1'}><b>Статус аккаунта: {bl ? 'заблокирован' : 'активен'}</b>{bl ? <><div>Причина: {bl.reason}</div><div>Срок: {bl.until ? 'до ' + fmtD(bl.until) : 'бессрочно'}</div></> : <div className="text-slate-500">Пользователь имеет полный доступ к своей роли.</div>}</div>
