@@ -25,8 +25,10 @@ begin
   perform set_config('synqre.sys','',true);
 
   perform public.log_admin('Бизнес «' || b.name || '»: ' || p_status || coalesce(' (' || p_reason || ')',''));
-  insert into public.notifications(user_id,title)
-  values (b.owner_id,'Статус «' || b.name || '»: ' || p_status || coalesce('. ' || p_reason,''));
+  if b.status is distinct from p_status then
+    insert into public.notifications(user_id,title)
+    values (b.owner_id,'Статус «' || b.name || '»: ' || p_status || coalesce('. ' || p_reason,''));
+  end if;
 end;
 $function$;
 
