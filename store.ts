@@ -135,5 +135,5 @@ export function useDB(user: any) {
   return [db, save, { ready, err, clear: () => setErr('') }] as const
 }
 
-export async function run(p: any) { const { data, error } = await p; if (error) throw new Error(error.message); await RELOAD?.(); return data }
+export async function run(p: any) { const { data, error } = await p; if (error) { const e: any = new Error(error.message); e.code = error.code; e.details = error.details; e.hint = error.hint; throw e } await RELOAD?.(); return data }
 export function trackView(slug: string, src: string) { if (!sb) return; const k = 'v:' + slug + ':' + src; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); sb.rpc('track_view', { p_slug: slug, p_src: src }).then(() => {}) }
