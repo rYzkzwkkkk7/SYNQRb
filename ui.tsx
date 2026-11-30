@@ -137,3 +137,30 @@ const P: any = {
   scan: <><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" /></>,
 }
 export const Ico = ({ n, s = 24 }: any) => <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{P[n]}</svg>
+
+
+
+// ---------- Общие элементы профиля и поддержки ----------
+export function Verified({ s = 20 }: any) {
+  return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" aria-label="Бизнес проверен" className="inline-block shrink-0">
+    <circle cx="12" cy="12" r="10" fill="#155EEF" />
+    <path d="m7 12 3.2 3.2L17.5 8" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+}
+
+export function Avatar({ b, cls = '' }: any) {
+  const src = b?.img || b?.image_url || b?.avatar || ''
+  const name = String(b?.name || b?.full_name || 'S').trim()
+  return src
+    ? <img src={src} alt={name} className={'w-full h-full object-cover ' + cls} />
+    : <div aria-label={name} className={'w-full h-full flex items-center justify-center rounded-full bg-gradient-to-br from-brand to-aqua text-white font-bold ' + cls}>{name.charAt(0).toUpperCase()}</div>
+}
+
+// Адрес поддержки задаётся через VITE_SUPPORT_URL; пока он не настроен,
+// показываем честное сообщение вместо неработающей ссылки.
+export function Support({ label = 'Поддержка' }: any) {
+  const href = (import.meta as any).env?.VITE_SUPPORT_URL
+  return href
+    ? <a href={href} target="_blank" rel="noreferrer" className={sec + ' inline-flex items-center gap-2'}>{label}</a>
+    : <span className={sec + ' inline-flex items-center gap-2 opacity-70'} title="Контакт поддержки ещё не настроен">{label} · скоро</span>
+}
