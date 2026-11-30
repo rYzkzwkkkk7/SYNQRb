@@ -64,7 +64,9 @@ export default function App() {
     if (sb && user && c) {
       run(sb.rpc('use_referral', { p_code: c }))
         .then(() => localStorage.removeItem('synqr_ref'))
-        .catch(() => {})
+        .catch((e: any) => {
+          if (e?.code === 'P0001' || e?.code === '23505') localStorage.removeItem('synqr_ref')
+        })
     }
   }, [user?.id])
 
