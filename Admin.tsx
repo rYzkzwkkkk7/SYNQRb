@@ -59,7 +59,7 @@ export default function Admin({ db, save, user, sub }: any) {
     <h1 className="text-xl font-bold">Администрирование</h1>
     <div className="flex gap-2 overflow-x-auto">{tabs.map(([k, label]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setM('') }}>{label}</Pill>)}</div>
     {!tabs.length && <div className={card}>У вашей учётной записи пока нет административных разрешений.</div>}
-    {tab === 'st' && <Overview db={db} />}
+    {tab === 'st' && <Overview db={db} can={can} />}
     {tab === 'mod' && <Moderation db={db} can={can} />}
     {tab === 'biz' && <Businesses db={db} can={can} />}
     {tab === 'verify' && <VerifyAdmin db={db} />}
