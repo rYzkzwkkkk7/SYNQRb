@@ -33,6 +33,9 @@ export default function Cab({ db, save, user }: any) {
   const bk = db.bookings.filter((x: any) => x.bizId === mine.id)
   const up = bk.filter((x: any) => ['pending', 'confirmed'].includes(x.status) && x.date >= today()).sort((a: any, b: any) => (a.date + a.time).localeCompare(b.date + b.time))
   const setSt = (x: any, st: string) => save((d: any) => { const y = d.bookings.find((i: any) => i.id === x.id); y.status = st })
+  // Mirror the database's timing rules in the UI; the database remains authoritative.
+  const canFinish = (x: any) => new Date(x.date + 'T' + x.time).getTime() + x.min * 60000 <= Date.now()
+  const canNoShow = (x: any) => new Date(x.date + 'T' + x.time).getTime() <= Date.now()
 
   const saveSvc = () => {
     if (ns.name.trim().length < 2 || ns.price === '' || +ns.price < 0 || !(+ns.min > 0)) return setMsg('Заполните название, цену (от 0) и длительность в минутах')
@@ -59,7 +62,7 @@ export default function Cab({ db, save, user }: any) {
     {sel === x.id && <div className="text-sm text-slate-600">Клиент: {x.clientName}{db.prof[x.clientId]?.phone ? ', ' + db.prof[x.clientId].phone : ''}<br />Стоимость: {rub(x.price)} · {x.min} мин</div>}
     <div className="flex gap-2 flex-wrap">
       {x.status === 'pending' && <><button className={pri} onClick={() => setSt(x, 'confirmed')}>Подтвердить</button><button className={dng} onClick={() => setSt(x, 'rejected')}>Отклонить</button></>}
-      {x.status === 'confirmed' && <><button className={pri} onClick={() => setSt(x, 'done')}>Завершить</button><button className={sec} onClick={() => setSt(x, 'noshow')}>Не пришёл</button><button className={dng} onClick={() => setSt(x, 'cancelled')}>Отменить</button></>}
+      {x.status === 'confirmed' && <><button className={pri + ' disabled:opacity-40 disabled:cursor-not-allowed'} disabled={!canFinish(x)} title={!canFinish(x) ? 'Можно завершить после окончания времени записи' : ''} onClick={() => setSt(x, 'done')}>Завершить</button><button className={sec + ' disabled:opacity-40 disabled:cursor-not-allowed'} disabled={!canNoShow(x)} title={!canNoShow(x) ? 'Неявку можно отметить после начала записи' : ''} onClick={() => setSt(x, 'noshow')}>Не пришёл</button><button className={dng} onClick={() => setSt(x, 'cancelled')}>Отменить</button></>}
     </div></div>
   const sorted = bk.slice().sort((a: any, b: any) => (b.date + b.time).localeCompare(a.date + a.time))
   const days = [...new Set(bk.map((x: any) => x.date))].sort() as string[]
