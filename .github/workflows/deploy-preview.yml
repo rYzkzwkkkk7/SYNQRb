@@ -7,9 +7,10 @@ on:
     paths:
       - ".github/workflows/deploy-preview.yml"
       - "src/**"
-      - "App.tsx"
-      - "store.ts"
-      - "ui.tsx"
+      - "**/*.tsx"
+      - "**/*.ts"
+      - "**/*.css"
+      - "**/*.html"
       - "index.html"
       - "package.json"
       - "package-lock.json"
