@@ -5,6 +5,8 @@ on:
     branches:
       - fix/audit-2026-11-30
       - fix/privacy-busy-slots
+      - fix/promo-synqre-audit
+      - tmp/promo-rebase
     paths:
       - ".github/workflows/deploy-preview.yml"
       - "src/**"
