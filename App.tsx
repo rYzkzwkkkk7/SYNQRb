@@ -16,6 +16,17 @@ const useRoute = () => {
 }
 const mapU = (u: any) => !u ? null : { id: u.id, email: u.email, name: u.user_metadata?.name || u.email, role: u.app_metadata?.role === 'ADMIN' ? 'ADMIN' : u.user_metadata?.role === 'BUSINESS' ? 'BUSINESS' : 'CLIENT' }
 
+const applyAuthUser = (u: any, setUser: (v: any) => void) => {
+  const base = mapU(u)
+  setUser(base)
+  if (!u || !sb) return
+  sb.from('profiles').select('role,full_name').eq('id', u.id).maybeSingle().then(({ data, error }) => {
+    if (error || !data) return
+    const role = ['OWNER', 'ADMIN', 'BUSINESS', 'CLIENT'].includes(data.role) ? data.role : base.role
+    setUser((current: any) => current?.id === u.id ? { ...current, role, name: data.full_name || current.name } : current)
+  })
+}
+
 export default function App() {
   const [user, setUser] = useState<any>(null)
   const [db, save, st] = useDB(user)
@@ -26,8 +37,8 @@ export default function App() {
 
   useEffect(() => {
     if (sb) {
-      sb.auth.getSession().then(({ data }) => setUser(mapU(data.session?.user)))
-      const { data } = sb.auth.onAuthStateChange((_e, s) => setUser(mapU(s?.user)))
+      sb.auth.getSession().then(({ data }) => applyAuthUser(data.session?.user, setUser))
+      const { data } = sb.auth.onAuthStateChange((_e, s) => applyAuthUser(s?.user, setUser))
       return () => data.subscription.unsubscribe()
     }
     const id = localStorage.getItem('synqr_session')
@@ -108,7 +119,7 @@ function Auth({ db, save, setUser, pre }: any) {
   const [f, setF] = useState<any>({ email: '', pass: '', name: '', role: pre === 'business' ? 'BUSINESS' : 'CLIENT', company: '', cat: db.cats[0], city: '', addr: '', phone: '', desc: '' })
   const [msg, setMsg] = useState('')
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
-  const done = (u: any) => { setUser(u); go(u.role === 'BUSINESS' ? 'cab' : u.role === 'ADMIN' ? 'admin' : '') }
+  const done = (u: any) => { setUser(u); go(u.role === 'BUSINESS' ? 'cab' : ['ADMIN', 'OWNER'].includes(u.role) ? 'admin' : '') }
   const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) })
 
   const submit = async () => {
