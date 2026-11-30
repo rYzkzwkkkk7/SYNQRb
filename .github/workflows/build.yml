@@ -21,6 +21,17 @@ jobs:
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=moderate
       - run: npm run typecheck
-      - run: npm run build
+      - name: Verify Supabase build configuration
+        run: |
+          test -n "$VITE_SUPABASE_URL"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - name: Build with Supabase configuration
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       - name: Validate Cloudflare Worker bundle (dry run)
         run: npx --yes wrangler@4 deploy --dry-run --outdir .wrangler-dry-run
