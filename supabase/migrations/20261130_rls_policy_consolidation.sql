@@ -259,6 +259,21 @@ with check (public.is_member(business_id) or public.has_perm('manage_promos'));
 create policy pr_del on public.promotions for delete to authenticated
 using (public.is_member(business_id) or public.has_perm('manage_promos'));
 
+-- Reviews are public only for approved businesses; owners and authorized moderators can inspect their own/unpublished records.
+drop policy if exists rv_sel on public.reviews;
+create policy rv_sel on public.reviews for select to public
+using (
+  exists (
+    select 1 from public.businesses b
+    where b.id = reviews.business_id and b.status = 'approved'
+  )
+  or public.is_member(business_id)
+  or public.has_perm('view_analytics')
+  or public.has_perm('manage_businesses')
+  or public.has_perm('moderate_business')
+  or public.has_perm('verify')
+);
+
 -- Plan and reward rule catalogs are public to read; staff only need update access.
 drop policy if exists admin_all on public.subscription_plans;
 drop policy if exists plan_upd on public.subscription_plans;
