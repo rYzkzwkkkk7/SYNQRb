@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { trackView } from './store'
 import { PromoList } from './Promo'
-import { card, pri, sec, Field, Area, Pill, Logo, QR, Stars, Empty, Msg, rating, rub, today, go, uid, fmtD, nowStr, freeSlots, notify, WD } from './ui'
+import { card, pri, sec, Field, Area, Pill, Logo, QR, Stars, Empty, Msg, rating, rub, today, go, uid, fmtD, nowStr, freeSlots, WD } from './ui'
 
 export default function Biz({ db, save, user, slug, src }: any) {
   const b = db.biz.find((x: any) => x.slug === slug)
@@ -22,12 +22,12 @@ export default function Biz({ db, save, user, slug, src }: any) {
     if (!user) return go('auth')
     if (user.role === 'ADMIN') return setRes('Администратор не может записываться.')
     if (!svc || !slots.includes(time)) return setRes('Выберите услугу, дату и свободное время.')
-    save((d: any) => { d.bookings.push({ id: uid(), bizId: b.id, svcId: svc.id, svcName: svc.name, price: svc.price, min: svc.min, empId: curEmp?.id || '', empName: curEmp?.name || '', clientId: user.id, clientName: user.name, date, time, status: 'pending', created: nowStr() }); notify(d, b.owner, `Новая запись: ${svc.name}, ${fmtD(date)} ${time}`) })
+    save((d: any) => { d.bookings.push({ id: uid(), bizId: b.id, svcId: svc.id, svcName: svc.name, price: svc.price, min: svc.min, empId: curEmp?.id || '', empName: curEmp?.name || '', clientId: user.id, clientName: user.name, date, time, status: 'pending', created: nowStr() }) })
     setRes('Готово! Заявка отправлена, статус смотрите в профиле.'); setSvc(null); setTime('')
   }
   const sendReview = () => {
     if (rv.text.trim().length < 3) return setRm('Напишите отзыв (от 3 символов)')
-    save((d: any) => { d.reviews.push({ id: uid(), bizId: b.id, bookingId: canReview.id, clientId: user.id, clientName: user.name, rating: rv.rating, text: rv.text.trim(), date: today() }); notify(d, b.owner, `Новый отзыв (${rv.rating}★) о «${b.name}»`) })
+    save((d: any) => { d.reviews.push({ id: uid(), bizId: b.id, bookingId: canReview.id, clientId: user.id, clientName: user.name, rating: rv.rating, text: rv.text.trim(), date: today() }) })
     setRv({ rating: 5, text: '' }); setRm('Готово! Отзыв опубликован.')
   }
   return <>
