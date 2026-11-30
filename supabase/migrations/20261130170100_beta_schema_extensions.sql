@@ -14,6 +14,28 @@ alter table public.profiles add constraint profiles_role_check
 
 create unique index if not exists profiles_ref_code_key on public.profiles(ref_code);
 
+-- Keep the denormalized email column in sync for admin user lists.
+update public.profiles p
+set email = u.email
+from auth.users u
+where u.id = p.id and p.email is distinct from u.email;
+
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public
+as $function$
+begin
+  insert into public.profiles(id,full_name,email,role)
+  values (
+    new.id,
+    new.raw_user_meta_data->>'name',
+    new.email,
+    case when new.raw_user_meta_data->>'role' = 'BUSINESS' then 'BUSINESS' else 'CLIENT' end
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$function$;
+
 alter table public.businesses
   add column if not exists city text,
   add column if not exists owner_name text,
