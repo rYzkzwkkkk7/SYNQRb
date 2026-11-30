@@ -14,6 +14,7 @@ begin
     raise exception 'Недопустимая роль';
   end if;
 
+  perform pg_advisory_xact_lock(hashtext(p_user::text));
   select role into target_role from public.profiles where id = p_user;
   if target_role is null then raise exception 'Пользователь не найден'; end if;
   if target_role = 'OWNER' then raise exception 'Роль владельца здесь не меняется'; end if;
@@ -65,6 +66,7 @@ begin
     raise exception 'Не указано состояние разрешения';
   end if;
 
+  perform pg_advisory_xact_lock(hashtext(p_user::text));
   if (select role from public.profiles where id = p_user) is distinct from 'ADMIN' then
     raise exception 'Права настраиваются только у администраторов';
   end if;
