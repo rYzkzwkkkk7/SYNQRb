@@ -208,7 +208,6 @@ using (
   or public.has_perm('block_users')
   or public.has_perm('manage_synqre')
   or public.has_perm('manage_codes')
-  or public.has_perm('view_analytics')
 );
 
 drop policy if exists admin_all on public.promo_redemptions;
