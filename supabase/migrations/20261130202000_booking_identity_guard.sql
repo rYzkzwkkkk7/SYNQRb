@@ -56,6 +56,7 @@ begin
     if auth.uid() is null or new.client_id is distinct from auth.uid() then
       raise exception 'Запись можно создать только от своего аккаунта';
     end if;
+    new.created_at := now();
   end if;
 
   if new.starts_at < now() - interval '10 minutes' then
