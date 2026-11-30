@@ -1,5 +1,6 @@
 -- Keep administrative reads separate from write permissions.
 drop policy if exists admin_all on public.business_categories;
+drop policy if exists admin_manage on public.business_categories;
 create policy admin_manage
   on public.business_categories
   for all
