@@ -132,3 +132,9 @@ drop trigger if exists notifications_feedback_reply on public.feedback;
 create trigger notifications_feedback_reply
 after update of reply on public.feedback
 for each row execute function public.notify_feedback_reply();
+
+-- Trigger-only functions are not callable from the Data API roles.
+revoke execute on function public.notify_booking_event() from public, anon, authenticated;
+revoke execute on function public.notify_business_status() from public, anon, authenticated;
+revoke execute on function public.notify_new_review() from public, anon, authenticated;
+revoke execute on function public.notify_feedback_reply() from public, anon, authenticated;
