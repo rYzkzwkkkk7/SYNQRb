@@ -47,6 +47,9 @@ begin
         end if;
       end if;
 
+      -- Serialize business milestone checks too, so simultaneous completions
+      -- cannot skip the first-10 reward threshold.
+      perform pg_advisory_xact_lock(hashtext(new.business_id::text));
       select count(*), count(distinct client_id)
       into v_done_today, v_distinct_clients
       from public.bookings
