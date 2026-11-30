@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { sb, useDB, run } from './store'
-import Promo from './Promo'
-import Wallet from './Wallet'
-import { QRSection } from './qr'
 import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Glyph, Coin, Qubi } from './ui'
-import Biz from './Biz'
-import Cab from './Cab'
-import Me from './Me'
-import Admin from './Admin'
+
+const Promo = lazy(() => import('./Promo'))
+const Wallet = lazy(() => import('./Wallet'))
+const QRSection = lazy(() => import('./qr').then((m) => ({ default: m.QRSection })))
+const Biz = lazy(() => import('./Biz'))
+const Cab = lazy(() => import('./Cab'))
+const Me = lazy(() => import('./Me'))
+const Admin = lazy(() => import('./Admin'))
 
 const useRoute = () => {
   const [h, setH] = useState(location.hash || '#/')
@@ -109,7 +110,7 @@ export default function App() {
           <input className="w-full min-w-0 bg-transparent outline-none text-sm text-ink placeholder:text-slate-400" placeholder="Поиск бизнеса…" value={q} onChange={(e) => { setQ(e.target.value); if (r[0] !== '' && r[0] !== 'catalog') go('catalog') }} /></label>
         {user && <button aria-label="Выйти" className="text-slate-500 shrink-0" onClick={out}><Ico n="logout" s={20} /></button>}
       </header>
-      <main className="px-4 space-y-4">{page}</main>
+      <main className="px-4 space-y-4"><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
       {toast !== null && <div className="fixed top-3 inset-x-0 z-40 flex justify-center pop pointer-events-none"><div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-brand to-aqua text-white pl-2 pr-5 py-2 shadow-xl"><Coin s={36} /><div><div className="font-black leading-none">+{toast} SYNQRE</div><div className="text-[11px] text-white/85">Бонус начислен</div></div></div></div>}
       <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
         <div className="relative bg-white/95 backdrop-blur rounded-[28px] shadow-[0_10px_30px_-8px_rgba(21,94,239,.35)] border border-sky-100 flex items-end justify-between px-2 pt-3 pb-3">
