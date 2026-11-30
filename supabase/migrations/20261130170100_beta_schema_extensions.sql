@@ -235,6 +235,15 @@ create table if not exists public.booking_events (
   created_at timestamptz default now()
 );
 
+create index if not exists feedback_user_created_idx on public.feedback(user_id,created_at desc);
+create index if not exists admin_logs_created_idx on public.admin_logs(created_at desc);
+create index if not exists booking_events_booking_created_idx on public.booking_events(booking_id,created_at);
+create index if not exists promo_redemptions_code_user_idx on public.promo_redemptions(code_id,user_id);
+create index if not exists synqre_ledger_user_created_idx on public.synqre_ledger(user_id,created_at desc);
+create index if not exists synqre_perks_user_idx on public.synqre_perks(user_id);
+create index if not exists referrals_inviter_idx on public.referrals(inviter);
+create index if not exists verification_requests_business_status_idx on public.verification_requests(business_id,status);
+
 alter table public.feedback enable row level security;
 alter table public.admin_logs enable row level security;
 alter table public.subscription_plans enable row level security;
