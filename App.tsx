@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { sb, useDB, run } from './store'
 import Promo from './Promo'
 import Wallet from './Wallet'
 import { QRSection } from './qr'
-import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, Stars, rating, rub, uid, go, seed, newBiz } from './ui'
+import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Glyph, Coin, Qubi } from './ui'
 import Biz from './Biz'
 import Cab from './Cab'
 import Me from './Me'
@@ -20,6 +20,8 @@ export default function App() {
   const [user, setUser] = useState<any>(null)
   const [db, save, st] = useDB(user)
   const [tg, setTg] = useState<any>(null)
+  const [q, setQ] = useState('')
+  const [toast, setToast] = useState<number | null>(null)
   const r = useRoute()
 
   useEffect(() => {
@@ -44,9 +46,18 @@ export default function App() {
     tg.BackButton.onClick(back)
     return () => tg.BackButton.offClick(back)
   }, [tg, r.join('/')])
-
   useEffect(() => { if (r[0] === 'auth' && r[2]) localStorage.setItem('synqr_ref', r[2]) }, [r.join('/')])
   useEffect(() => { const c = localStorage.getItem('synqr_ref'); if (sb && user && c) { localStorage.removeItem('synqr_ref'); run(sb.rpc('use_referral', { p_code: c })).catch(() => {}) } }, [user?.id])
+
+  // всплывающее начисление SYNQRE, когда баланс вырос
+  const bal = user ? db.ledger.filter((x: any) => x.userId === user.id).reduce((s: number, x: any) => s + x.amount, 0) : 0
+  const prevBal = useRef<number | null>(null)
+  useEffect(() => {
+    if (!user || !st.ready) { prevBal.current = null; return }
+    if (prevBal.current !== null && bal > prevBal.current) { setToast(bal - prevBal.current); setTimeout(() => setToast(null), 4500) }
+    prevBal.current = bal
+  }, [bal, user?.id, st.ready])
+
   const out = async () => { if (sb) await sb.auth.signOut(); else { localStorage.removeItem('synqr_session'); setUser(null) } go('') }
   const need = (role: string) => !user ? <div className={card}>Войдите, чтобы продолжить. <button className={pri + ' ml-2'} onClick={() => go('auth')}>Войти</button></div> : user.role !== role ? <div className={card}>Нет доступа к этому разделу.</div> : null
 
@@ -60,23 +71,33 @@ export default function App() {
   else if (r[0] === 'promo') page = <Promo db={db} user={user} />
   else if (r[0] === 'wallet') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <Wallet db={db} user={user} />
   else if (r[0] === 'qr') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <QRSection db={db} user={user} />
-  else page = <Home db={db} user={user} all={r[0] === 'catalog'} />
+  else page = <Home db={db} user={user} save={save} all={r[0] === 'catalog'} q={q} />
 
   const mine = user?.role === 'BUSINESS' ? ['cab', 'Кабинет'] : user?.role === 'ADMIN' ? ['admin', 'Админ'] : ['me', 'Профиль']
   const unread = user ? db.notes.filter((n: any) => n.userId === user.id && !n.read).length : 0
-  const nav = (p: string, l: any) => <a href={'#/' + p} className={'text-[13px] font-semibold ' + (r[0] === p ? 'text-brand' : 'text-slate-500')}>{l}</a>
+  const tab = (p: string, icon: string, label: string, dot = false) => <a href={'#/' + p} className={'relative flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold ' + (r[0] === p || (p === '' && r[0] === 'catalog') ? 'text-brand' : 'text-slate-500')}>
+    <Ico n={icon} s={24} />{label}{dot && <span className="absolute top-0 right-[26%] w-2 h-2 rounded-full bg-red-500" />}
+    {(r[0] === p || (p === '' && r[0] === 'catalog')) && <span className="absolute -bottom-2 h-[3px] w-9 rounded-full bg-brand" />}</a>
   return (
-    <div className="min-h-screen max-w-xl mx-auto pb-24">
+    <div className="min-h-screen max-w-xl mx-auto pb-36">
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
       {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
-      <header className="px-4 pt-4 pb-2 flex items-center justify-between">
-        <a href="#/" className="text-2xl font-black tracking-tight"><span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span></a>
-        {user && <button className="text-sm text-slate-500" onClick={out}>Выйти</button>}
+      <header className="px-4 pt-4 pb-3 flex items-center gap-3">
+        <a href="#/" className="flex items-center gap-1.5 shrink-0"><Glyph h={34} /><span className="text-[22px] font-black tracking-tight text-ink">SYNQR</span></a>
+        <label className="flex-1 min-w-0 flex items-center gap-2 rounded-full bg-white/60 border border-sky-200 px-3 py-2 text-slate-400"><Ico n="search" s={18} />
+          <input className="w-full min-w-0 bg-transparent outline-none text-sm text-ink placeholder:text-slate-400" placeholder="Поиск бизнеса…" value={q} onChange={(e) => { setQ(e.target.value); if (r[0] !== '' && r[0] !== 'catalog') go('catalog') }} /></label>
+        {user && <button aria-label="Выйти" className="text-slate-500 shrink-0" onClick={out}><Ico n="logout" s={20} /></button>}
       </header>
       <main className="px-4 space-y-4">{page}</main>
-      <nav className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 flex justify-around py-3 max-w-xl mx-auto" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
-        {nav('', 'Главная')}
-        {!user ? <>{nav('catalog', 'Каталог')}{nav('promo', 'Акции')}{nav('auth', 'Войти')}</> : user.role === 'ADMIN' ? <>{nav('promo', 'Акции')}{nav(mine[0], mine[1])}</> : <>{nav('promo', 'Акции')}{nav('qr', 'QR')}{nav('wallet', 'SYNQRE')}{nav(mine[0], mine[1] + (unread ? ' (' + unread + ')' : ''))}</>}
+      {toast !== null && <div className="fixed top-3 inset-x-0 z-40 flex justify-center pop pointer-events-none"><div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-brand to-aqua text-white pl-2 pr-5 py-2 shadow-xl"><Coin s={36} /><div><div className="font-black leading-none">+{toast} SYNQRE</div><div className="text-[11px] text-white/85">Бонус начислен</div></div></div></div>}
+      <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+        <div className="relative bg-white/95 backdrop-blur rounded-[28px] shadow-[0_10px_30px_-8px_rgba(21,94,239,.35)] border border-sky-100 flex items-end justify-between px-2 pt-3 pb-3">
+          {tab('', 'home', 'Главная')}
+          {tab('promo', 'percent', 'Акции')}
+          <div className="flex-1 flex justify-center"><a href="#/wallet" aria-label="SYNQRE" className={'-mt-9 w-16 h-16 rounded-full bg-gradient-to-br from-brand to-aqua text-white flex items-center justify-center ring-4 ' + (r[0] === 'wallet' ? 'ring-sky-200' : 'ring-white') + ' shadow-[0_10px_24px_-6px_rgba(21,94,239,.6)]'}><Ico n="wallet" s={30} /></a></div>
+          {tab('qr', 'qr', 'QR')}
+          {user ? tab(mine[0], 'user', mine[1], unread > 0) : tab('auth', 'user', 'Войти')}
+        </div>
       </nav>
     </div>
   )
@@ -147,33 +168,61 @@ function Auth({ db, save, setUser, pre }: any) {
   )
 }
 
-function BizCard({ b, db }: any) {
-  const live = (t: string) => t && new Date(t) > new Date(), td = new Date().toISOString().slice(0, 10), hasPromo = (db.promotions || []).some((p: any) => p.bizId === b.id && p.status === 'active' && p.start <= td && p.end >= td), rt = rating(db, b.id), prices = b.services.filter((s: any) => s.active).map((s: any) => s.price)
-  return <a href={'#/b/' + b.slug} className={card + ' flex gap-3 items-center block'}><Logo b={b} /><div className="min-w-0"><div className="font-bold truncate">{b.name}{live(b.boostUntil) && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-brand/10 text-brand align-middle">Продвигается</span>}{hasPromo && <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-aqua/15 text-aqua align-middle">Акция</span>}</div><div className="text-xs text-slate-500">{b.cat} · {b.city}</div><div className="text-xs mt-1 text-brand">{prices.length ? 'от ' + rub(Math.min(...prices)) : 'Услуги не добавлены'}{rt.n > 0 && <span className="ml-2 text-amber-600">★ {rt.avg.toFixed(1)} ({rt.n})</span>}</div></div></a>
+const GROUPS: any[] = [['Красота и уход', 'scissors', ['Салоны красоты', 'Барбершопы', 'Мастера и специалисты']], ['Авто и сервис', 'car', ['Автосервисы', 'Ремонт']], ['Спорт и здоровье', 'dumbbell', ['Спорт', 'Здоровье и wellness']], ['Образование', 'cap', ['Образование']]]
+
+function BizCard({ b, db, user, save }: any) {
+  const live = (t: string) => t && new Date(t) > new Date(), td = new Date().toISOString().slice(0, 10)
+  const hasPromo = (db.promotions || []).some((p: any) => p.bizId === b.id && p.status === 'active' && p.start <= td && p.end >= td)
+  const rt = rating(db, b.id), prices = b.services.filter((s: any) => s.active).map((s: any) => s.price)
+  const fav = (db.fav[user?.id] || []).includes(b.id)
+  const toggle = (e: any) => { e.preventDefault(); user ? save((d: any) => { const a = d.fav[user.id] || []; d.fav[user.id] = fav ? a.filter((i: string) => i !== b.id) : [...a, b.id] }) : go('auth') }
+  return <div className={card + ' !p-2 flex flex-col gap-2'}>
+    <div className="relative">
+      <a href={'#/b/' + b.slug}><Logo b={b} big /></a>
+      <button aria-label="В избранное" onClick={toggle} className={'absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 flex items-center justify-center ' + (fav ? 'text-red-500' : 'text-slate-500')}><svg viewBox="0 0 24 24" width="18" height="18" fill={fav ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z" /></svg></button>
+      {(live(b.boostUntil) || hasPromo) && <div className="absolute left-2 bottom-2 flex gap-1">{live(b.boostUntil) && <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand text-white">Продвигается</span>}{hasPromo && <span className="text-[10px] px-2 py-0.5 rounded-full bg-aqua text-white">Акция</span>}</div>}
+    </div>
+    <div className="px-1 min-w-0">
+      <a href={'#/b/' + b.slug} className="font-bold truncate flex items-center gap-1">{b.name}{b.status === 'approved' && <svg viewBox="0 0 24 24" width="16" height="16" className="shrink-0"><circle cx="12" cy="12" r="11" fill="#155EEF" /><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}</a>
+      <div className="text-xs text-slate-500 truncate">{b.cat} · {b.city}</div>
+      {rt.n > 0 && <div className="text-xs mt-1"><span className="text-amber-500">★</span> <b>{rt.avg.toFixed(1)}</b> <span className="text-slate-400">({rt.n} отзывов)</span></div>}
+      <span className="inline-block mt-1.5 text-xs font-semibold text-brand bg-sky-50 rounded-full px-2.5 py-1">{prices.length ? 'от ' + rub(Math.min(...prices)) : 'Услуги скоро'}</span>
+    </div>
+    <a href={'#/b/' + b.slug} className={pri + ' block text-center'}>Записаться</a>
+  </div>
 }
 
-function Home({ db, user, all }: any) {
-  const [q, setQ] = useState(''), [c, setC] = useState(''), [city, setCity] = useState(''), [sort, setSort] = useState('pop')
+function Home({ db, user, save, all, q }: any) {
+  const [g, setG] = useState(-1), [city, setCity] = useState(''), [sort, setSort] = useState('pop')
   const ok = db.biz.filter((b: any) => b.status === 'approved')
   const cities = [...new Set(ok.map((b: any) => b.city))] as string[]
+  const rest = db.cats.filter((c: string) => !GROUPS.some((x) => x[2].includes(c)))
   const boosted = (b: any) => b.boostUntil && new Date(b.boostUntil) > new Date() ? 1 : 0
   const cnt = (b: any) => db.bookings.filter((x: any) => x.bizId === b.id).length
-  const list = ok.filter((b: any) => (!c || b.cat === c) && (!city || b.city === city) && b.name.toLowerCase().includes(q.toLowerCase()))
+  const list = ok.filter((b: any) => (g < 0 || (g < 4 ? GROUPS[g][2] : rest).includes(b.cat)) && (!city || b.city === city) && b.name.toLowerCase().includes((q || '').toLowerCase()))
     .sort((a: any, b: any) => boosted(b) - boosted(a) || (sort === 'rate' ? rating(db, b.id).avg - rating(db, a.id).avg : sort === 'name' ? a.name.localeCompare(b.name) : cnt(b) - cnt(a)))
-  const filtering = all || q || c
+  const filtering = all || q || g >= 0
+  const Grid = ({ items }: any) => <div className="grid grid-cols-2 gap-3">{items.map((b: any) => <BizCard key={b.id} b={b} db={db} user={user} save={save} />)}</div>
   return <>
-    <section className="rounded-3xl bg-gradient-to-br from-brand to-aqua text-white p-6">
-      <h1 className="text-2xl font-black leading-tight">ONE QR.<br />ONE BUSINESS ECOSYSTEM.</h1>
-      <p className="text-white/80 text-sm mt-1">Найдите бизнес и запишитесь онлайн за минуту.</p>
-      <input className={inp + ' mt-4 text-ink'} placeholder="Поиск по названию" value={q} onChange={(e) => setQ(e.target.value)} />
+    <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1555E8] via-[#1E7BF0] to-[#16C7B0] text-white p-5 min-h-[200px] shadow-[0_14px_30px_-14px_rgba(21,94,239,.7)]">
+      <div className="relative z-10 max-w-[60%]">
+        <h1 className="text-[24px] leading-[1.05] font-black">ONE QR.<br />ONE BUSINESS ECOSYSTEM.</h1>
+        <p className="mt-2 text-white/90 text-sm leading-snug">Бизнес ближе,<br />чем кажется</p>
+        <a href="#/catalog" className="mt-3 inline-flex items-center gap-1 rounded-full bg-white text-ink font-bold px-4 py-2 text-sm">Узнать больше <span aria-hidden>›</span></a>
+      </div>
+      <Qubi pose="qr" h={178} className="absolute right-1 bottom-0 floaty" />
     </section>
-    {!user && <div className="grid grid-cols-2 gap-3"><a href="#/auth/client" className={card + ' text-center font-bold text-brand'}>Я клиент</a><a href="#/auth/business" className={card + ' text-center font-bold text-brand'}>Я предприниматель</a></div>}
-    <div className="flex gap-2 overflow-x-auto pb-1"><Pill on={!c} onClick={() => setC('')}>Все</Pill>{db.cats.map((x: string) => <Pill key={x} on={c === x} onClick={() => setC(x)}>{x}</Pill>)}</div>
+    {!user && <div className="grid grid-cols-2 gap-3"><a href="#/auth/client" className={card + ' text-center font-bold text-brand !py-3'}>Я клиент</a><a href="#/auth/business" className={card + ' text-center font-bold text-brand !py-3'}>Я предприниматель</a></div>}
+    <div className="grid grid-cols-5 gap-1.5">
+      {[...GROUPS.map((x: any) => [x[0], x[1]]), ['Ещё', 'grid']].map(([l, ic], i) => <button key={l} onClick={() => setG(g === i ? -1 : i)} className="flex flex-col items-center gap-1.5">
+        <span className={'w-[62px] h-[62px] rounded-3xl flex items-center justify-center ' + (g === i ? 'bg-brand text-white' : 'bg-sky-50 text-brand')}><Ico n={ic} s={28} /></span>
+        <span className="text-[11.5px] text-center leading-tight text-ink">{l}</span></button>)}
+    </div>
     {all && <div className="flex gap-2"><select className={inp} value={city} onChange={(e) => setCity(e.target.value)}><option value="">Все города</option>{cities.map((x) => <option key={x}>{x}</option>)}</select><select className={inp} value={sort} onChange={(e) => setSort(e.target.value)}><option value="pop">Популярные</option><option value="rate">По рейтингу</option><option value="name">По названию</option></select></div>}
-    {filtering ? (list.length ? list.map((b: any) => <BizCard key={b.id} b={b} db={db} />) : <Empty t="Ничего не найдено. Измените запрос или фильтры." />) : <>
-      <h2 className="font-bold">Популярные компании</h2>{list.slice(0, 3).map((b: any) => <BizCard key={b.id} b={b} db={db} />)}
-      <h2 className="font-bold">Новые компании</h2>{ok.slice().reverse().slice(0, 3).map((b: any) => <BizCard key={b.id} b={b} db={db} />)}
-      <a href="#/catalog" className={sec + ' block text-center'}>Весь каталог</a>
+    {filtering ? (list.length ? <Grid items={list} /> : <Empty t="Ничего не найдено. Измените запрос или фильтры." />) : <>
+      <div className="flex justify-between items-center"><h2 className="text-xl font-black">Популярные компании</h2><a href="#/catalog" className="text-brand font-semibold text-sm">Все →</a></div>
+      <Grid items={list.slice(0, 4)} />
+      {ok.length > 2 && <><h2 className="text-xl font-black">Новые компании</h2><Grid items={ok.slice().reverse().slice(0, 2)} /></>}
     </>}
   </>
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { IMG } from './assets'
 import { QRCodeCanvas } from 'qrcode.react'
 
 export const CATS0 = ['Салоны красоты', 'Барбершопы', 'Мастера и специалисты', 'Здоровье и wellness', 'Автосервисы', 'Образование', 'Спорт', 'Ремонт', 'Другое']
@@ -21,17 +22,17 @@ export const go = (p: string) => { location.hash = '#/' + p }
 export const notify = (d: any, userId: string, text: string) => d.notes.push({ id: uid(), userId, text, date: nowStr(), read: false })
 export const logA = (d: any, text: string) => d.log.unshift({ id: uid(), date: nowStr(), text })
 
-export const card = 'bg-white rounded-2xl border border-slate-100 shadow-sm p-4'
-export const btn = 'px-4 py-2.5 rounded-xl font-semibold text-sm transition active:scale-95 disabled:opacity-50'
-export const pri = btn + ' bg-brand text-white'
-export const sec = btn + ' bg-white border border-slate-200 text-ink'
+export const card = 'bg-white rounded-3xl border border-sky-100/80 shadow-[0_8px_24px_-12px_rgba(21,94,239,0.22)] p-4'
+export const btn = 'px-4 py-2.5 rounded-2xl font-semibold text-sm transition active:scale-95 disabled:opacity-50'
+export const pri = btn + ' bg-gradient-to-r from-brand to-[#2F86FF] text-white shadow-[0_8px_18px_-8px_rgba(21,94,239,0.65)]'
+export const sec = btn + ' bg-white/80 border border-sky-200 text-ink'
 export const dng = btn + ' bg-red-50 text-red-600'
-export const inp = 'w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30'
+export const inp = 'w-full rounded-2xl border border-sky-100 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30'
 export const Field = ({ l, ...p }: any) => <label className="block"><span className="text-xs text-slate-500">{l}</span><input className={inp} {...p} /></label>
 export const Area = ({ l, ...p }: any) => <label className="block"><span className="text-xs text-slate-500">{l}</span><textarea className={inp} rows={3} {...p} /></label>
 export const Pill = ({ on, ...p }: any) => <button {...p} className={'px-3 py-1.5 rounded-full text-sm whitespace-nowrap ' + (on ? 'bg-brand text-white' : 'bg-white border border-slate-200')} />
 export const Badge = ({ t }: any) => <span className="text-xs px-2 py-1 rounded-full bg-slate-100 h-fit whitespace-nowrap">{t}</span>
-export const Empty = ({ t }: any) => <p className={card + ' text-sm text-slate-500'}>{t}</p>
+export const Empty = ({ t }: any) => <div className={card + ' text-sm text-slate-500 flex gap-3 items-center'}><Qubi pose="think" h={64} /><span>{t}</span></div>
 export const Msg = ({ t }: any) => t ? <p className={'text-sm ' + (/^(Сохранено|Готово|Добавлено|Отправлено|Обращение)/.test(t) ? 'text-aqua' : 'text-red-600')}>{t}</p> : null
 export const Stars = ({ n }: any) => <span className="text-amber-500">{'★'.repeat(Math.round(n))}{'☆'.repeat(5 - Math.round(n))}</span>
 export const rating = (db: any, id: string) => { const r = db.reviews.filter((x: any) => x.bizId === id); return { n: r.length, avg: r.length ? r.reduce((s: number, x: any) => s + x.rating, 0) / r.length : 0 } }
@@ -101,3 +102,38 @@ export function FeedbackForm({ db, save, user }: any) {
     {my.map((x: any) => <div key={x.id} className={card + ' text-sm space-y-1'}><div className="flex justify-between"><b>{x.topic}</b><Badge t={FS[x.status]} /></div><div className="text-xs text-slate-500">{FT[x.type]} · {x.date}</div><p>{x.text}</p>{x.reply && <p className="text-brand">Ответ: {x.reply}</p>}</div>)}
   </div>
 }
+
+// ---------- Бренд: QUBI, SYNQRE, логотип, иконки ----------
+export const Qubi = ({ pose = 'wave', h = 80, className = '' }: any) => <img src={IMG[pose]} alt="QUBI" style={{ height: h }} className={'object-contain select-none ' + className} draggable={false} />
+export const Coin = ({ s = 22, big = false }: any) => <img src={big ? IMG.coin2 : IMG.coin} alt="SYNQRE" width={s} height={s} className="inline-block align-middle shrink-0" />
+export const Glyph = ({ h = 34 }: any) => <img src={IMG.logo} alt="" style={{ height: h }} />
+const P: any = {
+  home: <><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></>,
+  percent: <><path d="M19 5L5 19" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></>,
+  wallet: <><path d="M3 7a2 2 0 0 1 2-2h13v4" /><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z" /><circle cx="16.5" cy="14.5" r="1.2" /></>,
+  qr: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M14 14h3v3h-3zM20 14v3M17 20h4" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></>,
+  link: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>,
+  copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>,
+  share: <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4" /></>,
+  send: <><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4z" /></>,
+  download: <><path d="M12 3v12" /><path d="M7 11l5 5 5-5" /><path d="M4 21h16" /></>,
+  shield: <><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></>,
+  gift: <><rect x="3" y="8" width="18" height="13" rx="2" /><path d="M12 8v13M3 13h18" /><path d="M12 8c-2-4-6-3-5 0 .6 1.5 5 0 5 0zM12 8c2-4 6-3 5 0-.6 1.5-5 0-5 0z" /></>,
+  star: <><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></>,
+  history: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" /></>,
+  userplus: <><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0" /><path d="M19 8v6M16 11h6" /></>,
+  grid: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></>,
+  crown: <><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /></>,
+  scissors: <><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M8.1 8.1L20 20M8.1 15.9L20 4" /></>,
+  car: <><path d="M5 16v-5l2-5h10l2 5v5" /><path d="M3 16h18v3H3z" /><circle cx="7.5" cy="13.5" r=".7" /><circle cx="16.5" cy="13.5" r=".7" /></>,
+  dumbbell: <><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12" /></>,
+  cap: <><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5" /></>,
+  heart: <><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z" /></>,
+  logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></>,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
+  minus: <><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></>,
+  scan: <><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" /></>,
+}
+export const Ico = ({ n, s = 24 }: any) => <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{P[n]}</svg>
