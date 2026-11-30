@@ -1,3 +1,38 @@
+create or replace function public.owner_set_role(p_user uuid, p_role text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $function$
+declare
+  target_role text;
+begin
+  if not public.is_owner() then
+    raise exception 'Только владелец управляет ролями';
+  end if;
+  if p_role is null or p_role not in ('CLIENT','BUSINESS','ADMIN') then
+    raise exception 'Недопустимая роль';
+  end if;
+
+  select role into target_role from public.profiles where id = p_user;
+  if target_role is null then raise exception 'Пользователь не найден'; end if;
+  if target_role = 'OWNER' then raise exception 'Роль владельца здесь не меняется'; end if;
+
+  perform set_config('synqre.sys','1',true);
+  update public.profiles set role = p_role where id = p_user;
+  perform set_config('synqre.sys','',true);
+
+  if p_role <> 'ADMIN' then
+    delete from public.admin_permissions where user_id = p_user;
+  end if;
+
+  perform public.log_admin('Роль пользователя ' || p_user::text || ': ' || p_role);
+end;
+$function$;
+
+revoke execute on function public.owner_set_role(uuid,text) from public, anon;
+grant execute on function public.owner_set_role(uuid,text) to authenticated;
+
 -- Restrict owner_set_perm to the permission identifiers used by the existing admin UI and RLS.
 create or replace function public.owner_set_perm(p_user uuid, p_perm text, p_on boolean)
 returns void
