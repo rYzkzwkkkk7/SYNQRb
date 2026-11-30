@@ -59,6 +59,7 @@ begin
     raise exception 'Неизвестный тариф';
   end if;
 
+  perform pg_advisory_xact_lock(hashtext(p_biz::text));
   insert into public.subscriptions(business_id)
   values (p_biz)
   on conflict do nothing;
