@@ -233,6 +233,52 @@ select b.id,jsonb_build_array(jsonb_build_object('d',current_date,'p','FREE','by
 from public.businesses b
 on conflict (business_id) do nothing;
 
+-- Role helpers must exist before the following migrations create RLS policies/RPCs.
+create or replace function public.my_role()
+returns text language sql stable security definer set search_path = public
+as $function$ select role from public.profiles where id = auth.uid() $function$;
+
+create or replace function public.is_owner()
+returns boolean language sql stable security definer set search_path = public
+as $function$ select coalesce(public.my_role() = 'OWNER', false) $function$;
+
+create or replace function public.is_blocked(u uuid default auth.uid())
+returns boolean language sql stable security definer set search_path = public
+as $function$
+  select exists (
+    select 1 from public.user_blocks
+    where user_id = u and lifted_at is null and (until is null or until > now())
+  )
+$function$;
+
+create or replace function public.is_member(bid uuid)
+returns boolean language sql stable security definer set search_path = public
+as $function$
+  select exists(select 1 from public.businesses where id = bid and owner_id = auth.uid())
+      or exists(select 1 from public.business_members where business_id = bid and user_id = auth.uid())
+$function$;
+
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = public
+as $function$
+  select public.is_owner()
+      or (public.my_role() = 'ADMIN' and not public.is_blocked())
+$function$;
+
+create or replace function public.has_perm(p text)
+returns boolean language sql stable security definer set search_path = public
+as $function$
+  select public.is_owner()
+      or (
+        public.my_role() = 'ADMIN'
+        and not public.is_blocked()
+        and exists (
+          select 1 from public.admin_permissions
+          where user_id = auth.uid() and perm = p
+        )
+      )
+$function$;
+
 create or replace function public.create_subscription()
 returns trigger language plpgsql security definer set search_path = public
 as $function$
@@ -425,6 +471,14 @@ for each row execute function public.trg_review_reward();
 revoke execute on function public.create_subscription() from public, anon, authenticated;
 revoke execute on function public.effective_plan(uuid) from public, anon, authenticated;
 revoke execute on function public.plan_limit(uuid,text) from public, anon, authenticated;
+revoke execute on function public.guard_promo() from public, anon, authenticated;
+revoke execute on function public.chk_verif() from public, anon, authenticated;
+revoke execute on function public.trg_booking_events() from public, anon, authenticated;
+revoke execute on function public.trg_business_rewards() from public, anon, authenticated;
+revoke execute on function public.trg_email_bonus() from public, anon, authenticated;
+revoke execute on function public.trg_review_reward() from public, anon, authenticated;
+revoke execute on function public.track_view(text,text) from public;
+grant execute on function public.track_view(text,text) to anon, authenticated;
 revoke execute on function public.guard_promo() from public, anon, authenticated;
 revoke execute on function public.chk_verif() from public, anon, authenticated;
 revoke execute on function public.trg_booking_events() from public, anon, authenticated;
