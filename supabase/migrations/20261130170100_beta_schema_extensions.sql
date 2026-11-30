@@ -407,12 +407,17 @@ returns trigger language plpgsql security definer set search_path = public
 as $function$
 begin
   if not public.is_admin() then
-    if tg_op = 'INSERT' and new.status not in ('active','paused') then
-      new.status := 'active';
+    if tg_op = 'INSERT' then
+      new.created_at := now();
+      if new.status not in ('active','paused') then new.status := 'active'; end if;
     end if;
     if tg_op = 'UPDATE' and (
+      new.id is distinct from old.id
+      or new.created_at is distinct from old.created_at
+      or (
       (old.status = 'disabled' or new.status = 'disabled')
       and new.status is distinct from old.status
+      )
     ) then
       raise exception 'Недостаточно прав';
     end if;
@@ -433,6 +438,7 @@ returns trigger language plpgsql security definer set search_path = public
 as $function$
 begin
   perform pg_advisory_xact_lock(hashtext(new.business_id::text));
+  new.created_at := now();
   new.status := 'pending';
   new.reason := null;
   new.decided_by := null;
