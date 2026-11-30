@@ -62,3 +62,10 @@ begin
   return new;
 end;
 $function$;
+
+drop trigger if exists trg_booking_rewards_t on public.bookings;
+create trigger trg_booking_rewards_t
+after update of status on public.bookings
+for each row execute function public.trg_booking_rewards();
+
+revoke execute on function public.trg_booking_rewards() from public, anon, authenticated;
