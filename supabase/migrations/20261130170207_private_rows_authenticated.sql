@@ -1,5 +1,7 @@
 -- Keep account-private rows behind authenticated sessions and narrow privileged reads.
-alter policy ap_sel on public.admin_permissions to authenticated;
+drop policy if exists ap_sel on public.admin_permissions;
+create policy ap_sel on public.admin_permissions for select to authenticated
+using (user_id = (select auth.uid()) or public.my_role() = 'OWNER');
 alter policy be_sel on public.booking_events to authenticated;
 alter policy bk_biz on public.bookings to authenticated;
 alter policy bk_cli on public.bookings to authenticated;
