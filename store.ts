@@ -100,8 +100,19 @@ async function load() {
   pr.data.forEach((p: any) => { d.prof[p.id] = { name: p.full_name || '', phone: p.phone || '', city: p.city || '', avatar: p.avatar || '' } })
   d.bookings = bk.data.map((r: any) => ({ id: r.id, bizId: r.business_id, svcId: r.service_id, svcName: r.svc_name || '', price: r.price_rub || 0, min: r.duration_min || 0, empId: r.employee_id || '', empName: r.emp_name || '', clientId: r.client_id, clientName: r.client_name || '', clientPhone: r.client_phone || '', status: r.status, ...loc(r.starts_at), created: r.created_at }))
   d.bookings.forEach((x: any) => { if (x.clientPhone && !d.prof[x.clientId]) d.prof[x.clientId] = { phone: x.clientPhone } })
-  const have = new Set(d.bookings.map((x: any) => x.id))
-  ;(bz.data || []).filter((r: any) => !have.has(r.id)).forEach((r: any) => d.bookings.push({ id: r.id, bizId: r.business_id, empId: r.employee_id || '', ...loc(r.starts_at), min: Math.round((+new Date(r.ends_at) - +new Date(r.starts_at)) / 60000), status: 'confirmed', clientId: '', busy: true }))
+  // Public availability must never depend on or expose the private booking UUID.
+  const slotKey = (bizId: string, empId: string, startsAt: string, endsAt: string) =>
+    [bizId, empId || '', +new Date(startsAt), +new Date(endsAt)].join('|')
+  const have = new Set(d.bookings.map((x: any) => {
+    const start = new Date(x.date + 'T' + x.time)
+    return slotKey(x.bizId, x.empId || '', start.toISOString(), new Date(start.getTime() + x.min * 60000).toISOString())
+  }))
+  ;(bz.data || []).forEach((r: any) => {
+    const key = slotKey(r.business_id, r.employee_id || '', r.starts_at, r.ends_at)
+    if (have.has(key)) return
+    have.add(key)
+    d.bookings.push({ id: 'busy:' + key, bizId: r.business_id, empId: r.employee_id || '', ...loc(r.starts_at), min: Math.round((+new Date(r.ends_at) - +new Date(r.starts_at)) / 60000), status: 'confirmed', clientId: '', busy: true })
+  })
   d.reviews = rv.data.map((r: any) => ({ id: r.id, bizId: r.business_id, bookingId: r.booking_id, clientId: r.client_id, clientName: r.client_name || '', rating: r.rating, text: r.comment || '', date: (r.created_at || '').slice(0, 10) }))
   d.notes = nt.data.map((r: any) => ({ id: r.id, userId: r.user_id, text: r.title, read: r.is_read, date: (r.created_at || '').slice(0, 16).replace('T', ' ') }))
   d.feedback = fb.data.map((r: any) => ({ id: r.id, userId: r.user_id, userName: r.user_name || '', type: r.type, topic: r.topic, text: r.message, status: r.status, reply: r.reply || '', date: (r.created_at || '').slice(0, 16).replace('T', ' ') })).reverse()

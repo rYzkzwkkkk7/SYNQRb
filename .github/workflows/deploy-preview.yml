@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/audit-2026-11-30
+      - fix/privacy-busy-slots
     paths:
       - ".github/workflows/deploy-preview.yml"
       - "src/**"
