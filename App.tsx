@@ -93,12 +93,14 @@ export default function App() {
 
   const mine = user?.role === 'BUSINESS' ? ['cab', 'Кабинет'] : ['ADMIN', 'OWNER'].includes(user?.role) ? ['admin', 'Админ'] : ['me', 'Профиль']
   const unread = user ? db.notes.filter((n: any) => n.userId === user.id && !n.read).length : 0
+  const activeBlock = user ? db.blocks.find((b: any) => b.user_id === user.id && !b.lifted_at && (!b.until || new Date(b.until) > new Date())) : null
   const tab = (p: string, icon: string, label: string, dot = false) => <a href={'#/' + p} className={'relative flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold ' + (r[0] === p || (p === '' && r[0] === 'catalog') ? 'text-brand' : 'text-slate-500')}>
     <Ico n={icon} s={24} />{label}{dot && <span className="absolute top-0 right-[26%] w-2 h-2 rounded-full bg-red-500" />}
     {(r[0] === p || (p === '' && r[0] === 'catalog')) && <span className="absolute -bottom-2 h-[3px] w-9 rounded-full bg-brand" />}</a>
   return (
     <div className="min-h-screen max-w-xl mx-auto pb-36">
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
+      {activeBlock && <div className="bg-red-100 text-red-800 text-sm px-4 py-2"><b>Аккаунт заблокирован.</b> {activeBlock.reason || 'Доступ к действиям временно ограничен.'} {activeBlock.until ? 'До ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'} Обратитесь в поддержку.</div>}
       {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
       <header className="px-4 pt-4 pb-3 flex items-center gap-3">
         <a href="#/" className="flex items-center gap-1.5 shrink-0"><Glyph h={34} /><span className="text-[22px] font-black tracking-tight text-ink">SYNQR</span></a>
