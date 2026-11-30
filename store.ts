@@ -120,15 +120,18 @@ export function useDB(user: any) {
   const reload = async () => { if (!sb || pend.current) return; try { set(await load()); setReady(true) } catch (e: any) { setErr(msg(e)); setReady(true) } }
   RELOAD = reload
   useEffect(() => { if (!sb) return; reload(); const t = setInterval(reload, 20000); return () => clearInterval(t) }, [user?.id])
-  const save = (fn: (d: any) => void) => {
+  const save = (fn: (d: any) => void, actorOverride?: string) => {
     const prev = ref.current, next = structuredClone(prev); fn(next); set(next)
     if (!sb) { localStorage.setItem(KEY, JSON.stringify(next)); return }
-    const actor = me.current
+    // Registration can create the first business immediately after sign-up,
+    // before React has rendered the newly authenticated user into me.current.
+    const actor = actorOverride || me.current
     pend.current++
-    q.current = q.current.then(() => {
-      const active = me.current
-      // A queued write is valid only for the exact account that created it.
-      // Never replay guest writes as the newly signed-in user's changes.
+    q.current = q.current.then(async () => {
+      const { data } = await sb!.auth.getSession()
+      const active = data.session?.user.id || ''
+      // A queued write is valid only for the exact account currently in Supabase Auth.
+      // This also prevents guest/previous-account writes crossing account boundaries.
       if (!actor || actor !== active) return
       return sync(prev, next, actor)
     }).then(() => setErr('')).catch((e) => setErr(msg(e))).then(() => { pend.current--; return reload() })
