@@ -11,6 +11,8 @@ begin
     select schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
     from pg_policies
     where schemaname = 'public'
+      and coalesce(qual, '') not like '%(select auth.uid())%'
+      and coalesce(with_check, '') not like '%(select auth.uid())%'
       and (
         coalesce(qual, '') like '%auth.uid()%'
         or coalesce(with_check, '') like '%auth.uid()%'
