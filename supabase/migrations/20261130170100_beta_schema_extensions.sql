@@ -13,6 +13,12 @@ alter table public.profiles add constraint profiles_role_check
   check (role in ('CLIENT','BUSINESS','ADMIN','OWNER'));
 
 create unique index if not exists profiles_ref_code_key on public.profiles(ref_code);
+alter table public.profiles
+  alter column ref_code set default substr(md5(gen_random_uuid()::text),1,12);
+update public.profiles
+set ref_code = substr(md5(id::text || gen_random_uuid()::text),1,12)
+where ref_code is null;
+alter table public.profiles alter column ref_code set not null;
 
 -- Keep the denormalized email column in sync for admin user lists.
 update public.profiles p
