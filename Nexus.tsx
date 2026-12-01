@@ -1,0 +1,268 @@
+import { useEffect, useState } from 'react'
+import { sb, run } from './store'
+import { card, pri, sec, inp, Field, Area, Pill, Badge, Empty, Msg } from './ui'
+
+const stateLabel: any = { pending: 'Ожидает ответа', accepted: 'Активна', declined: 'Отклонена' }
+const safeErr = (e: any) => e?.code === '23505' ? 'Такой SYNAME уже занят или запрос уже существует.' : e?.message || 'Не удалось выполнить действие.'
+
+export default function Nexus({ db, user }: any) {
+  const [tab, setTab] = useState('map')
+  const [profile, setProfile] = useState<any>(null)
+  const [profiles, setProfiles] = useState<any[]>([])
+  const [links, setLinks] = useState<any[]>([])
+  const [groups, setGroups] = useState<any[]>([])
+  const [members, setMembers] = useState<any[]>([])
+  const [businesses, setBusinesses] = useState<any[]>([])
+  const [syname, setSyname] = useState('')
+  const [displayName, setDisplayName] = useState(user.name || '')
+  const [bio, setBio] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [coverUrl, setCoverUrl] = useState('')
+  const [visibility, setVisibility] = useState('public')
+  const [search, setSearch] = useState('')
+  const [groupName, setGroupName] = useState('')
+  const [groupDesc, setGroupDesc] = useState('')
+  const [selectedGroup, setSelectedGroup] = useState('')
+  const [inviteBiz, setInviteBiz] = useState('')
+  const [fusionFrom, setFusionFrom] = useState('')
+  const [fusionTo, setFusionTo] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const myBusinesses = db.biz.filter((b: any) => b.owner === user.id)
+  const approvedBusinesses = myBusinesses.filter((b: any) => b.status === 'approved')
+  const myIds = myBusinesses.map((b: any) => b.id)
+
+  const load = async () => {
+    if (!sb) { setMessage('NEXUS требует подключённую базу Supabase.'); return }
+    setBusy(true)
+    try {
+      const [own, directory, rel, gs, gm, biz] = await Promise.all([
+        sb.from('member_profiles').select('*').eq('user_id', user.id).maybeSingle(),
+        sb.from('member_profiles').select('*').order('syname').limit(100),
+        sb.from('nexus_links').select('*').order('created_at', { ascending: false }),
+        sb.from('business_groups').select('*').order('created_at', { ascending: false }),
+        sb.from('business_group_members').select('*').order('created_at', { ascending: false }),
+        sb.from('businesses').select('id,name,slug,city,owner_id,status').eq('status', 'approved').order('name').limit(150)
+      ])
+      const bad = [own,directory,rel,gs,gm,biz].find((x: any) => x.error)
+      if (bad) throw bad.error
+      setProfile(own.data)
+      setProfiles(directory.data || [])
+      setLinks(rel.data || [])
+      setGroups(gs.data || [])
+      setMembers(gm.data || [])
+      setBusinesses(biz.data || [])
+      if (own.data) {
+        setSyname(own.data.syname || '')
+        setDisplayName(own.data.display_name || user.name || '')
+        setBio(own.data.bio || '')
+        setAvatarUrl(own.data.avatar_url || '')
+        setCoverUrl(own.data.cover_url || '')
+        setVisibility(own.data.visibility || 'public')
+      }
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+  useEffect(() => { load() }, [user.id])
+
+  const saveProfile = async () => {
+    const handle = syname.trim().toLowerCase()
+    if (!/^[a-z0-9_]{3,24}$/.test(handle)) return setMessage('SYNAME: 3–24 символа, только латиница, цифры и _.')
+    if (displayName.trim().length < 2) return setMessage('Укажите отображаемое имя.')
+    setBusy(true); setMessage('')
+    try {
+      const row = { user_id: user.id, syname: handle, display_name: displayName.trim(), bio: bio.trim().slice(0,240), avatar_url: avatarUrl.trim() || null, cover_url: coverUrl.trim() || null, visibility, updated_at: new Date().toISOString() }
+      await run(sb!.from('member_profiles').upsert(row, { onConflict: 'user_id' }))
+      setMessage('SYNAME и профиль сохранены.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+
+  const requestLoopa = async (businessId: string) => {
+    if (!sb) return
+    setBusy(true); setMessage('')
+    try {
+      await run(sb.from('nexus_links').insert({ kind: 'loopa', from_user_id: user.id, to_business_id: businessId }))
+      setMessage('Запрос LOOPA отправлен бизнесу.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+  const answerLink = async (id: string, status: string) => {
+    setBusy(true); setMessage('')
+    try {
+      await run(sb!.from('nexus_links').update({ status }).eq('id', id))
+      setMessage(status === 'accepted' ? 'Связь подтверждена.' : 'Запрос отклонён.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+  const createFusion = async () => {
+    if (!fusionFrom || !fusionTo || fusionFrom === fusionTo) return setMessage('Выберите два разных бизнеса.')
+    setBusy(true); setMessage('')
+    try {
+      await run(sb!.from('nexus_links').insert({ kind: 'fusion', from_business_id: fusionFrom, to_business_id: fusionTo }))
+      setMessage('Предложение FUSION отправлено.')
+      setFusionTo('')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+  const createGroup = async () => {
+    if (groupName.trim().length < 2) return setMessage('Название группы — минимум 2 символа.')
+    if (!approvedBusinesses.length) return setMessage('Для CLUSTER нужен опубликованный бизнес.')
+    setBusy(true); setMessage('')
+    try {
+      const group = await run(sb!.from('business_groups').insert({ owner_id: user.id, name: groupName.trim(), description: groupDesc.trim() }).select('*').single())
+      await run(sb!.from('business_group_members').insert({ group_id: group.id, business_id: approvedBusinesses[0].id, invited_by: user.id }))
+      setGroupName(''); setGroupDesc(''); setSelectedGroup(group.id)
+      setMessage('CLUSTER создан. Ваш бизнес добавлен.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+  const invite = async () => {
+    if (!selectedGroup || !inviteBiz) return setMessage('Выберите группу и бизнес для приглашения.')
+    setBusy(true); setMessage('')
+    try {
+      await run(sb!.from('business_group_members').insert({ group_id: selectedGroup, business_id: inviteBiz, invited_by: user.id }))
+      setInviteBiz('')
+      setMessage('Приглашение в CLUSTER отправлено.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+  const answerInvite = async (id: string, status: string) => {
+    setBusy(true); setMessage('')
+    try {
+      await run(sb!.from('business_group_members').update({ status }).eq('id', id))
+      setMessage(status === 'active' ? 'Бизнес присоединился к группе.' : 'Приглашение отклонено.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+
+  const incoming = links.filter((x) => x.to_business_id && myIds.includes(x.to_business_id) && x.status === 'pending')
+  const loopa = links.filter((x) => x.kind === 'loopa')
+  const fusion = links.filter((x) => x.kind === 'fusion')
+  const ownGroups = groups.filter((g) => g.owner_id === user.id)
+  const pendingInvites = members.filter((m) => myIds.includes(m.business_id) && m.status === 'pending')
+  const publicProfiles = profiles.filter((p) => p.visibility === 'public' && p.user_id !== user.id)
+  const foundProfiles = publicProfiles.filter((p) => (p.syname + ' ' + p.display_name).toLowerCase().includes(search.toLowerCase()))
+  const foundBusinesses = businesses.filter((b) => !myIds.includes(b.id) && (b.name + ' ' + (b.city || '')).toLowerCase().includes(search.toLowerCase()))
+  const favs = db.biz.filter((b: any) => (db.fav[user.id] || []).includes(b.id))
+  const status = (s: string) => <Badge t={stateLabel[s] || s} />
+
+  return <div className="space-y-5">
+    <section className="rounded-[28px] p-5 md:p-7 text-white bg-[linear-gradient(120deg,#071A48,#155EEF_58%,#12A6A6)] relative overflow-hidden">
+      <div className="absolute -right-8 -top-10 w-48 h-48 rounded-full border border-white/15" />
+      <div className="absolute right-8 top-8 w-28 h-28 rounded-[30px] border border-white/20 rotate-12" />
+      <div className="relative">
+        <div className="text-[10px] tracking-[.22em] font-bold text-white/65">SYNQR · CONNECTION LAYER</div>
+        <h1 className="text-3xl md:text-4xl font-black mt-2">NEXUS</h1>
+        <p className="text-sm md:text-base text-white/80 max-w-xl mt-2">Твои люди, бизнесы и партнёрства — в одной карте связей.</p>
+        <div className="flex flex-wrap gap-2 mt-4 text-xs"><span className="rounded-full bg-white/15 px-3 py-1.5">SYNAME · личный ID</span><span className="rounded-full bg-white/15 px-3 py-1.5">SPOT · сохранённое</span><span className="rounded-full bg-white/15 px-3 py-1.5">LOOPA · клиенты</span><span className="rounded-full bg-white/15 px-3 py-1.5">CLUSTER · группа</span><span className="rounded-full bg-white/15 px-3 py-1.5">FUSION · коллаборации</span></div>
+      </div>
+    </section>
+    <div className="flex gap-2 overflow-x-auto pb-1">
+      {([['map','Карта'],['syname','SYNAME'],['spot','SPOT'],['loopa','LOOPA'],['cluster','CLUSTER'],['fusion','FUSION']] as any[]).map(([k,l]) => <Pill key={k} on={tab===k} onClick={() => { setTab(k); setMessage('') }}>{l}</Pill>)}
+    </div>
+    <Msg t={message} />
+    {tab === 'map' && <>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[['SPOT',favs.length,'Личные сохранения'],['LOOPA',loopa.filter((x)=>x.status==='accepted').length,'Связи клиент–бизнес'],['FUSION',fusion.filter((x)=>x.status==='accepted').length,'Партнёрства'],['CLUSTER',ownGroups.length,'Бизнес-группы']].map(([n,v,d]) => <div key={n as string} className={card}><div className="text-xs tracking-widest text-brand font-bold">{n}</div><div className="text-3xl font-black mt-1">{v}</div><div className="text-xs text-slate-500">{d}</div></div>)}
+      </div>
+      <div className={card + ' space-y-3'}>
+        <div className="flex items-center justify-between"><b>Твоя карта NEXUS</b><span className="text-xs text-slate-400">{busy ? 'Синхронизация…' : 'Синхронизировано'}</span></div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+          <div className="rounded-2xl bg-sky-50 border border-sky-100 p-4 text-center"><div className="text-xs text-brand font-bold">PERSONAL ID</div><div className="text-xl font-black">{profile?.syname ? '@'+profile.syname : 'SYNAME не задан'}</div><div className="text-xs text-slate-500 mt-1">{profile?.display_name || user.name}</div></div>
+          <div className="text-center text-brand text-2xl font-black hidden md:block">↔</div>
+          <div className="grid grid-cols-2 gap-2"><button onClick={()=>setTab('loopa')} className="rounded-2xl bg-white border border-sky-100 p-3 text-left"><b className="text-brand">LOOPA</b><span className="block text-xs text-slate-500">Постоянные клиенты</span></button><button onClick={()=>setTab('fusion')} className="rounded-2xl bg-white border border-sky-100 p-3 text-left"><b className="text-brand">FUSION</b><span className="block text-xs text-slate-500">Партнёрства</span></button><button onClick={()=>setTab('cluster')} className="rounded-2xl bg-white border border-sky-100 p-3 text-left"><b className="text-brand">CLUSTER</b><span className="block text-xs text-slate-500">Объединения</span></button><button onClick={()=>setTab('spot')} className="rounded-2xl bg-white border border-sky-100 p-3 text-left"><b className="text-brand">SPOT</b><span className="block text-xs text-slate-500">Личная коллекция</span></button></div>
+        </div>
+        <div className="text-xs text-slate-500">Связи не передают владение бизнесом, деньги или доступ к клиентской базе. Каждое подключение подтверждается участниками.</div>
+      </div>
+      {incoming.length>0 && <div className={card+' space-y-2'}><b>Ожидают твоего решения ({incoming.length})</b>{incoming.map((x)=><div key={x.id} className="flex items-center justify-between gap-2 text-sm"><span>{x.kind.toUpperCase()} · {x.kind==='loopa' ? 'новый постоянный клиент' : 'партнёрство'}</span><div className="flex gap-1"><button className={pri} onClick={()=>answerLink(x.id,'accepted')}>Принять</button><button className={sec} onClick={()=>answerLink(x.id,'declined')}>Отклонить</button></div></div>)}</div>}
+      {pendingInvites.length>0 && <div className={card+' space-y-2'}><b>Приглашения в CLUSTER ({pendingInvites.length})</b>{pendingInvites.map((x)=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>Вас пригласили в группу {groups.find((g)=>g.id===x.group_id)?.name || ''}</span><div className="flex gap-1"><button className={pri} onClick={()=>answerInvite(x.id,'active')}>Принять</button><button className={sec} onClick={()=>answerInvite(x.id,'declined')}>Отклонить</button></div></div>)}</div>}
+    </>}
+    {tab === 'syname' && <div className={card+' space-y-3'}>
+      <div><h2 className="text-xl font-black">Твой SYNAME</h2><p className="text-sm text-slate-500">Уникальный адрес профиля SYNQR. Его можно передавать как цифровую визитку.</p></div>
+      <Field l="SYNAME (латиница, цифры, _)" value={syname} onChange={(e:any)=>setSyname(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,''))} placeholder="например, alex_studio" />
+      <Field l="Отображаемое имя" value={displayName} onChange={(e:any)=>setDisplayName(e.target.value.slice(0,80))} />
+      <Field l="Ссылка на аватар (необязательно)" value={avatarUrl} onChange={(e:any)=>setAvatarUrl(e.target.value.slice(0,2048))} placeholder="https://…" />
+      <Field l="Ссылка на обложку (необязательно)" value={coverUrl} onChange={(e:any)=>setCoverUrl(e.target.value.slice(0,2048))} placeholder="https://…" />
+      <Area l="О себе" value={bio} onChange={(e:any)=>setBio(e.target.value)} />
+      <label className="block text-sm"><span className="text-xs text-slate-500">Видимость профиля</span><select className={inp} value={visibility} onChange={(e)=>setVisibility(e.target.value)}><option value="public">Публичный — виден в поиске</option><option value="private">Приватный — виден только мне</option></select></label>
+      <div className="rounded-xl bg-sky-50 p-3 text-sm">Твой адрес: <b>{location.origin}/#/u/{syname || 'yourname'}</b><div className="text-xs text-slate-500 mt-1">Страница открывается только при публичной видимости профиля.</div></div>
+      <div className="border-t border-slate-100 pt-3 space-y-2"><b>Поиск участников</b><Field l="Имя или SYNAME" value={search} onChange={(e:any)=>setSearch(e.target.value)} placeholder="например, alex_studio" />{foundProfiles.slice(0,8).map((p:any)=><a key={p.user_id} href={'#/u/'+p.syname} className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm"><span><b>{p.display_name}</b><span className="block text-xs text-slate-500">@{p.syname}</span></span><span className="text-brand">Открыть ↗</span></a>)}</div>
+      <button className={pri+' w-full'} disabled={busy} onClick={saveProfile}>Сохранить SYNAME</button>
+    </div>}
+    {tab === 'spot' && <>
+      <div className={card}><h2 className="font-bold">SPOT · личная коллекция</h2><p className="text-sm text-slate-500">Сохранённые бизнесы видны только тебе. Бизнес не получает уведомление о добавлении в SPOT.</p></div>
+      {favs.length ? favs.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className={card+' block'}><b>{b.name}</b><div className="text-xs text-slate-500">{b.city}</div></a>) : <Empty t="Сохраняй понравившиеся бизнесы в каталоге."/>}
+    </>}
+    {tab === 'loopa' && <>
+      <div className={card+' space-y-3'}><h2 className="font-bold">LOOPA · постоянные клиенты</h2><p className="text-sm text-slate-500">Отправь запрос бизнесу, чтобы стать постоянным клиентом. Связь появится только после подтверждения бизнесом.</p><Field l="Поиск бизнеса" value={search} onChange={(e:any)=>setSearch(e.target.value)} placeholder="Название или город"/>{foundBusinesses.slice(0,12).map((b:any)=><div key={b.id} className="flex items-center justify-between gap-2 border-b border-slate-100 py-2 text-sm"><span><b>{b.name}</b><span className="block text-xs text-slate-500">{b.city}</span></span><button className={sec} disabled={busy || links.some((x)=>x.kind==='loopa'&&x.to_business_id===b.id&&x.from_user_id===user.id)} onClick={()=>requestLoopa(b.id)}>Связаться</button></div>)}</div>
+      <div className={card+' space-y-2'}><b>Мои LOOPA-связи</b>{loopa.filter((x)=>x.from_user_id===user.id).map((x)=><div key={x.id} className="flex justify-between text-sm"><span>{businesses.find((b)=>b.id===x.to_business_id)?.name || 'Бизнес'}</span>{status(x.status)}</div>)}</div>
+    </>}
+    {tab === 'cluster' && <>
+      <div className={card+' space-y-3'}><h2 className="font-bold">CLUSTER · группа бизнесов</h2><p className="text-sm text-slate-500">Объедини несколько компаний под одним названием. Участники остаются самостоятельными бизнесами: финансы и клиентские данные не смешиваются.</p>
+        <Field l="Название группы" value={groupName} onChange={(e:any)=>setGroupName(e.target.value)} placeholder="например, SYNQR Collective"/>
+        <Area l="Описание" value={groupDesc} onChange={(e:any)=>setGroupDesc(e.target.value)}/>
+        <button className={pri+' w-full'} disabled={busy || !approvedBusinesses.length} onClick={createGroup}>Создать CLUSTER</button>
+        {!approvedBusinesses.length && <p className="text-xs text-amber-700">Для создания группы нужен одобренный и опубликованный бизнес.</p>}
+      </div>
+      {ownGroups.map((g:any)=><div key={g.id} className={card+' space-y-2'}><div><b>{g.name}</b><p className="text-xs text-slate-500">{g.description}</p></div><div className="text-xs font-semibold">Участники</div>{members.filter((m)=>m.group_id===g.id).map((m:any)=><div key={m.id} className="flex justify-between text-sm"><span>{businesses.find((b)=>b.id===m.business_id)?.name || myBusinesses.find((b:any)=>b.id===m.business_id)?.name || 'Бизнес'}</span>{status(m.status)}</div>)}<div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><select className={inp} value={inviteBiz} onChange={(e)=>{setSelectedGroup(g.id);setInviteBiz(e.target.value)}}><option value="">Выбрать бизнес для приглашения</option>{businesses.filter((b)=>!members.some((m)=>m.group_id===g.id&&m.business_id===b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={sec} disabled={busy || !inviteBiz} onClick={()=>{setSelectedGroup(g.id);invite()}}>Пригласить</button></div></div>)}
+      {members.filter((m)=>myIds.includes(m.business_id)&&m.status==='active'&&!groups.some((g)=>g.owner_id===user.id&&g.id===m.group_id)).map((m:any)=><div key={m.id} className={card+' text-sm'}>Твой бизнес участвует в группе <b>{groups.find((g)=>g.id===m.group_id)?.name}</b></div>)}
+    </>}
+    {tab === 'fusion' && <>
+      <div className={card+' space-y-3'}><h2 className="font-bold">FUSION · партнёрства</h2><p className="text-sm text-slate-500">Предложи другому бизнесу совместную акцию, рекомендацию или мероприятие. Сотрудничество начинается только после согласия обеих сторон.</p>
+        {approvedBusinesses.length>0 ? <><label className="block text-xs text-slate-500">От какого бизнеса</label><select className={inp} value={fusionFrom} onChange={(e)=>setFusionFrom(e.target.value)}><option value="">Выбрать свой бизнес</option>{approvedBusinesses.map((b:any)=><option key={b.id} value={b.id}>{b.name}</option>)}</select><label className="block text-xs text-slate-500">С кем сотрудничать</label><select className={inp} value={fusionTo} onChange={(e)=>setFusionTo(e.target.value)}><option value="">Выбрать бизнес</option>{businesses.filter((b)=>!myIds.includes(b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={pri+' w-full'} disabled={busy} onClick={createFusion}>Отправить предложение</button></> : <Empty t="Для FUSION сначала создайте бизнес."/>}
+      </div>
+      <div className={card+' space-y-2'}><b>Мои партнёрства</b>{fusion.filter((x)=>myIds.includes(x.from_business_id)||myIds.includes(x.to_business_id)).map((x)=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>{businesses.find((b)=>b.id===(myIds.includes(x.from_business_id)?x.to_business_id:x.from_business_id))?.name || 'Бизнес'}</span>{status(x.status)}</div>)}</div>
+    </>}
+    {busy && <p className="text-xs text-slate-400 text-center">Сохраняем изменения…</p>}
+  </div>
+}
+
+
+export function PublicMemberProfile({ syname }: any) {
+  const [profile, setProfile] = useState<any>(null)
+  const [businesses, setBusinesses] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let live = true
+    const load = async () => {
+      if (!sb || !syname) { setError('Профиль недоступен.'); setLoading(false); return }
+      const { data, error } = await sb.from('member_profiles').select('*').eq('syname', String(syname).toLowerCase()).maybeSingle()
+      if (!live) return
+      if (error || !data) { setError('Публичный профиль не найден. Возможно, он скрыт владельцем.'); setLoading(false); return }
+      setProfile(data)
+      const res = await sb.from('businesses').select('id,name,slug,city,description,image_url').eq('owner_id', data.user_id).eq('status', 'approved').order('created_at', { ascending: false })
+      if (!live) return
+      if (res.error) setError('Не удалось загрузить бизнесы профиля.')
+      else setBusinesses(res.data || [])
+      setLoading(false)
+    }
+    load()
+    return () => { live = false }
+  }, [syname])
+  if (loading) return <div className={card}>Загружаем профиль…</div>
+  if (!profile) return <div className={card + ' space-y-2'}><h1 className="text-xl font-black">Профиль недоступен</h1><p className="text-sm text-slate-500">{error}</p><a className={pri + ' inline-flex'} href="#/">На главную</a></div>
+  return <div className="space-y-4">
+    <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#071A48] via-[#155EEF] to-[#12B8A6] min-h-44">
+      {profile.cover_url && <img src={profile.cover_url} alt="" className="absolute inset-0 w-full h-full object-cover"/>}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#071A48]/80 to-transparent"/>
+      <div className="relative min-h-44 flex items-end gap-3 p-5 text-white">
+        <div className="w-20 h-20 rounded-3xl overflow-hidden border-2 border-white/80 bg-white/15 flex items-center justify-center text-3xl font-black">{profile.avatar_url ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover"/> : profile.display_name?.slice(0,1)?.toUpperCase()}</div>
+        <div className="pb-1"><div className="text-xs tracking-widest text-white/70">SYNQR MEMBER</div><h1 className="text-2xl font-black">{profile.display_name}</h1><div className="text-sm text-white/80">@{profile.syname}</div></div>
+      </div>
+    </div>
+    {profile.bio && <div className={card + ' whitespace-pre-wrap text-sm'}>{profile.bio}</div>}
+    <div className="flex items-center justify-between"><h2 className="text-lg font-black">Бизнесы</h2><Badge t={businesses.length + ' опубликовано'}/></div>
+    {businesses.length ? businesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className={card+' flex items-center gap-3'}>{b.image_url ? <img src={b.image_url} alt="" className="w-14 h-14 rounded-2xl object-cover"/> : <div className="w-14 h-14 rounded-2xl bg-sky-100 text-brand flex items-center justify-center text-xl font-black">{b.name?.slice(0,1)}</div>}<div className="min-w-0 flex-1"><b>{b.name}</b><p className="text-xs text-slate-500">{b.city}</p><p className="text-xs text-slate-500 line-clamp-1">{b.description}</p></div><span className="text-brand">↗</span></a>) : <Empty t="У этого участника пока нет опубликованных бизнесов."/>}
+    {error && <p className="text-xs text-slate-500">{error}</p>}
+    <a href="#/" className={sec + ' inline-flex'}>SYNQR · На главную</a>
+  </div>
+}

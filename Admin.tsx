@@ -69,7 +69,7 @@ export default function Admin({ db, save, user, sub }: any) {
     {tab === 'pc' && <Codes db={db} />}
     {tab === 'rw' && <Rewards db={db} />}
     {tab === 'pm' && <PromosMod db={db} />}
-    {tab === 'fb' && <Complaints db={db} />}
+    {tab === 'fb' && <Complaints db={db} user={user} />}
     {tab === 'cat' && <>
       <div className={card + ' space-y-2'}>
         <Field l="Новая категория" value={nc} onChange={(e: any) => setNc(e.target.value)} />

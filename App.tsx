@@ -9,6 +9,8 @@ const Biz = lazy(() => import('./Biz'))
 const Cab = lazy(() => import('./Cab'))
 const Me = lazy(() => import('./Me'))
 const Admin = lazy(() => import('./Admin'))
+const Nexus = lazy(() => import('./Nexus'))
+const PublicMemberProfile = lazy(() => import('./Nexus').then((m) => ({ default: m.PublicMemberProfile })))
 
 const useRoute = () => {
   const [h, setH] = useState(location.hash || '#/')
@@ -85,7 +87,9 @@ export default function App() {
   const activeBlock = user ? db.blocks.find((b: any) => b.user_id === user.id && !b.lifted_at && (!b.until || new Date(b.until) > new Date())) : null
   let page: any
   if (!st.ready) page = <Empty t="Загрузка…" />
-  else if (activeBlock && ['cab', 'me', 'admin', 'wallet', 'qr'].includes(r[0])) page = <div className={card}>Аккаунт заблокирован. {activeBlock.reason || 'Доступ к действиям ограничен.'} {activeBlock.until ? 'Блокировка действует до ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'}</div>
+  else if (activeBlock && ['cab', 'me', 'admin', 'wallet', 'qr', 'nexus'].includes(r[0])) page = <div className={card}>Аккаунт заблокирован. {activeBlock.reason || 'Доступ к действиям ограничен.'} {activeBlock.until ? 'Блокировка действует до ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'}</div>
+  else if (r[0] === 'u') page = <PublicMemberProfile syname={r[1]} />
+  else if (r[0] === 'nexus') page = !user ? need('X') : <Nexus db={db} user={user} />
   else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
   else if (r[0] === 'cab') page = need('BUSINESS') || <Cab db={db} save={save} user={user} />
@@ -109,7 +113,7 @@ export default function App() {
       <header className="synqr-topbar px-4 md:px-8 py-4 flex items-center gap-4 md:gap-8">
         <a href="#/" className="flex items-center gap-2 shrink-0"><Glyph h={36} /><span className="text-[22px] font-black tracking-tight text-ink">SYNQR</span></a>
         <nav className="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
-          <a className="synqr-toplink" href="#/">Обзор</a><a className="synqr-toplink" href="#/catalog">Каталог</a><a className="synqr-toplink" href="#/promo">Акции</a><a className="synqr-toplink" href="#/qr">QR & Smart Link</a>
+          <a className="synqr-toplink" href="#/">Обзор</a><a className="synqr-toplink" href="#/catalog">Каталог</a><a className="synqr-toplink" href="#/promo">Акции</a><a className="synqr-toplink" href="#/qr">QR & Smart Link</a>{user && <a className="synqr-toplink" href="#/nexus">NEXUS</a>}
         </nav>
         <label className="flex-1 min-w-0 max-w-2xl ml-auto flex items-center gap-2 rounded-full bg-white border border-sky-100 px-4 py-2.5 text-slate-400 shadow-sm"><Ico n="search" s={18} />
           <input className="w-full min-w-0 bg-transparent outline-none text-sm text-ink placeholder:text-slate-400" placeholder="Найти бизнес или услугу…" value={q} onChange={(e) => { setQ(e.target.value); if (r[0] !== '' && r[0] !== 'catalog') go('catalog') }} /></label>
@@ -254,10 +258,11 @@ function Home({ db, user, save, all, q }: any) {
       <Qubi pose="qr" h={230} className="synqr-hero-mascot absolute right-4 md:right-12 bottom-0 floaty" />
       <div className="synqr-hero-mark absolute right-8 top-8 hidden md:block" aria-hidden="true">S<span>Q</span>R</div>
     </section>
-    {!filtering && <section className="synqr-poster-grid grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+    {!filtering && <section className="synqr-poster-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
       <a href="#/catalog" className="synqr-poster synqr-poster-business"><span className="synqr-poster-kicker">DISCOVER</span><strong>БИЗНЕС<br/>РЯДОМ</strong><small>Находи нужное. Записывайся в пару касаний.</small><span className="synqr-poster-arrow">↗</span></a>
       <a href="#/qr" className="synqr-poster synqr-poster-qr"><span className="synqr-poster-kicker">ONE SCAN</span><strong>ТВОЙ QR.<br/>ТВОИ ПРАВИЛА.</strong><small>Одна ссылка объединяет весь бизнес.</small><span className="synqr-poster-arrow">↗</span></a>
       <a href="#/auth/business" className="synqr-poster synqr-poster-grow"><span className="synqr-poster-kicker">GROW SMARTER</span><strong>РАЗВИВАЙ<br/>СВОЁ ДЕЛО</strong><small>Создай цифровую страницу и принимай записи.</small><span className="synqr-poster-arrow">↗</span></a>
+      <a href={user ? '#/nexus' : '#/auth'} className="synqr-poster synqr-poster-network"><span className="synqr-poster-kicker">CONNECTED BUSINESS</span><strong>СВЯЗИ<br/>ОТКРЫВАЮТ<br/>ВОЗМОЖНОСТИ</strong><small>NEXUS объединяет клиентов, команды и бизнес-партнёрства.</small><span className="synqr-poster-arrow">↗</span></a>
     </section>}
     {!user && <div className="grid grid-cols-2 gap-3"><a href="#/auth/client" className={card + ' text-center font-bold text-brand !py-3'}>Я клиент</a><a href="#/auth/business" className={card + ' text-center font-bold text-brand !py-3'}>Я предприниматель</a></div>}
     <div className="grid grid-cols-5 gap-1.5">

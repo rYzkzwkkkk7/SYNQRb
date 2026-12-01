@@ -1,15 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { QRSection } from './qr'
-import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, FeedbackForm, PLANS, ST, BS, WD, lim, rub, t2m, today, uid, fmtD, newBiz } from './ui'
+import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, today, uid, fmtD, newBiz } from './ui'
+import { SupportCenter } from './Support'
 
 export default function Cab({ db, save, user }: any) {
-  const mine = db.biz.find((b: any) => b.owner === user.id)
+  const ownedBusinesses = db.biz.filter((b: any) => b.owner === user.id)
+  const [selectedBiz, setSelectedBiz] = useState('')
+  const mine = ownedBusinesses.find((b: any) => b.id === selectedBiz) || ownedBusinesses[0]
   const [tab, setTab] = useState('dash'), [msg, setMsg] = useState(''), [sel, setSel] = useState(''), [view, setView] = useState('list'), [eid, setEid] = useState('')
   const [f, setF] = useState<any>(mine || { name: '', cat: db.cats[0], desc: '', addr: '', phone: '', city: '', ownerName: user.name, img: '' })
   const [ns, setNs] = useState({ name: '', price: '', min: '', desc: '' }), [ne, setNe] = useState({ name: '', photo: '' })
   const [sc, setSc] = useState<any>(null)
+  useEffect(() => { if (mine) { setF({ ...mine }); setSc(null); setMsg(''); setSel(''); setEid('') } }, [mine?.id])
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
-  const upd = (fn: (b: any) => void) => save((d: any) => fn(d.biz.find((b: any) => b.owner === user.id)))
+  const upd = (fn: (b: any) => void) => save((d: any) => { const target = d.biz.find((b: any) => b.id === mine.id && b.owner === user.id); if (target) fn(target) })
 
   const saveProfile = () => {
     if (f.name.trim().length < 2) return setMsg('Введите название')
@@ -66,6 +70,8 @@ export default function Cab({ db, save, user }: any) {
   const tabs = [['dash', 'Обзор'], ['profile', 'Бизнес'], ['svc', 'Услуги'], ['sched', 'Расписание'], ['team', 'Команда'], ['bk', 'Записи'], ['qr', 'QR'], ['plan', 'Тариф'], ['fb', 'Связь']]
   return <>
     <div className="flex justify-between items-center gap-2"><h1 className="text-xl font-bold">{mine.name}</h1><Badge t={BS[mine.status]} /></div>
+    {ownedBusinesses.length > 1 && <div className={card + ' space-y-1'}><label className="text-xs text-slate-500">Активный бизнес</label><select className={inp} value={mine.id} onChange={(e) => setSelectedBiz(e.target.value)}>{ownedBusinesses.map((b:any) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>}
+    <a href="#/nexus" className={sec + ' block text-center'}>NEXUS — связи и партнёрства ↗</a>
     {mine.status !== 'approved' && <p className="text-sm text-amber-700 bg-amber-50 rounded-xl p-3">{mine.status === 'pending' ? 'Компания на проверке: клиенты увидят её в каталоге после одобрения администратором.' : 'Компания не опубликована (' + BS[mine.status].toLowerCase() + '). Обратитесь в поддержку на вкладке «Связь».'}</p>}
     <div className="flex gap-2 overflow-x-auto">{tabs.map(([k, l]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setMsg('') }}>{l}</Pill>)}</div>
 
@@ -109,10 +115,10 @@ export default function Cab({ db, save, user }: any) {
     </>}
     {tab === 'qr' && <QRSection db={db} user={user} />}
     {tab === 'plan' && <>
-      <div className={card + ' space-y-1 text-sm'}><div className="flex justify-between"><b>Текущий тариф: {mine.plan}</b><Badge t="Активна" /></div><div>Начало: {fmtD(mine.planStart)} · Окончание: {mine.planEnd ? fmtD(mine.planEnd) : 'не ограничено'}</div><div className="text-xs text-slate-500">Платежи пока недоступны. Тариф назначает администратор или выдаёт промокод (раздел SYNQRE).</div></div>
-      {Object.keys(PLANS).map((k) => <div key={k} className={card + ' text-sm ' + (k === mine.plan ? 'border-brand' : '')}><div className="flex justify-between"><b>{k}</b><b>{rub(PLANS[k].price)}/мес</b></div>Услуг: {lim(PLANS[k].svc)} · Сотрудников: {lim(PLANS[k].emp)}<br />Secure Booking (предоплата): {PLANS[k].secure ? 'в плане, платежи пока недоступны' : 'нет'}{(PLANS[k].features || []).map((f: string) => <div key={f} className="text-xs text-slate-500">• {f}</div>)}</div>)}
+      <div className={card + ' space-y-1 text-sm'}><div className="flex justify-between"><b>Текущий тариф: {mine.plan}</b><Badge t="Активна" /></div><div>Начало: {fmtD(mine.planStart)} · Окончание: {mine.planEnd ? fmtD(mine.planEnd) : 'не ограничено'}</div><div className="text-xs text-slate-500">Оплата пока не автоматизирована. Нажми «Запросить подключение» — тариф активируется вручную после подтверждения.</div></div>
+      {Object.keys(PLANS).map((k) => <div key={k} className={card + ' text-sm ' + (k === mine.plan ? 'border-brand' : '')}><div className="flex justify-between"><b>{k}</b><b>{rub(PLANS[k].price)}/мес</b></div>Услуг: {lim(PLANS[k].svc)} · Сотрудников: {lim(PLANS[k].emp)}<br />Secure Booking (предоплата): {PLANS[k].secure ? 'в плане, платежи пока недоступны' : 'нет'}{(PLANS[k].features || []).map((f: string) => <div key={f} className="text-xs text-slate-500">• {f}</div>)}<a className={sec + ' inline-flex mt-2'} href={'https://t.me/wlooxe?text=' + encodeURIComponent('Здравствуйте! Хочу запросить тариф ' + k + ' для бизнеса «' + mine.name + '».')} target="_blank" rel="noreferrer">Запросить подключение в Telegram ↗</a></div>)}
       <h2 className="font-bold">История изменений</h2>{mine.planLog.map((l: any, i: number) => <div key={i} className="text-sm text-slate-600">{fmtD(l.d)} — {l.p} ({l.by})</div>)}
     </>}
-    {tab === 'fb' && <FeedbackForm db={db} save={save} user={user} />}
+    {tab === 'fb' && <SupportCenter user={user} />}
   </>
 }
