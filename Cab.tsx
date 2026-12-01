@@ -1,16 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { QRSection } from './qr'
 import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, today, uid, fmtD, newBiz } from './ui'
 import { SupportCenter } from './Support'
 
 export default function Cab({ db, save, user }: any) {
-  const mine = db.biz.find((b: any) => b.owner === user.id)
+  const ownedBusinesses = db.biz.filter((b: any) => b.owner === user.id)
+  const [selectedBiz, setSelectedBiz] = useState('')
+  const mine = ownedBusinesses.find((b: any) => b.id === selectedBiz) || ownedBusinesses[0]
   const [tab, setTab] = useState('dash'), [msg, setMsg] = useState(''), [sel, setSel] = useState(''), [view, setView] = useState('list'), [eid, setEid] = useState('')
   const [f, setF] = useState<any>(mine || { name: '', cat: db.cats[0], desc: '', addr: '', phone: '', city: '', ownerName: user.name, img: '' })
   const [ns, setNs] = useState({ name: '', price: '', min: '', desc: '' }), [ne, setNe] = useState({ name: '', photo: '' })
   const [sc, setSc] = useState<any>(null)
+  useEffect(() => { if (mine) { setF({ ...mine }); setSc(null); setMsg(''); setSel(''); setEid('') } }, [mine?.id])
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
-  const upd = (fn: (b: any) => void) => save((d: any) => fn(d.biz.find((b: any) => b.owner === user.id)))
+  const upd = (fn: (b: any) => void) => save((d: any) => { const target = d.biz.find((b: any) => b.id === mine.id && b.owner === user.id); if (target) fn(target) })
 
   const saveProfile = () => {
     if (f.name.trim().length < 2) return setMsg('Введите название')
@@ -67,6 +70,7 @@ export default function Cab({ db, save, user }: any) {
   const tabs = [['dash', 'Обзор'], ['profile', 'Бизнес'], ['svc', 'Услуги'], ['sched', 'Расписание'], ['team', 'Команда'], ['bk', 'Записи'], ['qr', 'QR'], ['plan', 'Тариф'], ['fb', 'Связь']]
   return <>
     <div className="flex justify-between items-center gap-2"><h1 className="text-xl font-bold">{mine.name}</h1><Badge t={BS[mine.status]} /></div>
+    {ownedBusinesses.length > 1 && <div className={card + ' space-y-1'}><label className="text-xs text-slate-500">Активный бизнес</label><select className={inp} value={mine.id} onChange={(e) => setSelectedBiz(e.target.value)}>{ownedBusinesses.map((b:any) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>}
     <a href="#/nexus" className={sec + ' block text-center'}>NEXUS — связи и партнёрства ↗</a>
     {mine.status !== 'approved' && <p className="text-sm text-amber-700 bg-amber-50 rounded-xl p-3">{mine.status === 'pending' ? 'Компания на проверке: клиенты увидят её в каталоге после одобрения администратором.' : 'Компания не опубликована (' + BS[mine.status].toLowerCase() + '). Обратитесь в поддержку на вкладке «Связь».'}</p>}
     <div className="flex gap-2 overflow-x-auto">{tabs.map(([k, l]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setMsg('') }}>{l}</Pill>)}</div>
