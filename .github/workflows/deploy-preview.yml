@@ -3,7 +3,7 @@ name: Deploy SYNQR preview
 on:
   push:
     branches:
-      - fix/phase-1-ui
+      - work/full-product-2026-12-01
     paths:
       - ".github/workflows/deploy-preview.yml"
       - "**/*.tsx"
