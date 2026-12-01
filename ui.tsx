@@ -68,7 +68,8 @@ export function freeSlots(db: any, b: any, svc: any, emp: any, date: string, ign
   const zone = b.timezone || 'Europe/Moscow'
   const weekday = new Date(date + 'T00:00:00Z').getUTCDay()
   if (!svc || !date || !(b.days || []).includes(weekday)) return []
-  const open = t2m(emp?.open || b.open), close = t2m(emp?.close || b.close)
+  const businessOpen = t2m(b.open), businessClose = t2m(b.close)
+  const open = Math.max(businessOpen, emp?.open ? t2m(emp.open) : businessOpen), close = Math.min(businessClose, emp?.close ? t2m(emp.close) : businessClose)
   const taken: number[][] = db.bookings.filter((x: any) => x.bizId === b.id && x.date === date && x.id !== ignore && ['pending', 'confirmed'].includes(x.status) && (!emp?.id || !x.empId || x.empId === emp.id)).map((x: any) => [t2m(x.time), t2m(x.time) + x.min])
   if (b.breakS && b.breakE) taken.push([t2m(b.breakS), t2m(b.breakE)])
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date())
