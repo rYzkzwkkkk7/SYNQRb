@@ -6,6 +6,7 @@ on:
       - fix/audit-2026-11-30
       - fix/privacy-busy-slots
       - fix/promo-synqre-audit
+      - fix/profile-read-scope
       - tmp/promo-rebase
     paths:
       - ".github/workflows/deploy-preview.yml"
