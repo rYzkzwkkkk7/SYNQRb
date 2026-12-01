@@ -33,3 +33,18 @@ test('rejects malformed dates and invalid timezones', () => {
   assert.throws(() => wallTimeToUtc('2026-02-31', '09:00', 'Europe/Moscow'), /does not exist|Invalid/)
   assert.throws(() => wallTimeToUtc('2026-12-01', '09:00', 'Not/A_Timezone'), RangeError)
 })
+
+test('unassigned appointments block every employee slot', async () => {
+  const { employeeSlotConflicts } = await import('./time.js')
+  assert.equal(employeeSlotConflicts(null, 'employee-a'), true)
+  assert.equal(employeeSlotConflicts('employee-a', null), true)
+  assert.equal(employeeSlotConflicts('employee-a', 'employee-a'), true)
+  assert.equal(employeeSlotConflicts('employee-a', 'employee-b'), false)
+})
+
+test('intervals use half-open overlap semantics', async () => {
+  const { intervalsOverlap } = await import('./time.js')
+  assert.equal(intervalsOverlap(9*60, 10*60, 9*60+30, 10*60+30), true)
+  assert.equal(intervalsOverlap(9*60, 10*60, 10*60, 11*60), false)
+  assert.equal(intervalsOverlap(9*60, 10*60, 8*60, 9*60), false)
+})
