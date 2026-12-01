@@ -29,6 +29,10 @@ export function ImageUpload({ label, kind, user, bizId, current, onDone, ratio =
   }
   const cvRef = useRef<HTMLCanvasElement>(null)
   useEffect(() => { draw(cvRef.current) }, [img, z, ox, oy])
+  useEffect(() => {
+    const src = img?.src
+    return () => { if (src?.startsWith('blob:')) URL.revokeObjectURL(src) }
+  }, [img])
   const save = async () => {
     const cv = cvRef.current
     if (!sb || !user || !cv) return setM('Загрузка доступна только при подключённой базе.')
