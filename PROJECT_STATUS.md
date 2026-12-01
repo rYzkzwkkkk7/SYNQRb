@@ -60,3 +60,13 @@
 - Matching migration files now use the same version IDs recorded by Supabase migration history for the three latest hardening migrations.
 - CI on PR #12: TypeScript, dependency audit, Vite build, and Worker dry-run passed.
 - Still not a complete end-to-end booking test: interactive client/business account testing and local-time business-hours enforcement require a browser test environment and a per-business timezone field.
+
+## CLUSTER и загрузка медиа — 2026-12-01
+- PR #13 merged: CLUSTER now supports staff invitations by public SYNAME, invitation acceptance, manager/viewer roles, role changes, and removal.
+- Managers can invite or remove businesses after the invited business owner accepts; viewers can inspect the group only.
+- CLUSTER roles do not grant access to the underlying businesses' bookings, customers, finances, or settings.
+- In-app notifications are created for staff/business invitations and invitation decisions; the inbox now displays notification details.
+- Group owners cannot be removed from their own CLUSTER by delegated managers.
+- Direct image uploads are available for SYNAME avatar/cover, business logo/cover, employee photos, and promotion images. Images are validated, cropped and converted to WebP before upload.
+- Existing images are not physically deleted until a safe post-save cleanup mechanism exists; clearing/replacing an image does not break the currently saved profile if the form is cancelled.
+- PR #13 CI: dependency audit, TypeScript, Vite build, and Worker dry-run passed.
