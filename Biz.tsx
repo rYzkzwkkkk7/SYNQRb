@@ -8,7 +8,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const [svc, setSvc] = useState<any>(null), [emp, setEmp] = useState(''), [date, setDate] = useState(todayInZone(b?.timezone || 'Europe/Moscow')), [time, setTime] = useState(''), [res, setRes] = useState('')
   const [rv, setRv] = useState({ rating: 5, text: '' }), [rm, setRm] = useState('')
   useEffect(() => { trackView(slug, src === 'qr' ? 'qr' : 'link') }, [slug])
-  useEffect(() => { setDate(todayInZone(b?.timezone || 'Europe/Moscow')); setTime('') }, [b?.id])
+  useEffect(() => { setDate(todayInZone(b?.timezone || 'Europe/Moscow')); setTime('') }, [b?.id, b?.timezone])
   if (!b || (b.status !== 'approved' && b.owner !== user?.id && user?.role !== 'ADMIN')) return <Empty t="Бизнес не найден или ещё не опубликован." />
   const link = location.origin + location.pathname + '#/b/' + b.slug
   const emps = svc ? b.employees.filter((e: any) => e.active && e.svc.includes(svc.id)) : []
