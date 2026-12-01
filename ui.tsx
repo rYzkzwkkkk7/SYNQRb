@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { IMG } from './assets'
 import { QRCodeCanvas } from 'qrcode.react'
-import { todayInZone } from './time.js'
+import { todayInZone, employeeSlotConflicts, intervalsOverlap } from './time.js'
 export const SITE = window.location.origin
 export const CATS0 = ['Салоны красоты', 'Барбершопы', 'Мастера и специалисты', 'Здоровье и wellness', 'Автосервисы', 'Образование', 'Спорт', 'Ремонт', 'Другое']
 export const ST: any = { pending: 'Ожидает', confirmed: 'Подтверждена', done: 'Завершена', cancelled: 'Отменена', rejected: 'Отклонена', noshow: 'Не пришёл' }
@@ -64,12 +64,12 @@ export function freeSlots(db: any, b: any, svc: any, emp: any, date: string, ign
   if (!svc || !date || !(b.days || []).includes(weekday)) return []
   const businessOpen = t2m(b.open), businessClose = t2m(b.close)
   const open = Math.max(businessOpen, emp?.open ? t2m(emp.open) : businessOpen), close = Math.min(businessClose, emp?.close ? t2m(emp.close) : businessClose)
-  const taken: number[][] = db.bookings.filter((x: any) => x.bizId === b.id && x.date === date && x.id !== ignore && ['pending', 'confirmed'].includes(x.status) && (!emp?.id || !x.empId || x.empId === emp.id)).map((x: any) => [t2m(x.time), t2m(x.time) + x.min])
+  const taken: number[][] = db.bookings.filter((x: any) => x.bizId === b.id && x.date === date && x.id !== ignore && ['pending', 'confirmed'].includes(x.status) && employeeSlotConflicts(emp?.id, x.empId)).map((x: any) => [t2m(x.time), t2m(x.time) + x.min])
   if (b.breakS && b.breakE) taken.push([t2m(b.breakS), t2m(b.breakE)])
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date())
   const clock: any = Object.fromEntries(parts.map((x) => [x.type, x.value]))
   const nowMinutes = Number(clock.hour) * 60 + Number(clock.minute), out: string[] = []
-  for (let s = open; s + svc.min <= close; s += 30) if (!(date === todayInZone(zone) && s <= nowMinutes) && !taken.some(([a, e]) => s < e && s + svc.min > a)) out.push(m2t(s))
+  for (let s = open; s + svc.min <= close; s += 30) if (!(date === todayInZone(zone) && s <= nowMinutes) && !taken.some(([a, e]) => intervalsOverlap(s, s + svc.min, a, e))) out.push(m2t(s))
   return out
 }
 
