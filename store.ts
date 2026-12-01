@@ -23,7 +23,6 @@ const svcRow = (bid: string) => (s: any) => ({ id: s.id, business_id: bid, name:
 const empRow = (bid: string) => (e: any) => ({ id: e.id, business_id: bid, name: e.name, is_active: e.active, photo: e.photo || null, open_time: e.open || null, close_time: e.close || null })
 const bkRow = (next: any) => (x: any) => { const s = new Date(x.date + 'T' + x.time); return { id: x.id, business_id: x.bizId, service_id: x.svcId, employee_id: x.empId || null, client_id: x.clientId, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + x.min * 60000).toISOString(), status: x.status, svc_name: x.svcName, price_rub: x.price, duration_min: x.min, emp_name: x.empName || null, client_name: x.clientName, client_phone: x.clientPhone || next.prof?.[x.clientId]?.phone || null } }
 const rvRow = (x: any) => ({ id: x.id, business_id: x.bizId, client_id: x.clientId, booking_id: x.bookingId, rating: x.rating, comment: x.text, client_name: x.clientName })
-const ntRow = (n: any) => ({ id: n.id, user_id: n.userId, title: n.text, is_read: n.read })
 const fbRow = (x: any) => ({ id: x.id, user_id: x.userId, user_name: x.userName, type: x.type, topic: x.topic, message: x.text, status: x.status, reply: x.reply || null })
 const lgRow = (l: any) => ({ id: l.id, message: l.text })
 
