@@ -50,14 +50,18 @@ export default function App() {
       ownerSessionRef.current = ownerSession
       try { sessionStorage.setItem('synqr_owner_return', JSON.stringify({ session: ownerSession, role })) } catch {}
     } else if (testMode && ownerSession?.access_token && ownerSession?.refresh_token) {
-      const { error: restoreError } = await sb.auth.setSession({ access_token: ownerSession.access_token, refresh_token: ownerSession.refresh_token })
+      const { data: restoredOwner, error: restoreError } = await sb.auth.setSession({ access_token: ownerSession.access_token, refresh_token: ownerSession.refresh_token })
       if (restoreError) return alert('Не удалось восстановить сессию владельца: ' + restoreError.message)
+      if (restoredOwner.session) ownerSession = restoredOwner.session
     } else {
       return alert('Переключение тестовых аккаунтов доступно только владельцу SYNQR.')
     }
 
     const { data: ownerNow } = await sb.auth.getSession()
     if (!ownerNow.session) return alert('Сессия владельца недоступна. Войдите заново.')
+    ownerSession = ownerNow.session
+    ownerSessionRef.current = ownerSession
+    try { sessionStorage.setItem('synqr_owner_return', JSON.stringify({ session: ownerSession, role })) } catch {}
     const { data, error } = await sb.functions.invoke('owner-test-accounts', { body: { role } })
     if (error || !data?.email || !data?.password) {
       await sb.auth.setSession({ access_token: ownerSession.access_token, refresh_token: ownerSession.refresh_token })
