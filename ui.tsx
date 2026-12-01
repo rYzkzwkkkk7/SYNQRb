@@ -39,8 +39,8 @@ export const rating = (db: any, id: string) => { const r = db.reviews.filter((x:
 export const Logo = ({ b, big }: any) => b.img ? <img src={b.img} className={(big ? 'w-full h-40' : 'w-14 h-14') + ' rounded-2xl object-cover'} /> : <div className={(big ? 'w-full h-40 text-5xl' : 'w-14 h-14 text-xl') + ' rounded-2xl bg-gradient-to-br from-brand to-aqua text-white font-black flex items-center justify-center shrink-0'}>{b.name[0]}</div>
 
 // ---------- Демо-данные ----------
-const mkBiz = (o: any) => ({ id: uid(), slug: uid().slice(0, 8), status: 'approved', desc: '', addr: '', phone: '', city: 'Москва', ownerName: '', img: '', open: '09:00', close: '18:00', days: [1, 2, 3, 4, 5, 6], breakS: '', breakE: '', plan: 'FREE', planStart: today(), planEnd: '', planLog: [{ d: today(), p: 'FREE', by: 'система' }], services: [] as any[], employees: [] as any[], created: today(), ...o })
-export const newBiz = (owner: string, f: any) => mkBiz({ owner, status: 'pending', name: f.name, cat: f.cat, city: f.city, addr: f.addr || '', phone: f.phone, desc: f.desc || '', ownerName: f.ownerName || '', img: f.img || '' })
+const mkBiz = (o: any) => ({ id: uid(), slug: uid().slice(0, 8), status: 'approved', desc: '', addr: '', phone: '', city: 'Москва', ownerName: '', img: '', banner: '', open: '09:00', close: '18:00', days: [1, 2, 3, 4, 5, 6], breakS: '', breakE: '', plan: 'FREE', planStart: today(), planEnd: '', planLog: [{ d: today(), p: 'FREE', by: 'система' }], services: [] as any[], employees: [] as any[], created: today(), ...o })
+export const newBiz = (owner: string, f: any) => mkBiz({ owner, status: 'pending', name: f.name, cat: f.cat, city: f.city, addr: f.addr || '', phone: f.phone, desc: f.desc || '', ownerName: f.ownerName || '', img: f.img || '', banner: f.banner || '' })
 export const seed = () => ({
   users: [
     { id: 'u-admin', email: 'admin@synqr.demo', pass: 'admin123', name: 'Администратор', role: 'ADMIN' },
