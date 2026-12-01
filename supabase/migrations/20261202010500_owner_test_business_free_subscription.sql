@@ -28,7 +28,8 @@ begin
     array[1,2,3,4,5,6], 'Europe/Moscow', false
   ) returning id into v_business;
   insert into public.subscriptions (business_id, plan, price_rub, status)
-  values (v_business, 'FREE', 0, 'active');
+  values (v_business, 'FREE', 0, 'active')
+  on conflict (business_id) do update set plan='FREE', price_rub=0, status='active';
   insert into public.services (business_id, name, price_rub, duration_min, is_active, description)
   values (v_business, 'Тестовая услуга', 500, 60, true, 'Услуга для проверки записи')
   returning id into v_service;
