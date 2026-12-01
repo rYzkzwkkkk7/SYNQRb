@@ -113,8 +113,8 @@ export default function App() {
         </nav>
         <label className="flex-1 min-w-0 max-w-2xl ml-auto flex items-center gap-2 rounded-full bg-white border border-sky-100 px-4 py-2.5 text-slate-400 shadow-sm"><Ico n="search" s={18} />
           <input className="w-full min-w-0 bg-transparent outline-none text-sm text-ink placeholder:text-slate-400" placeholder="Найти бизнес или услугу…" value={q} onChange={(e) => { setQ(e.target.value); if (r[0] !== '' && r[0] !== 'catalog') go('catalog') }} /></label>
-        <a href={user ? '#/me' : '#/auth'} className="hidden md:inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-brand/40"><Ico n="user" s={18}/>{user ? 'Профиль' : 'Войти'}</a>
-        {user && <button aria-label="Выйти" className="text-slate-500 shrink-0 md:hidden" onClick={out}><Ico n="logout" s={20} /></button>}
+        <a href={user ? '#/' + mine[0] : '#/auth'} className="hidden md:inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-brand/40"><Ico n="user" s={18}/>{user ? 'Профиль' : 'Войти'}</a>
+        {user && <button aria-label="Выйти" className="text-slate-500 shrink-0" onClick={out}><Ico n="logout" s={20} /></button>}
       </header>
       <main className="synqr-main mx-auto px-4 md:px-8 space-y-6"><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
       {toast !== null && <div className="fixed top-3 inset-x-0 z-40 flex justify-center pop pointer-events-none"><div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-brand to-aqua text-white pl-2 pr-5 py-2 shadow-xl"><Coin s={36} /><div><div className="font-black leading-none">+{toast} SYNQRE</div><div className="text-[11px] text-white/85">Бонус начислен</div></div></div></div>}
