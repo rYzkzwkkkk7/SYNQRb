@@ -52,3 +52,11 @@
 - GitHub Actions PR checks on PR #11: dependency audit, TypeScript, Vite build, and Cloudflare Worker dry-run all passed.
 - Supabase policy verification confirmed the updated policies are active.
 - Remaining external/manual checks: Supabase Auth leaked-password protection is still disabled; the current connector cannot change this Auth dashboard setting. Real-account end-to-end tests still require controlled client and business test accounts and interactive browser access. Telegram Mini App/server-side integration is explicitly outside this work scope. Payments remain disabled until a compliant provider and payout/refund model are connected.
+
+## Исправление логики записи — 2026-12-01
+- PR #12 merged: свободные слоты учитывают как записи с выбранным сотрудником, так и записи без выбранного сотрудника.
+- Database trigger now serializes booking writes per business and rejects overlapping intervals when the same employee is selected or either booking has no employee.
+- Re-activating a cancelled/rejected booking re-runs the overlap and service checks.
+- Matching migration files now use the same version IDs recorded by Supabase migration history for the three latest hardening migrations.
+- CI on PR #12: TypeScript, dependency audit, Vite build, and Worker dry-run passed.
+- Still not a complete end-to-end booking test: interactive client/business account testing and local-time business-hours enforcement require a browser test environment and a per-business timezone field.
