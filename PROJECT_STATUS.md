@@ -78,3 +78,12 @@
 - Public availability no longer uses an exposed SECURITY DEFINER RPC or a SECURITY DEFINER view. A restricted cache table exposes only synthetic slot IDs, business/employee IDs, and occupied time ranges; write access is trigger-only.
 - Supabase Security Advisor reports no critical security findings after replacing the view. Remaining warnings include the intentional public page-view counter and Auth leaked-password protection, which still requires a dashboard setting.
 - PR #14 CI: dependency audit, TypeScript, Vite build, and Worker dry-run passed.
+
+
+## Переключение владельца на тестовые аккаунты — 2026-12-02
+- Добавлена owner-only вкладка «Аккаунты» в административной панели.
+- Владелец может открыть отдельную обычную сессию CLIENT или BUSINESS; роль OWNER не передаётся тестовым пользователям.
+- Защищённая Edge Function `owner-test-accounts` проверяет JWT и роль `OWNER` на сервере; service-role ключ не попадает в браузер.
+- Тестовый предприниматель получает отдельную карточку, тестовую услугу и специалиста на тарифе FREE. Тестовый клиент не имеет дополнительных прав.
+- Возврат в сессию владельца доступен через верхнюю плашку. Пока тестовый режим хранит исходную сессию в памяти вкладки: не обновлять и не закрывать вкладку до возврата.
+- Интерактивная проверка переключения требует входа владельца в приложении; автоматические CI-проверки выполняются отдельно.
