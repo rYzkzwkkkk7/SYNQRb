@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { sb, run } from './store'
-import { card, pri, sec, inp, Field, Area, Pill, Badge, Empty, Msg, rub } from './ui'
+import { card, pri, sec, inp, Field, Area, Pill, Badge, Empty, Msg } from './ui'
 
 const stateLabel: any = { pending: 'Ожидает ответа', accepted: 'Активна', declined: 'Отклонена' }
 const safeErr = (e: any) => e?.code === '23505' ? 'Такой SYNAME уже занят или запрос уже существует.' : e?.message || 'Не удалось выполнить действие.'
@@ -29,6 +29,7 @@ export default function Nexus({ db, user }: any) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const myBusinesses = db.biz.filter((b: any) => b.owner === user.id)
+  const approvedBusinesses = myBusinesses.filter((b: any) => b.status === 'approved')
   const myIds = myBusinesses.map((b: any) => b.id)
 
   const load = async () => {
@@ -110,11 +111,11 @@ export default function Nexus({ db, user }: any) {
   }
   const createGroup = async () => {
     if (groupName.trim().length < 2) return setMessage('Название группы — минимум 2 символа.')
-    if (!myBusinesses.length) return setMessage('Сначала создайте бизнес.')
+    if (!approvedBusinesses.length) return setMessage('Для CLUSTER нужен опубликованный бизнес.')
     setBusy(true); setMessage('')
     try {
       const group = await run(sb!.from('business_groups').insert({ owner_id: user.id, name: groupName.trim(), description: groupDesc.trim() }).select('*').single())
-      await run(sb!.from('business_group_members').insert({ group_id: group.id, business_id: myBusinesses[0].id, invited_by: user.id }))
+      await run(sb!.from('business_group_members').insert({ group_id: group.id, business_id: approvedBusinesses[0].id, invited_by: user.id }))
       setGroupName(''); setGroupDesc(''); setSelectedGroup(group.id)
       setMessage('CLUSTER создан. Ваш бизнес добавлен.')
       await load()
@@ -208,15 +209,15 @@ export default function Nexus({ db, user }: any) {
       <div className={card+' space-y-3'}><h2 className="font-bold">CLUSTER · группа бизнесов</h2><p className="text-sm text-slate-500">Объедини несколько компаний под одним названием. Участники остаются самостоятельными бизнесами: финансы и клиентские данные не смешиваются.</p>
         <Field l="Название группы" value={groupName} onChange={(e:any)=>setGroupName(e.target.value)} placeholder="например, SYNQR Collective"/>
         <Area l="Описание" value={groupDesc} onChange={(e:any)=>setGroupDesc(e.target.value)}/>
-        <button className={pri+' w-full'} disabled={busy || !myBusinesses.length} onClick={createGroup}>Создать CLUSTER</button>
-        {!myBusinesses.length && <p className="text-xs text-amber-700">Для создания группы сначала зарегистрируй бизнес.</p>}
+        <button className={pri+' w-full'} disabled={busy || !approvedBusinesses.length} onClick={createGroup}>Создать CLUSTER</button>
+        {!approvedBusinesses.length && <p className="text-xs text-amber-700">Для создания группы нужен одобренный и опубликованный бизнес.</p>}
       </div>
       {ownGroups.map((g:any)=><div key={g.id} className={card+' space-y-2'}><div><b>{g.name}</b><p className="text-xs text-slate-500">{g.description}</p></div><div className="text-xs font-semibold">Участники</div>{members.filter((m)=>m.group_id===g.id).map((m:any)=><div key={m.id} className="flex justify-between text-sm"><span>{businesses.find((b)=>b.id===m.business_id)?.name || myBusinesses.find((b:any)=>b.id===m.business_id)?.name || 'Бизнес'}</span>{status(m.status)}</div>)}<div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><select className={inp} value={inviteBiz} onChange={(e)=>{setSelectedGroup(g.id);setInviteBiz(e.target.value)}}><option value="">Выбрать бизнес для приглашения</option>{businesses.filter((b)=>!members.some((m)=>m.group_id===g.id&&m.business_id===b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={sec} disabled={busy || !inviteBiz} onClick={()=>{setSelectedGroup(g.id);invite()}}>Пригласить</button></div></div>)}
       {members.filter((m)=>myIds.includes(m.business_id)&&m.status==='active'&&!groups.some((g)=>g.owner_id===user.id&&g.id===m.group_id)).map((m:any)=><div key={m.id} className={card+' text-sm'}>Твой бизнес участвует в группе <b>{groups.find((g)=>g.id===m.group_id)?.name}</b></div>)}
     </>}
     {tab === 'fusion' && <>
       <div className={card+' space-y-3'}><h2 className="font-bold">FUSION · партнёрства</h2><p className="text-sm text-slate-500">Предложи другому бизнесу совместную акцию, рекомендацию или мероприятие. Сотрудничество начинается только после согласия обеих сторон.</p>
-        {myBusinesses.length>0 ? <><label className="block text-xs text-slate-500">От какого бизнеса</label><select className={inp} value={fusionFrom} onChange={(e)=>setFusionFrom(e.target.value)}><option value="">Выбрать свой бизнес</option>{myBusinesses.map((b:any)=><option key={b.id} value={b.id}>{b.name}</option>)}</select><label className="block text-xs text-slate-500">С кем сотрудничать</label><select className={inp} value={fusionTo} onChange={(e)=>setFusionTo(e.target.value)}><option value="">Выбрать бизнес</option>{businesses.filter((b)=>!myIds.includes(b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={pri+' w-full'} disabled={busy} onClick={createFusion}>Отправить предложение</button></> : <Empty t="Для FUSION сначала создайте бизнес."/>}
+        {approvedBusinesses.length>0 ? <><label className="block text-xs text-slate-500">От какого бизнеса</label><select className={inp} value={fusionFrom} onChange={(e)=>setFusionFrom(e.target.value)}><option value="">Выбрать свой бизнес</option>{approvedBusinesses.map((b:any)=><option key={b.id} value={b.id}>{b.name}</option>)}</select><label className="block text-xs text-slate-500">С кем сотрудничать</label><select className={inp} value={fusionTo} onChange={(e)=>setFusionTo(e.target.value)}><option value="">Выбрать бизнес</option>{businesses.filter((b)=>!myIds.includes(b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={pri+' w-full'} disabled={busy} onClick={createFusion}>Отправить предложение</button></> : <Empty t="Для FUSION сначала создайте бизнес."/>}
       </div>
       <div className={card+' space-y-2'}><b>Мои партнёрства</b>{fusion.filter((x)=>myIds.includes(x.from_business_id)||myIds.includes(x.to_business_id)).map((x)=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>{businesses.find((b)=>b.id===(myIds.includes(x.from_business_id)?x.to_business_id:x.from_business_id))?.name || 'Бизнес'}</span>{status(x.status)}</div>)}</div>
     </>}
