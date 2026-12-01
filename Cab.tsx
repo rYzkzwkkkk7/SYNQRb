@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { QRSection } from './qr'
-import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, today, uid, fmtD, newBiz } from './ui'
+import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, todayInZone, uid, fmtD, newBiz } from './ui'
 import { SupportCenter } from './Support'
 import { ImageUpload } from './Upload'
 
@@ -9,7 +9,7 @@ export default function Cab({ db, save, user }: any) {
   const [selectedBiz, setSelectedBiz] = useState('')
   const mine = ownedBusinesses.find((b: any) => b.id === selectedBiz) || ownedBusinesses[0]
   const [tab, setTab] = useState('dash'), [msg, setMsg] = useState(''), [sel, setSel] = useState(''), [view, setView] = useState('list'), [eid, setEid] = useState('')
-  const [f, setF] = useState<any>(mine || { name: '', cat: db.cats[0], desc: '', addr: '', phone: '', city: '', ownerName: user.name, img: '' })
+  const [f, setF] = useState<any>(mine || { name: '', cat: db.cats[0], desc: '', addr: '', phone: '', city: '', ownerName: user.name, img: '', timezone: 'Europe/Moscow' })
   const [ns, setNs] = useState({ name: '', price: '', min: '', desc: '' }), [ne, setNe] = useState({ name: '', photo: '' })
   const [sc, setSc] = useState<any>(null)
   useEffect(() => { if (mine) { setF({ ...mine }); setSc(null); setMsg(''); setSel(''); setEid('') } }, [mine?.id])
@@ -19,7 +19,9 @@ export default function Cab({ db, save, user }: any) {
   const saveProfile = () => {
     if (f.name.trim().length < 2) return setMsg('Введите название')
     if (!f.city.trim() || f.phone.trim().length < 6) return setMsg('Укажите город и телефон')
-    const v = { name: f.name.trim(), cat: f.cat, desc: f.desc, addr: f.addr, phone: f.phone, city: f.city, ownerName: f.ownerName, img: f.img, banner: f.banner || '' }
+    const timezone = (f.timezone || 'Europe/Moscow').trim()
+    try { new Intl.DateTimeFormat('ru-RU', { timeZone: timezone }).format(new Date()) } catch { return setMsg('Укажите корректный часовой пояс IANA, например Europe/Moscow') }
+    const v = { name: f.name.trim(), cat: f.cat, desc: f.desc, addr: f.addr, phone: f.phone, city: f.city, ownerName: f.ownerName, img: f.img, banner: f.banner || '', timezone }
     mine ? upd((b) => Object.assign(b, v)) : save((d: any) => d.biz.push(newBiz(user.id, v)))
     setMsg('Сохранено')
   }
@@ -28,6 +30,8 @@ export default function Cab({ db, save, user }: any) {
     <label className="block"><span className="text-xs text-slate-500">Категория</span><select className={inp} value={f.cat} onChange={set('cat')}>{db.cats.map((c: string) => <option key={c}>{c}</option>)}</select></label>
     <Area l="Описание" value={f.desc} onChange={set('desc')} />
     <Field l="Город" value={f.city} onChange={set('city')} /><Field l="Адрес" value={f.addr} onChange={set('addr')} /><Field l="Телефон" value={f.phone} onChange={set('phone')} />
+    <Field l="Часовой пояс бизнеса (IANA)" value={f.timezone || 'Europe/Moscow'} onChange={set('timezone')} placeholder="Europe/Moscow" />
+    <p className="text-xs text-slate-500">Примеры: Europe/Moscow, Europe/Kaliningrad, Asia/Yekaterinburg, Asia/Vladivostok. Расписание и время записи будут отображаться в этом часовом поясе.</p>
     <Field l="Имя владельца" value={f.ownerName} onChange={set('ownerName')} />
     <ImageUpload label="Логотип или фото бизнеса" kind="business-logo" user={user} bizId={mine?.id} current={f.img || ''} onDone={(url:string)=>setF((p:any)=>({...p,img:url}))} ratio={1} out={600} round />
     <ImageUpload label="Обложка бизнес-страницы" kind="business-cover" user={user} bizId={mine?.id} current={f.banner || ''} onDone={(url:string)=>setF((p:any)=>({...p,banner:url}))} ratio={3.2} out={1280} />
@@ -38,7 +42,7 @@ export default function Cab({ db, save, user }: any) {
   const P = PLANS[mine.plan], link = location.origin + location.pathname + '#/b/' + mine.slug
   const S = sc || { days: mine.days, open: mine.open, close: mine.close, breakS: mine.breakS, breakE: mine.breakE }
   const bk = db.bookings.filter((x: any) => x.bizId === mine.id)
-  const up = bk.filter((x: any) => ['pending', 'confirmed'].includes(x.status) && x.date >= today()).sort((a: any, b: any) => (a.date + a.time).localeCompare(b.date + b.time))
+  const up = bk.filter((x: any) => ['pending', 'confirmed'].includes(x.status) && x.date >= todayInZone(mine.timezone || 'Europe/Moscow')).sort((a: any, b: any) => (a.date + a.time).localeCompare(b.date + b.time))
   const setSt = (x: any, st: string) => save((d: any) => { const y = d.bookings.find((i: any) => i.id === x.id); y.status = st })
 
   const saveSvc = () => {
