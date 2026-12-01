@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { IMG } from './assets'
 import { QRCodeCanvas } from 'qrcode.react'
+import { todayInZone } from './time.js'
 export const SITE = window.location.origin
 export const CATS0 = ['Салоны красоты', 'Барбершопы', 'Мастера и специалисты', 'Здоровье и wellness', 'Автосервисы', 'Образование', 'Спорт', 'Ремонт', 'Другое']
 export const ST: any = { pending: 'Ожидает', confirmed: 'Подтверждена', done: 'Завершена', cancelled: 'Отменена', rejected: 'Отклонена', noshow: 'Не пришёл' }
@@ -16,13 +17,6 @@ export const rub = (n: number) => Number(n).toLocaleString('ru-RU') + ' ₽'
 export const m2t = (m: number) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
 export const t2m = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 export const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-export const todayInZone = (zone = 'Europe/Moscow') => {
-  try {
-    const p = new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
-    const v: any = Object.fromEntries(p.map((x) => [x.type, x.value]))
-    return `${v.year}-${v.month}-${v.day}`
-  } catch { return today() }
-}
 export const nowStr = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace('T', ' ')
 export const fmtD = (d: string) => (d || '').slice(0, 10).split('-').reverse().join('.')
 export const go = (p: string) => { location.hash = '#/' + p }
