@@ -42,3 +42,13 @@
 3. Любые новые таблицы — с RLS и проверкой владельца/роли.
 4. Не включать реальные денежные операции без платёжного провайдера, проверенных возвратов и юридически корректной модели.
 5. Не объявлять продукт полностью готовым только по успешной сборке.
+
+## Дополнительное усиление безопасности — 2026-12-01
+- PR #11 merged into main: booking event history is visible only to the booking client, business members, or authorized analytics staff.
+- CLUSTER membership rows are no longer readable by every authenticated user; access is limited to the group owner or owner of the business represented by the row.
+- Supabase Storage bucket `media` has an owner-folder-scoped UPDATE policy.
+- Public availability RPC now returns a deterministic anonymized slot ID instead of the real booking UUID; only business/employee IDs and occupied time ranges remain exposed for slot calculation.
+- SYNAME profile editor now supports direct avatar and cover uploads through Supabase Storage.
+- GitHub Actions PR checks on PR #11: dependency audit, TypeScript, Vite build, and Cloudflare Worker dry-run all passed.
+- Supabase policy verification confirmed the updated policies are active.
+- Remaining external/manual checks: Supabase Auth leaked-password protection is still disabled; the current connector cannot change this Auth dashboard setting. Real-account end-to-end tests still require controlled client and business test accounts and interactive browser access. Telegram Mini App/server-side integration is explicitly outside this work scope. Payments remain disabled until a compliant provider and payout/refund model are connected.
