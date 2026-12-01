@@ -128,11 +128,12 @@ export default function Nexus({ db, user }: any) {
     } catch (e: any) { setMessage(safeErr(e)) }
     finally { setBusy(false) }
   }
-  const invite = async () => {
-    if (!selectedGroup || !inviteBiz) return setMessage('Выберите группу и бизнес для приглашения.')
+  const invite = async (groupId?: string) => {
+    const targetGroup = groupId || selectedGroup
+    if (!targetGroup || !inviteBiz) return setMessage('Выберите группу и бизнес для приглашения.')
     setBusy(true); setMessage('')
     try {
-      await run(sb!.from('business_group_members').insert({ group_id: selectedGroup, business_id: inviteBiz, invited_by: user.id }))
+      await run(sb!.from('business_group_members').insert({ group_id: targetGroup, business_id: inviteBiz, invited_by: user.id }))
       setInviteBiz('')
       setMessage('Приглашение в CLUSTER отправлено.')
       await load()
@@ -284,7 +285,7 @@ export default function Nexus({ db, user }: any) {
           <div className="flex items-start justify-between gap-2"><div><b>{g.name}</b><p className="text-xs text-slate-500">{g.description}</p></div><Badge t={isOwner?'Владелец':myRole==='manager'?'Менеджер':'Наблюдатель'} /></div>
           <div className="text-xs font-semibold">Бизнесы группы</div>
           {members.filter((m)=>m.group_id===g.id).map((m:any)=><div key={m.id} className="flex items-center justify-between gap-2 text-sm"><span>{businesses.find((b)=>b.id===m.business_id)?.name || myBusinesses.find((b:any)=>b.id===m.business_id)?.name || 'Бизнес'}</span><div className="flex items-center gap-2">{status(m.status)}{(isOwner || myRole==='manager' || myIds.includes(m.business_id)) && <button className={sec} onClick={()=>removeGroupBusiness(m.id)}>Убрать</button>}</div></div>)}
-          {canInviteBusiness && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><select className={inp} value={inviteBiz} onChange={(e)=>{setSelectedGroup(g.id);setInviteBiz(e.target.value)}}><option value="">Выбрать бизнес для приглашения</option>{businesses.filter((b)=>!members.some((m)=>m.group_id===g.id&&m.business_id===b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={sec} disabled={busy || !inviteBiz} onClick={()=>{setSelectedGroup(g.id);invite()}}>Пригласить бизнес</button></div>}
+          {canInviteBusiness && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><select className={inp} value={inviteBiz} onChange={(e)=>setInviteBiz(e.target.value)}><option value="">Выбрать бизнес для приглашения</option>{businesses.filter((b)=>!members.some((m)=>m.group_id===g.id&&m.business_id===b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={sec} disabled={busy || !inviteBiz} onClick={()=>invite(g.id)}>Пригласить бизнес</button></div>}
           {isOwner && <div className="border-t border-slate-100 pt-3 space-y-2">
             <b className="text-sm">Команда CLUSTER</b>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
