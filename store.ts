@@ -86,8 +86,9 @@ async function load() {
   }
   const userDirectory = meId ? optionalAdminRpc('admin_user_directory') : Promise.resolve({ data: [], error: null })
   const adminBookings = meId ? optionalAdminRpc('admin_booking_directory') : Promise.resolve({ data: [], error: null })
-  const [c, b, sv, em, es, sub, bk, ab, rv, fv, nt, fb, lg, pr, ud, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz]: any[] = await Promise.all([t('business_categories', 'id'), t('businesses', 'created_at'), t('services'), t('employees'), t('employee_services'), t('subscriptions'), t('bookings'), adminBookings, t('reviews', 'created_at'), t('favorites'), t('notifications', 'created_at'), t('feedback', 'created_at'), t('admin_logs', 'created_at'), ownProfile, userDirectory, t('subscription_plans'), t('promotions', 'created_at'), t('synqre_rules'), t('synqre_ledger', 'created_at'), t('synqre_perks'), t('promo_codes', 'created_at'), t('promo_redemptions', 'created_at'), t('referrals'), t('admin_permissions'), t('user_blocks'), t('verification_requests'), sb!.rpc('public_busy')])
-  const bad = [c, b, sv, em, es, sub, bk, ab, rv, fv, nt, fb, lg, pr, ud, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz].find((x) => x.error); if (bad) throw bad.error
+  const userBookingCounts = meId ? optionalAdminRpc('admin_user_booking_counts') : Promise.resolve({ data: [], error: null })
+  const [c, b, sv, em, es, sub, bk, ab, ubc, rv, fv, nt, fb, lg, pr, ud, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz]: any[] = await Promise.all([t('business_categories', 'id'), t('businesses', 'created_at'), t('services'), t('employees'), t('employee_services'), t('subscriptions'), t('bookings'), adminBookings, userBookingCounts, t('reviews', 'created_at'), t('favorites'), t('notifications', 'created_at'), t('feedback', 'created_at'), t('admin_logs', 'created_at'), ownProfile, userDirectory, t('subscription_plans'), t('promotions', 'created_at'), t('synqre_rules'), t('synqre_ledger', 'created_at'), t('synqre_perks'), t('promo_codes', 'created_at'), t('promo_redemptions', 'created_at'), t('referrals'), t('admin_permissions'), t('user_blocks'), t('verification_requests'), sb!.rpc('public_busy')])
+  const bad = [c, b, sv, em, es, sub, bk, ab, ubc, rv, fv, nt, fb, lg, pr, ud, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz].find((x) => x.error); if (bad) throw bad.error
   CATS = c.data
   const d = empty(), today = new Date().toISOString().slice(0, 10)
   d.cats = c.data.map((x: any) => x.name)
@@ -106,6 +107,7 @@ async function load() {
       employees: em.data.filter((x: any) => x.business_id === r.id).map((x: any) => ({ id: x.id, name: x.name, photo: x.photo || '', active: x.is_active, open: x.open_time || '', close: x.close_time || '', svc: es.data.filter((l: any) => l.employee_id === x.id).map((l: any) => l.service_id) })) }
   })
   d.users = (ud.data || []).map((p: any) => ({ id: p.id, email: p.email || '', name: p.full_name || p.email || '', role: p.role }))
+  d.userBookingCounts = Object.fromEntries((ubc.data || []).map((x: any) => [x.client_id, Number(x.booking_count)]))
   pr.data.forEach((p: any) => { d.prof[p.id] = { name: p.full_name || '', phone: p.phone || '', city: p.city || '', avatar: p.avatar || '' } })
   d.bookings = bk.data.map((r: any) => ({ id: r.id, bizId: r.business_id, svcId: r.service_id, svcName: r.svc_name || '', price: r.price_rub || 0, min: r.duration_min || 0, empId: r.employee_id || '', empName: r.emp_name || '', clientId: r.client_id, clientName: r.client_name || '', clientPhone: r.client_phone || '', status: r.status, ...loc(r.starts_at), created: r.created_at }))
   // Analytics and user-moderation admins receive a redacted booking list via RPC.
@@ -113,7 +115,7 @@ async function load() {
   ;(ab.data || []).forEach((r: any) => {
     if (visibleBookingIds.has(r.id)) return
     visibleBookingIds.add(r.id)
-    d.bookings.push({ id: r.id, bizId: r.business_id, svcId: r.service_id, svcName: r.svc_name || '', price: r.price_rub || 0, min: r.duration_min || 0, empId: '', empName: '', clientId: r.client_id || '', clientName: 'Клиент (данные скрыты)', clientPhone: '', status: r.status, ...loc(r.starts_at), created: r.created_at, adminSummary: true })
+    d.bookings.push({ id: r.id, bizId: r.business_id, svcId: r.service_id, svcName: r.svc_name || '', price: r.price_rub || 0, min: r.duration_min || 0, empId: '', empName: '', clientId: '', clientName: 'Клиент (данные скрыты)', clientPhone: '', status: r.status, ...loc(r.starts_at), created: r.created_at, adminSummary: true })
   })
   d.bookings.forEach((x: any) => { if (x.clientPhone && !d.prof[x.clientId]) d.prof[x.clientId] = { phone: x.clientPhone } })
   // Public availability must never depend on or expose the private booking UUID.
