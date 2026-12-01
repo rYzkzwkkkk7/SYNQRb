@@ -206,7 +206,6 @@ export default function Nexus({ db, user }: any) {
   const incoming = links.filter((x) => x.to_business_id && myIds.includes(x.to_business_id) && x.status === 'pending')
   const loopa = links.filter((x) => x.kind === 'loopa')
   const fusion = links.filter((x) => x.kind === 'fusion')
-  const ownGroups = groups.filter((g) => g.owner_id === user.id)
   const myStaff = staff.filter((s) => s.user_id === user.id && s.status === 'active')
   const visibleGroups = groups.filter((g) => g.owner_id === user.id || myStaff.some((s) => s.group_id === g.id))
   const pendingStaffInvites = staff.filter((s) => s.user_id === user.id && s.status === 'pending')
