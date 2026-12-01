@@ -1,3 +1,10 @@
+// Minimal Deno globals for the repository's browser-app TypeScript check.
+// Supabase Edge Runtime provides these at deployment time.
+declare const Deno: {
+  env: { get(name: string): string | undefined };
+  serve(handler: (request: Request) => Response | Promise<Response>): void;
+};
+
 // SYNQR Telegram bot — stage 1
 // Supabase Edge Function webhook. Secrets are read only from function environment.
 const START_BUSINESS = /^b_([A-Za-z0-9_-]{3,64})$/;
@@ -70,8 +77,8 @@ async function findApprovedBusiness(slug: string): Promise<{ name: string; addre
   return { name: String(rows[0].name ?? "Бизнес"), address: rows[0].address ?? null };
 }
 
-const appButton = (url: string, text = "🚀 Открыть SYNQR") =>
-  [{ text, web_app: { url } }];
+const appButton = (url: string, text = "🚀 Открыть SYNQR"): unknown[][] =>
+  [[{ text, web_app: { url } }]];
 
 async function sendMessage(chatId: number, text: string, keyboard: unknown[][] = []): Promise<void> {
   const rows = [...keyboard, ...supportRow()];
@@ -103,7 +110,7 @@ async function onStart(chatId: number, payload: string): Promise<void> {
       chatId,
       `🏢 <b>${esc(business.name)}</b>${details}\n\nСтраница бизнеса: услуги, цены и онлайн-запись.`,
       [
-        appButton(`${site()}/?startapp=b_${encodeURIComponent(slug)}`, "🚀 Открыть в приложении"),
+        ...appButton(`${site()}/?startapp=b_${encodeURIComponent(slug)}`, "🚀 Открыть в приложении"),
         [{ text: "🌐 Открыть страницу", url: `${site()}/#/b/${encodeURIComponent(slug)}` }],
       ],
     );
