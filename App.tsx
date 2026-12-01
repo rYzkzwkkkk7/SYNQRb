@@ -102,19 +102,23 @@ export default function App() {
     <Ico n={icon} s={24} />{label}{dot && <span className="absolute top-0 right-[26%] w-2 h-2 rounded-full bg-red-500" />}
     {(r[0] === p || (p === '' && r[0] === 'catalog')) && <span className="absolute -bottom-2 h-[3px] w-9 rounded-full bg-brand" />}</a>
   return (
-    <div className="min-h-screen max-w-xl mx-auto pb-36">
+    <div className="synqr-shell min-h-screen w-full pb-28 md:pb-10">
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
       {activeBlock && <div className="bg-red-100 text-red-800 text-sm px-4 py-2"><b>Аккаунт заблокирован.</b> {activeBlock.reason || 'Доступ к действиям временно ограничен.'} {activeBlock.until ? 'До ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'} Обратитесь в поддержку.</div>}
       {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
-      <header className="px-4 pt-4 pb-3 flex items-center gap-3">
-        <a href="#/" className="flex items-center gap-1.5 shrink-0"><Glyph h={34} /><span className="text-[22px] font-black tracking-tight text-ink">SYNQR</span></a>
-        <label className="flex-1 min-w-0 flex items-center gap-2 rounded-full bg-white/60 border border-sky-200 px-3 py-2 text-slate-400"><Ico n="search" s={18} />
-          <input className="w-full min-w-0 bg-transparent outline-none text-sm text-ink placeholder:text-slate-400" placeholder="Поиск бизнеса…" value={q} onChange={(e) => { setQ(e.target.value); if (r[0] !== '' && r[0] !== 'catalog') go('catalog') }} /></label>
+      <header className="synqr-topbar px-4 md:px-8 py-4 flex items-center gap-4 md:gap-8">
+        <a href="#/" className="flex items-center gap-2 shrink-0"><Glyph h={36} /><span className="text-[22px] font-black tracking-tight text-ink">SYNQR</span></a>
+        <nav className="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
+          <a className="synqr-toplink" href="#/">Обзор</a><a className="synqr-toplink" href="#/catalog">Каталог</a><a className="synqr-toplink" href="#/promo">Акции</a><a className="synqr-toplink" href="#/qr">QR & Smart Link</a>
+        </nav>
+        <label className="flex-1 min-w-0 max-w-2xl ml-auto flex items-center gap-2 rounded-full bg-white border border-sky-100 px-4 py-2.5 text-slate-400 shadow-sm"><Ico n="search" s={18} />
+          <input className="w-full min-w-0 bg-transparent outline-none text-sm text-ink placeholder:text-slate-400" placeholder="Найти бизнес или услугу…" value={q} onChange={(e) => { setQ(e.target.value); if (r[0] !== '' && r[0] !== 'catalog') go('catalog') }} /></label>
+        <a href={user ? '#/' + mine[0] : '#/auth'} className="hidden md:inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-brand/40"><Ico n="user" s={18}/>{user ? 'Профиль' : 'Войти'}</a>
         {user && <button aria-label="Выйти" className="text-slate-500 shrink-0" onClick={out}><Ico n="logout" s={20} /></button>}
       </header>
-      <main className="px-4 space-y-4"><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
+      <main className="synqr-main mx-auto px-4 md:px-8 space-y-6"><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
       {toast !== null && <div className="fixed top-3 inset-x-0 z-40 flex justify-center pop pointer-events-none"><div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-brand to-aqua text-white pl-2 pr-5 py-2 shadow-xl"><Coin s={36} /><div><div className="font-black leading-none">+{toast} SYNQRE</div><div className="text-[11px] text-white/85">Бонус начислен</div></div></div></div>}
-      <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+      <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30 md:hidden" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
         <div className="relative bg-white/95 backdrop-blur rounded-[28px] shadow-[0_10px_30px_-8px_rgba(21,94,239,.35)] border border-sky-100 flex items-end justify-between px-2 pt-3 pb-3">
           {tab('', 'home', 'Главная')}
           {tab('promo', 'percent', 'Акции')}
@@ -237,16 +241,24 @@ function Home({ db, user, save, all, q }: any) {
   const list = ok.filter((b: any) => (g < 0 || (g < 4 ? GROUPS[g][2] : rest).includes(b.cat)) && (!city || b.city === city) && b.name.toLowerCase().includes((q || '').toLowerCase()))
     .sort((a: any, b: any) => boosted(b) - boosted(a) || (sort === 'rate' ? rating(db, b.id).avg - rating(db, a.id).avg : sort === 'name' ? a.name.localeCompare(b.name) : cnt(b) - cnt(a)))
   const filtering = all || q || g >= 0
-  const Grid = ({ items }: any) => <div className="grid grid-cols-2 gap-3">{items.map((b: any) => <BizCard key={b.id} b={b} db={db} user={user} save={save} />)}</div>
+  const Grid = ({ items }: any) => <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5">{items.map((b: any) => <BizCard key={b.id} b={b} db={db} user={user} save={save} />)}</div>
   return <>
-    <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1555E8] via-[#1E7BF0] to-[#16C7B0] text-white p-5 min-h-[200px] shadow-[0_14px_30px_-14px_rgba(21,94,239,.7)]">
-      <div className="relative z-10 max-w-[60%]">
-        <h1 className="text-[24px] leading-[1.05] font-black">ONE QR.<br />ONE BUSINESS ECOSYSTEM.</h1>
-        <p className="mt-2 text-white/90 text-sm leading-snug">Бизнес ближе,<br />чем кажется</p>
-        <a href="#/catalog" className="mt-3 inline-flex items-center gap-1 rounded-full bg-white text-ink font-bold px-4 py-2 text-sm">Узнать больше <span aria-hidden>›</span></a>
+    <section className="synqr-hero relative overflow-hidden rounded-[30px] text-white p-6 md:p-10 min-h-[250px] md:min-h-[340px]">
+      <div className="synqr-hero-grid" aria-hidden="true" />
+      <div className="relative z-10 max-w-[680px]">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] md:text-xs font-semibold tracking-[.12em] uppercase"><span className="h-1.5 w-1.5 rounded-full bg-[#70F0D8]"/> Цифровая экосистема бизнеса</div>
+        <h1 className="mt-5 text-[30px] md:text-[52px] leading-[1.02] font-black tracking-tight">ОДИН QR.<br/><span className="text-[#A9F3E8]">ВЕСЬ БИЗНЕС</span> — В ОДНОМ МЕСТЕ.</h1>
+        <p className="mt-4 max-w-md text-white/80 text-sm md:text-base leading-relaxed">Профиль, услуги, запись и связь с клиентами — без лишних звонков и переписок.</p>
+        <a href="#/catalog" className="mt-6 inline-flex items-center gap-2 rounded-full bg-white text-[#101828] font-bold px-5 py-3 text-sm shadow-lg hover:-translate-y-0.5 transition">Открыть каталог <span aria-hidden>→</span></a>
       </div>
-      <Qubi pose="qr" h={178} className="absolute right-1 bottom-0 floaty" />
+      <Qubi pose="qr" h={230} className="synqr-hero-mascot absolute right-4 md:right-12 bottom-0 floaty" />
+      <div className="synqr-hero-mark absolute right-8 top-8 hidden md:block" aria-hidden="true">S<span>Q</span>R</div>
     </section>
+    {!filtering && <section className="synqr-poster-grid grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+      <a href="#/catalog" className="synqr-poster synqr-poster-business"><span className="synqr-poster-kicker">DISCOVER</span><strong>БИЗНЕС<br/>РЯДОМ</strong><small>Находи нужное. Записывайся в пару касаний.</small><span className="synqr-poster-arrow">↗</span></a>
+      <a href="#/qr" className="synqr-poster synqr-poster-qr"><span className="synqr-poster-kicker">ONE SCAN</span><strong>ТВОЙ QR.<br/>ТВОИ ПРАВИЛА.</strong><small>Одна ссылка объединяет весь бизнес.</small><span className="synqr-poster-arrow">↗</span></a>
+      <a href="#/auth/business" className="synqr-poster synqr-poster-grow"><span className="synqr-poster-kicker">GROW SMARTER</span><strong>РАЗВИВАЙ<br/>СВОЁ ДЕЛО</strong><small>Создай цифровую страницу и принимай записи.</small><span className="synqr-poster-arrow">↗</span></a>
+    </section>}
     {!user && <div className="grid grid-cols-2 gap-3"><a href="#/auth/client" className={card + ' text-center font-bold text-brand !py-3'}>Я клиент</a><a href="#/auth/business" className={card + ' text-center font-bold text-brand !py-3'}>Я предприниматель</a></div>}
     <div className="grid grid-cols-5 gap-1.5">
       {[...GROUPS.map((x: any) => [x[0], x[1]]), ['Ещё', 'grid']].map(([l, ic], i) => <button key={l} onClick={() => setG(g === i ? -1 : i)} className="flex flex-col items-center gap-1.5">
