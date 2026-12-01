@@ -23,7 +23,8 @@ export function wallTimeToUtc(date, time, zone = 'Europe/Moscow') {
   const [year, month, day] = date.split('-').map(Number)
   const [hour, minute] = time.split(':').map(Number)
   const target = Date.UTC(year, month - 1, day, hour, minute)
-  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) throw new RangeError('Invalid local date or time')
+  const calendarCheck = new Date(target)
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || calendarCheck.getUTCFullYear() !== year || calendarCheck.getUTCMonth() !== month - 1 || calendarCheck.getUTCDate() !== day) throw new RangeError('Invalid local date or time')
   let guess = target
   for (let i = 0; i < 4; i++) {
     const p = parts(new Date(guess), zone, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
