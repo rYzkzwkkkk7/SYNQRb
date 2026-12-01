@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { sb, run } from './store'
+import { ImageUpload } from './Upload'
 import { card, pri, sec, inp, Field, Area, Pill, Badge, Empty, Msg } from './ui'
 
 const stateLabel: any = { pending: 'Ожидает ответа', accepted: 'Активна', declined: 'Отклонена' }
@@ -189,8 +190,8 @@ export default function Nexus({ db, user }: any) {
       <div><h2 className="text-xl font-black">Твой SYNAME</h2><p className="text-sm text-slate-500">Уникальный адрес профиля SYNQR. Его можно передавать как цифровую визитку.</p></div>
       <Field l="SYNAME (латиница, цифры, _)" value={syname} onChange={(e:any)=>setSyname(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,''))} placeholder="например, alex_studio" />
       <Field l="Отображаемое имя" value={displayName} onChange={(e:any)=>setDisplayName(e.target.value.slice(0,80))} />
-      <Field l="Ссылка на аватар (необязательно)" value={avatarUrl} onChange={(e:any)=>setAvatarUrl(e.target.value.slice(0,2048))} placeholder="https://…" />
-      <Field l="Ссылка на обложку (необязательно)" value={coverUrl} onChange={(e:any)=>setCoverUrl(e.target.value.slice(0,2048))} placeholder="https://…" />
+      <ImageUpload label="Аватар профиля" kind="nexus-avatar" user={user} current={avatarUrl} onDone={setAvatarUrl} ratio={1} out={480} round />
+      <ImageUpload label="Обложка профиля" kind="nexus-cover" user={user} current={coverUrl} onDone={setCoverUrl} ratio={3.2} out={1280} />
       <Area l="О себе" value={bio} onChange={(e:any)=>setBio(e.target.value)} />
       <label className="block text-sm"><span className="text-xs text-slate-500">Видимость профиля</span><select className={inp} value={visibility} onChange={(e)=>setVisibility(e.target.value)}><option value="public">Публичный — виден в поиске</option><option value="private">Приватный — виден только мне</option></select></label>
       <div className="rounded-xl bg-sky-50 p-3 text-sm">Твой адрес: <b>{location.origin}/#/u/{syname || 'yourname'}</b><div className="text-xs text-slate-500 mt-1">Страница открывается только при публичной видимости профиля.</div></div>
