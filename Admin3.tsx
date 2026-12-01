@@ -101,13 +101,13 @@ export function Users({ db, user, can, sub }: any) {
   if (sub) {
     const u = db.users.find((x: any) => x.id === sub)
     if (!u) return <Empty t="Пользователь не найден." />
-    const bl = blockOf(u.id), isOwner = user.role === 'OWNER', mine = db.biz.filter((b: any) => b.owner === u.id), bks = db.bookings.filter((x: any) => x.clientId === u.id)
+    const bl = blockOf(u.id), isOwner = user.role === 'OWNER', mine = db.biz.filter((b: any) => b.owner === u.id), bookingCount = db.userBookingCounts?.[u.id] || 0
     const has = (p: string) => db.perms.some((x: any) => x.user_id === u.id && x.perm === p)
     const hist = db.blocks.filter((b: any) => b.user_id === u.id).slice().reverse()
     return <>
       <a href="#/admin" className={sec + ' inline-flex'}>← К списку пользователей</a>
       <div className="text-center space-y-1"><div className="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-brand to-aqua text-white text-4xl font-black flex items-center justify-center">{(u.name || '?').slice(0, 2).toUpperCase()}</div><h2 className="text-2xl font-black">{u.name}</h2><div className="text-sm text-slate-500">{u.email}</div><Badge t={ROLE[u.role]} /></div>
-      <div className="grid grid-cols-3 gap-2 text-center">{[['Бизнесов', mine.length], ['Записей', bks.length], ['Статус', bl ? 'Блок' : 'Активен']].map(([l, v]) => <div key={l as string} className={card + ' !p-2'}><div className="text-lg font-black text-brand">{v}</div><div className="text-[11px] text-slate-500">{l}</div></div>)}</div>
+      <div className="grid grid-cols-3 gap-2 text-center">{[['Бизнесов', mine.length], ['Записей', bookingCount], ['Статус', bl ? 'Блок' : 'Активен']].map(([l, v]) => <div key={l as string} className={card + ' !p-2'}><div className="text-lg font-black text-brand">{v}</div><div className="text-[11px] text-slate-500">{l}</div></div>)}</div>
       <div className={card + ' text-sm space-y-1'}><b>Статус аккаунта: {bl ? 'заблокирован' : 'активен'}</b>{bl ? <><div>Причина: {bl.reason}</div><div>Срок: {bl.until ? 'до ' + fmtD(bl.until) : 'бессрочно'}</div></> : <div className="text-slate-500">Пользователь имеет полный доступ к своей роли.</div>}</div>
       <Msg t={m} />
       {isOwner && u.role !== 'OWNER' && <div className={card + ' space-y-3'}><b>Роль и права</b>
