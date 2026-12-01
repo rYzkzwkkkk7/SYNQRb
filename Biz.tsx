@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { trackView } from './store'
 import { PromoList } from './Promo'
-import { card, pri, sec, Field, Area, Pill, Logo, QR, Stars, Empty, Msg, rating, rub, todayInZone, go, uid, fmtD, nowStr, freeSlots, WD } from './ui'
+import { card, pri, sec, Field, Area, Pill, Logo, QR, Stars, Empty, Msg, rating, rub, go, uid, fmtD, nowStr, freeSlots, WD } from './ui'
+import { todayInZone } from './time.js'
 
 export default function Biz({ db, save, user, slug, src }: any) {
   const b = db.biz.find((x: any) => x.slug === slug)
