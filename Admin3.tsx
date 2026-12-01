@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { sb, run } from './store'
 import { card, pri, sec, dng, inp, Pill, Badge, Empty, Msg, Ico, Verified, Avatar, BS, FT, FS, ST, fmtD } from './ui'
 import { live } from './Promo'
+import { SupportDesk } from './Support'
 
 const act = async (p: any, ok: string, set: (s: string) => void) => { try { await run(p); set(ok) } catch (e: any) { set(e.message) } }
 const PERMS: any[] = [['moderate_business', 'Модерация бизнеса'], ['verify', 'Верификация'], ['block_users', 'Блокировка пользователей'], ['manage_businesses', 'Управление бизнесами'], ['manage_promos', 'Управление акциями'], ['manage_codes', 'Управление промокодами'], ['manage_tariffs', 'Управление тарифами'], ['manage_synqre', 'Управление SYNQRE'], ['view_analytics', 'Просмотр аналитики'], ['manage_content', 'Управление контентом'], ['view_complaints', 'Просмотр жалоб']]
