@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { QRSection } from './qr'
-import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, FeedbackForm, PLANS, ST, BS, WD, lim, rub, t2m, today, uid, fmtD, newBiz } from './ui'
+import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, today, uid, fmtD, newBiz } from './ui'
+import { SupportCenter } from './Support'
 
 export default function Cab({ db, save, user }: any) {
   const mine = db.biz.find((b: any) => b.owner === user.id)
@@ -66,6 +67,7 @@ export default function Cab({ db, save, user }: any) {
   const tabs = [['dash', 'Обзор'], ['profile', 'Бизнес'], ['svc', 'Услуги'], ['sched', 'Расписание'], ['team', 'Команда'], ['bk', 'Записи'], ['qr', 'QR'], ['plan', 'Тариф'], ['fb', 'Связь']]
   return <>
     <div className="flex justify-between items-center gap-2"><h1 className="text-xl font-bold">{mine.name}</h1><Badge t={BS[mine.status]} /></div>
+    <a href="#/nexus" className={sec + ' block text-center'}>NEXUS — связи и партнёрства ↗</a>
     {mine.status !== 'approved' && <p className="text-sm text-amber-700 bg-amber-50 rounded-xl p-3">{mine.status === 'pending' ? 'Компания на проверке: клиенты увидят её в каталоге после одобрения администратором.' : 'Компания не опубликована (' + BS[mine.status].toLowerCase() + '). Обратитесь в поддержку на вкладке «Связь».'}</p>}
     <div className="flex gap-2 overflow-x-auto">{tabs.map(([k, l]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setMsg('') }}>{l}</Pill>)}</div>
 
@@ -113,6 +115,6 @@ export default function Cab({ db, save, user }: any) {
       {Object.keys(PLANS).map((k) => <div key={k} className={card + ' text-sm ' + (k === mine.plan ? 'border-brand' : '')}><div className="flex justify-between"><b>{k}</b><b>{rub(PLANS[k].price)}/мес</b></div>Услуг: {lim(PLANS[k].svc)} · Сотрудников: {lim(PLANS[k].emp)}<br />Secure Booking (предоплата): {PLANS[k].secure ? 'в плане, платежи пока недоступны' : 'нет'}{(PLANS[k].features || []).map((f: string) => <div key={f} className="text-xs text-slate-500">• {f}</div>)}</div>)}
       <h2 className="font-bold">История изменений</h2>{mine.planLog.map((l: any, i: number) => <div key={i} className="text-sm text-slate-600">{fmtD(l.d)} — {l.p} ({l.by})</div>)}
     </>}
-    {tab === 'fb' && <FeedbackForm db={db} save={save} user={user} />}
+    {tab === 'fb' && <SupportCenter user={user} />}
   </>
 }
