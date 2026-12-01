@@ -44,16 +44,21 @@ export default function App() {
     if (!sb || user?.role !== 'OWNER') return
     const { data: current } = await sb.auth.getSession()
     if (!current.session) return alert('Не удалось получить сессию владельца. Войдите заново.')
-    if (!ownerSessionRef.current) ownerSessionRef.current = current.session
+    if (!ownerSessionRef.current) {
+      ownerSessionRef.current = current.session
+      try { sessionStorage.setItem('synqr_owner_return', JSON.stringify({ session: current.session, role })) } catch {}
+    }
     const { data, error } = await sb.functions.invoke('owner-test-accounts', { body: { role } })
     if (error || !data?.email || !data?.password) {
       ownerSessionRef.current = null
+      try { sessionStorage.removeItem('synqr_owner_return') } catch {}
       return alert(data?.error || error?.message || 'Не удалось подготовить тестовый аккаунт')
     }
     const signed = await sb.auth.signInWithPassword({ email: data.email, password: data.password })
     if (signed.error) {
       await sb.auth.setSession({ access_token: current.session.access_token, refresh_token: current.session.refresh_token })
       ownerSessionRef.current = null
+      try { sessionStorage.removeItem('synqr_owner_return') } catch {}
       return alert('Не удалось войти в тестовый аккаунт: ' + signed.error.message)
     }
     setTestMode(role)
@@ -61,20 +66,37 @@ export default function App() {
   }
 
   const returnToOwner = async () => {
-    const saved = ownerSessionRef.current
+    let saved = ownerSessionRef.current
+    if (!saved) {
+      try {
+        const stored = JSON.parse(sessionStorage.getItem('synqr_owner_return') || 'null')
+        saved = stored?.session || null
+        if (saved) ownerSessionRef.current = saved
+      } catch {}
+    }
     if (!sb || !saved?.access_token || !saved?.refresh_token) {
       return alert('Сессия владельца не сохранена. Выйдите из тестового аккаунта и войдите под аккаунтом владельца.')
     }
     const { error } = await sb.auth.setSession({ access_token: saved.access_token, refresh_token: saved.refresh_token })
     if (error) return alert('Не удалось восстановить сессию владельца: ' + error.message)
     ownerSessionRef.current = null
+    try { sessionStorage.removeItem('synqr_owner_return') } catch {}
     setTestMode('')
     go('admin')
   }
 
   useEffect(() => {
     if (sb) {
-      sb.auth.getSession().then(({ data }) => applyAuthUser(data.session?.user, setUser))
+      sb.auth.getSession().then(({ data }) => {
+        try {
+          const stored = JSON.parse(sessionStorage.getItem('synqr_owner_return') || 'null')
+          if (stored?.session?.refresh_token && data.session?.user?.id !== stored.session.user?.id) {
+            ownerSessionRef.current = stored.session
+            setTestMode(stored.role === 'BUSINESS' ? 'BUSINESS' : 'CLIENT')
+          } else if (stored) sessionStorage.removeItem('synqr_owner_return')
+        } catch {}
+        applyAuthUser(data.session?.user, setUser)
+      })
       const { data } = sb.auth.onAuthStateChange((_e, s) => applyAuthUser(s?.user, setUser))
       return () => data.subscription.unsubscribe()
     }
@@ -115,7 +137,7 @@ export default function App() {
     prevBal.current = bal
   }, [bal, user?.id, st.ready])
 
-  const out = async () => { ownerSessionRef.current = null; setTestMode(''); if (sb) await sb.auth.signOut(); else { localStorage.removeItem('synqr_session'); setUser(null) } go('') }
+  const out = async () => { ownerSessionRef.current = null; try { sessionStorage.removeItem('synqr_owner_return') } catch {}; setTestMode(''); if (sb) await sb.auth.signOut(); else { localStorage.removeItem('synqr_session'); setUser(null) } go('') }
   const need = (role: string) => !user ? <div className={card}>Войдите, чтобы продолжить. <button className={pri + ' ml-2'} onClick={() => go('auth')}>Войти</button></div> : user.role !== role ? <div className={card}>Нет доступа к этому разделу.</div> : null
 
   const activeBlock = user ? db.blocks.find((b: any) => b.user_id === user.id && !b.lifted_at && (!b.until || new Date(b.until) > new Date())) : null
@@ -154,7 +176,7 @@ export default function App() {
         <a href={user ? '#/' + mine[0] : '#/auth'} className="hidden md:inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-brand/40"><Ico n="user" s={18}/>{user ? 'Профиль' : 'Войти'}</a>
         {user && <button aria-label={testMode ? "Вернуться владельцу" : "Выйти"} title={testMode ? "Вернуться в админ-панель" : "Выйти"} className="text-slate-500 shrink-0" onClick={testMode ? returnToOwner : out}><Ico n={testMode ? "arrow-left" : "logout"} s={20} /></button>}
       </header>
-      {testMode && <div className="mx-auto max-w-6xl px-4 pt-3"><div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm text-amber-950"><span><b>Режим тестирования:</b> {testMode === 'CLIENT' ? 'обычный клиент' : 'обычный предприниматель'}. Вы вошли как отдельный аккаунт без прав владельца. Не обновляйте страницу до возврата.</span><button className="rounded-xl bg-slate-900 px-4 py-2 font-semibold text-white" onClick={returnToOwner}>Вернуться в админ-панель</button></div></div>}
+      {testMode && <div className="mx-auto max-w-6xl px-4 pt-3"><div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm text-amber-950"><span><b>Режим тестирования:</b> {testMode === 'CLIENT' ? 'обычный клиент' : 'обычный предприниматель'}. Вы вошли как отдельный аккаунт без прав владельца. Сессию владельца можно восстановить даже после обновления этой вкладки.</span><button className="rounded-xl bg-slate-900 px-4 py-2 font-semibold text-white" onClick={returnToOwner}>Вернуться в админ-панель</button></div></div>}
       <main className="synqr-main mx-auto px-4 md:px-8 space-y-6"><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
       {toast !== null && <div className="fixed top-3 inset-x-0 z-40 flex justify-center pop pointer-events-none"><div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-brand to-aqua text-white pl-2 pr-5 py-2 shadow-xl"><Coin s={36} /><div><div className="font-black leading-none">+{toast} SYNQRE</div><div className="text-[11px] text-white/85">Бонус начислен</div></div></div></div>}
       <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30 md:hidden" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
