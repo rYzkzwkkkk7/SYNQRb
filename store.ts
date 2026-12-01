@@ -12,7 +12,6 @@ let RELOAD: any = null
 const catId = (n: string) => CATS.find((c) => c.name === n)?.id ?? null
 const st2db = (s: string) => s === 'suspended' ? 'blocked' : s === 'draft' ? 'pending' : s
 const st2app = (s: string) => s === 'blocked' ? 'suspended' : s
-const pad = (n: number) => String(n).padStart(2, '0')
 const loc = (ts: string, zone = 'Europe/Moscow') => {
   const d = new Date(ts)
   const dateParts: any = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).map((x) => [x.type, x.value]))
