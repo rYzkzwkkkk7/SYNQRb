@@ -1,13 +1,11 @@
 -- RLS does not protect TRUNCATE, REFERENCES, or TRIGGER privileges.
--- Remove these elevated table privileges from API roles on existing and future tables.
+-- Remove these elevated table privileges from API roles on existing tables and
+-- from future tables created by the postgres migration role.
 revoke truncate, references, trigger, maintain
   on all tables in schema public
   from anon, authenticated;
 
 alter default privileges for role postgres in schema public
-  revoke truncate, references, trigger, maintain on tables from anon, authenticated;
-
-alter default privileges for role supabase_admin in schema public
   revoke truncate, references, trigger, maintain on tables from anon, authenticated;
 
 -- Notifications are server-generated. A signed-in user may only mark their own
