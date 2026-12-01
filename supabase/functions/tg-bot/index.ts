@@ -127,24 +127,54 @@ async function onStart(chatId: number, payload: string): Promise<void> {
 async function onHelp(chatId: number): Promise<void> {
   await sendMessage(
     chatId,
-    "<b>Помощь SYNQR</b>\n/start — открыть SYNQR\n/help — эта справка\n\nЧтобы записаться, откройте страницу бизнеса, выберите услугу, дату и свободное время. Запись будет доступна в вашем профиле.",
+    "<b>Помощь SYNQR</b>\n/start — открыть SYNQR\n/help — эта справка\n/emojiid — получить ID Premium Emoji\n\nЧтобы узнать ID, отправьте мне Premium Emoji отдельным сообщением.",
     appButton(site()),
+  );
+}
+
+async function onEmojiId(chatId: number, entities: any[] = []): Promise<void> {
+  const customEmoji = entities.filter((entity) =>
+    entity?.type === "custom_emoji" && typeof entity.custom_emoji_id === "string"
+  );
+
+  if (customEmoji.length === 0) {
+    await sendMessage(
+      chatId,
+      "Отправьте мне Premium Emoji отдельным сообщением — я верну его custom_emoji_id.",
+    );
+    return;
+  }
+
+  const lines = customEmoji.map((entity, index) =>
+    `${index + 1}. <code>${esc(entity.custom_emoji_id)}</code>`
+  );
+  await sendMessage(
+    chatId,
+    `<b>Custom Emoji ID</b>\n\n${lines.join("\n")}\n\nСкопируйте ID для набора SYNQR.`,
   );
 }
 
 async function route(update: any): Promise<void> {
   const message = update?.message;
-  if (!message?.text || message.chat?.type !== "private") return;
+  if (!message || message.chat?.type !== "private") return;
 
-  const [head, ...rest] = String(message.text).trim().split(/\s+/);
+  // Telegram sends Premium Emoji IDs in message.entities, not in the text itself.
+  const entities = Array.isArray(message.entities) ? message.entities : [];
+  const [head, ...rest] = String(message.text ?? "").trim().split(/\s+/);
   const command = head.toLowerCase().replace(/@[^@]+$/, "");
   const payload = rest.join(" ").slice(0, 128);
 
   if (command === "/start") return onStart(message.chat.id, payload);
   if (command === "/help") return onHelp(message.chat.id);
+  if (command === "/emojiid") return onEmojiId(message.chat.id, entities);
+  if (entities.some((entity: any) => entity?.type === "custom_emoji")) {
+    return onEmojiId(message.chat.id, entities);
+  }
+
+  if (!message.text) return;
   await sendMessage(
     message.chat.id,
-    "Я понимаю команды /start и /help. Откройте SYNQR кнопкой ниже.",
+    "Я понимаю команды /start, /help и /emojiid. Откройте SYNQR кнопкой ниже.",
     appButton(site()),
   );
 }
