@@ -16,6 +16,8 @@ export default function Nexus({ db, user }: any) {
   const [syname, setSyname] = useState('')
   const [displayName, setDisplayName] = useState(user.name || '')
   const [bio, setBio] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [coverUrl, setCoverUrl] = useState('')
   const [visibility, setVisibility] = useState('public')
   const [search, setSearch] = useState('')
   const [groupName, setGroupName] = useState('')
@@ -53,6 +55,8 @@ export default function Nexus({ db, user }: any) {
         setSyname(own.data.syname || '')
         setDisplayName(own.data.display_name || user.name || '')
         setBio(own.data.bio || '')
+        setAvatarUrl(own.data.avatar_url || '')
+        setCoverUrl(own.data.cover_url || '')
         setVisibility(own.data.visibility || 'public')
       }
     } catch (e: any) { setMessage(safeErr(e)) }
@@ -66,7 +70,7 @@ export default function Nexus({ db, user }: any) {
     if (displayName.trim().length < 2) return setMessage('Укажите отображаемое имя.')
     setBusy(true); setMessage('')
     try {
-      const row = { user_id: user.id, syname: handle, display_name: displayName.trim(), bio: bio.trim().slice(0,240), visibility, updated_at: new Date().toISOString() }
+      const row = { user_id: user.id, syname: handle, display_name: displayName.trim(), bio: bio.trim().slice(0,240), avatar_url: avatarUrl.trim() || null, cover_url: coverUrl.trim() || null, visibility, updated_at: new Date().toISOString() }
       await run(sb!.from('member_profiles').upsert(row, { onConflict: 'user_id' }))
       setMessage('SYNAME и профиль сохранены.')
       await load()
@@ -184,9 +188,12 @@ export default function Nexus({ db, user }: any) {
       <div><h2 className="text-xl font-black">Твой SYNAME</h2><p className="text-sm text-slate-500">Уникальный адрес профиля SYNQR. Его можно передавать как цифровую визитку.</p></div>
       <Field l="SYNAME (латиница, цифры, _)" value={syname} onChange={(e:any)=>setSyname(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,''))} placeholder="например, alex_studio" />
       <Field l="Отображаемое имя" value={displayName} onChange={(e:any)=>setDisplayName(e.target.value)} />
+      <Field l="Ссылка на аватар (необязательно)" value={avatarUrl} onChange={(e:any)=>setAvatarUrl(e.target.value)} placeholder="https://…" />
+      <Field l="Ссылка на обложку (необязательно)" value={coverUrl} onChange={(e:any)=>setCoverUrl(e.target.value)} placeholder="https://…" />
       <Area l="О себе" value={bio} onChange={(e:any)=>setBio(e.target.value)} />
       <label className="block text-sm"><span className="text-xs text-slate-500">Видимость профиля</span><select className={inp} value={visibility} onChange={(e)=>setVisibility(e.target.value)}><option value="public">Публичный — виден в поиске</option><option value="private">Приватный — виден только мне</option></select></label>
-      <div className="rounded-xl bg-sky-50 p-3 text-sm">Твой адрес: <b>synqr.ru/u/{syname || 'yourname'}</b><div className="text-xs text-slate-500 mt-1">Публичная ссылка появится после включения страницы профиля.</div></div>
+      <div className="rounded-xl bg-sky-50 p-3 text-sm">Твой адрес: <b>{location.origin}/#/u/{syname || 'yourname'}</b><div className="text-xs text-slate-500 mt-1">Страница открывается только при публичной видимости профиля.</div></div>
+      <div className="border-t border-slate-100 pt-3 space-y-2"><b>Поиск участников</b><Field l="Имя или SYNAME" value={search} onChange={(e:any)=>setSearch(e.target.value)} placeholder="например, alex_studio" />{foundProfiles.slice(0,8).map((p:any)=><a key={p.user_id} href={'#/u/'+p.syname} className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm"><span><b>{p.display_name}</b><span className="block text-xs text-slate-500">@{p.syname}</span></span><span className="text-brand">Открыть ↗</span></a>)}</div>
       <button className={pri+' w-full'} disabled={busy} onClick={saveProfile}>Сохранить SYNAME</button>
     </div>}
     {tab === 'spot' && <>
@@ -214,5 +221,47 @@ export default function Nexus({ db, user }: any) {
       <div className={card+' space-y-2'}><b>Мои партнёрства</b>{fusion.filter((x)=>myIds.includes(x.from_business_id)||myIds.includes(x.to_business_id)).map((x)=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>{businesses.find((b)=>b.id===(myIds.includes(x.from_business_id)?x.to_business_id:x.from_business_id))?.name || 'Бизнес'}</span>{status(x.status)}</div>)}</div>
     </>}
     {busy && <p className="text-xs text-slate-400 text-center">Сохраняем изменения…</p>}
+  </div>
+}
+
+
+export function PublicMemberProfile({ syname }: any) {
+  const [profile, setProfile] = useState<any>(null)
+  const [businesses, setBusinesses] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let live = true
+    const load = async () => {
+      if (!sb || !syname) { setError('Профиль недоступен.'); setLoading(false); return }
+      const { data, error } = await sb.from('member_profiles').select('*').eq('syname', String(syname).toLowerCase()).maybeSingle()
+      if (!live) return
+      if (error || !data) { setError('Публичный профиль не найден. Возможно, он скрыт владельцем.'); setLoading(false); return }
+      setProfile(data)
+      const res = await sb.from('businesses').select('id,name,slug,city,description,image_url').eq('owner_id', data.user_id).eq('status', 'approved').order('created_at', { ascending: false })
+      if (!live) return
+      if (res.error) setError('Не удалось загрузить бизнесы профиля.')
+      else setBusinesses(res.data || [])
+      setLoading(false)
+    }
+    load()
+    return () => { live = false }
+  }, [syname])
+  if (loading) return <div className={card}>Загружаем профиль…</div>
+  if (!profile) return <div className={card + ' space-y-2'}><h1 className="text-xl font-black">Профиль недоступен</h1><p className="text-sm text-slate-500">{error}</p><a className={pri + ' inline-flex'} href="#/">На главную</a></div>
+  return <div className="space-y-4">
+    <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#071A48] via-[#155EEF] to-[#12B8A6] min-h-44">
+      {profile.cover_url && <img src={profile.cover_url} alt="" className="absolute inset-0 w-full h-full object-cover"/>}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#071A48]/80 to-transparent"/>
+      <div className="relative min-h-44 flex items-end gap-3 p-5 text-white">
+        <div className="w-20 h-20 rounded-3xl overflow-hidden border-2 border-white/80 bg-white/15 flex items-center justify-center text-3xl font-black">{profile.avatar_url ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover"/> : profile.display_name?.slice(0,1)?.toUpperCase()}</div>
+        <div className="pb-1"><div className="text-xs tracking-widest text-white/70">SYNQR MEMBER</div><h1 className="text-2xl font-black">{profile.display_name}</h1><div className="text-sm text-white/80">@{profile.syname}</div></div>
+      </div>
+    </div>
+    {profile.bio && <div className={card + ' whitespace-pre-wrap text-sm'}>{profile.bio}</div>}
+    <div className="flex items-center justify-between"><h2 className="text-lg font-black">Бизнесы</h2><Badge t={businesses.length + ' опубликовано'}/></div>
+    {businesses.length ? businesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className={card+' flex items-center gap-3'}>{b.image_url ? <img src={b.image_url} alt="" className="w-14 h-14 rounded-2xl object-cover"/> : <div className="w-14 h-14 rounded-2xl bg-sky-100 text-brand flex items-center justify-center text-xl font-black">{b.name?.slice(0,1)}</div>}<div className="min-w-0 flex-1"><b>{b.name}</b><p className="text-xs text-slate-500">{b.city}</p><p className="text-xs text-slate-500 line-clamp-1">{b.description}</p></div><span className="text-brand">↗</span></a>) : <Empty t="У этого участника пока нет опубликованных бизнесов."/>}
+    {error && <p className="text-xs text-slate-500">{error}</p>}
+    <a href="#/" className={sec + ' inline-flex'}>SYNQR · На главную</a>
   </div>
 }
