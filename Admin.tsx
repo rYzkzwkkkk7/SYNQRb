@@ -82,11 +82,12 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
     {tab === 'log' && (db.log.length ? db.log.map((l: any) => <div key={l.id} className={card + ' text-sm'}>{l.text}<div className="text-xs text-slate-400">{l.date}</div></div>) : <Empty t="Журнал пуст: действия администратора появятся здесь." />)}
     {tab === 'accounts' && user?.role === 'OWNER' && <div className={card + ' space-y-4'}>
       <div><h2 className="text-lg font-bold">Тестовые аккаунты</h2><p className="text-sm text-slate-500 mt-1">Переключение открывает настоящую сессию отдельного пользователя. Все действия в тестовом режиме сохраняются от имени выбранного аккаунта и подчиняются обычным ограничениям.</p></div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Клиент</b><p className="text-sm text-slate-500">Обычный профиль клиента: каталог, избранное, NEXUS и тестирование записей.</p><button className={pri + ' w-full'} onClick={() => onSwitch('CLIENT')}>Войти как клиент</button></div>
-        <div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Предприниматель</b><p className="text-sm text-slate-500">Обычный бизнес-аккаунт с тарифом FREE, тестовой карточкой и услугой.</p><button className={pri + ' w-full'} onClick={() => onSwitch('BUSINESS')}>Войти как предприниматель</button></div>
+        <div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Предприниматель</b><p className="text-sm text-slate-500">Обычный бизнес-аккаунт на тарифе FREE с отдельной тестовой карточкой, услугой и специалистом.</p><button className={pri + ' w-full'} onClick={() => onSwitch('BUSINESS')}>Войти как предприниматель</button></div>
+        <div className="rounded-2xl border border-brand/30 bg-brand/5 p-4 space-y-2"><b>Владелец / Администратор</b><p className="text-sm text-slate-500">Твой основной аккаунт. Только он сохраняет права владельца и доступ ко всем функциям админ-панели.</p><span className="inline-flex rounded-full bg-white px-3 py-2 text-xs font-semibold text-brand">Текущий аккаунт</span></div>
       </div>
-      <p className="text-xs text-slate-500">Возврат в админ-панель доступен в верхней плашке. Не обновляйте страницу и не закрывайте вкладку до возврата: сессия владельца хранится в памяти этой вкладки.</p>
+      <p className="text-xs text-slate-500">В тестовом режиме можно переключаться между клиентом и бизнесом, а также возвращаться в админ-панель из верхней панели. Сессия владельца сохраняется только в текущей вкладке и восстанавливается после её обновления.</p>
     </div>}
     <Msg t={m} />
   </>
