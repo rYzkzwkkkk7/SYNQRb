@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { sb, run } from './store'
 import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, PLANS, rub, today, fmtD } from './ui'
+import { ImageUpload } from './Upload'
 
 export const live = (p: any) => p.status === 'active' && p.start <= today() && p.end >= today()
 export const offer = (p: any) => p.kind === 'percent' ? `Скидка ${p.value}%` : p.kind === 'fixed' ? `Скидка ${rub(p.value)}` : 'Специальное предложение' + (p.value ? ` · ${rub(p.value)}` : '')
@@ -58,7 +59,7 @@ export default function Promo({ db, user }: any) {
         <Field l={f.kind === 'percent' ? 'Размер, %' : f.kind === 'fixed' ? 'Сумма, ₽' : 'Цена, ₽ (необязательно)'} type="number" value={f.value} onChange={set('value')} />
         <label className="block"><span className="text-xs text-slate-500">Услуга (необязательно)</span><select className={inp} value={f.svc} onChange={set('svc')}><option value="">Все услуги</option>{b.services.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <div className="flex gap-2"><Field l="Начало" type="date" value={f.start} onChange={set('start')} /><Field l="Окончание" type="date" value={f.end} onChange={set('end')} /></div>
-        <Field l="Ссылка на изображение (необязательно)" value={f.img} onChange={set('img')} />
+        <ImageUpload label="Изображение акции" kind="promotion" user={user} bizId={b.id} current={f.img || ''} onDone={(url:string)=>setF((p:any)=>({...p,img:url}))} ratio={16/9} out={1200} />
         <Msg t={m} /><button className={pri + ' w-full'} onClick={create}>Создать акцию</button></div>
       <h2 className="font-bold">Мои акции</h2>
       {own.length === 0 && <Empty t="Акций пока нет." />}
