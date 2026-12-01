@@ -45,13 +45,14 @@ export function ImageUpload({ label, kind, user, bizId, current, onDone, ratio =
       const up = await sb.storage.from('media').upload(path, blob, { contentType: 'image/webp', upsert: false })
       if (up.error) throw new Error(up.error.message)
       const url = sb.storage.from('media').getPublicUrl(path).data.publicUrl
-      await remove(false); onDone(url); setImg(null); setM('Готово: фото сохранено')
+      onDone(url); setImg(null); setM('Готово: фото загружено. Сохраните изменения формы.')
     } catch (e: any) { setM(e.message) } finally { setBusy(false) }
   }
-  const remove = async (clear = true) => {
-    const p = (current || '').split('/media/')[1]
-    if (p && p.startsWith(user?.id + '/')) await sb?.storage.from('media').remove([p]).catch(() => {})
-    if (clear) { onDone(''); setM('Готово: фото удалено') }
+  const remove = async () => {
+    // Do not delete the currently referenced object before the parent record
+    // has been saved. Clearing the form only removes its URL; cleanup is deferred.
+    onDone('')
+    setM('Фото убрано из формы. Сохраните изменения.')
   }
   const thumb = 'object-cover bg-sky-50 border border-sky-100 ' + (round ? 'rounded-full w-24 h-24' : 'rounded-2xl w-full')
   return <div className="space-y-2">
