@@ -20,6 +20,8 @@ jobs:
       - run: npm install
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=moderate
+      - name: Run unit tests
+        run: npm test
       - run: npm run typecheck
       - run: npm run build
       - name: Validate Cloudflare Worker bundle (dry run)

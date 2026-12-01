@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { card, pri, sec, dng, Field, Pill, Badge, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go } from './ui'
+import { todayInZone } from './time.js'
 import { SupportCenter } from './Support'
 
 export default function Me({ db, save, user }: any) {
@@ -33,7 +34,7 @@ export default function Me({ db, save, user }: any) {
     <div className="flex gap-2 overflow-x-auto">{[['bk', 'Записи'], ['fav', 'Избранное'], ['nt', 'Уведомления' + (unread ? ' (' + unread + ')' : '')], ['set', 'Настройки'], ['fb', 'Обратная связь']].map(([k, l]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setM('') }}>{l}</Pill>)}</div>
     {tab === 'bk' && <>
       <Msg t={m} />
-      {rs && <div className={card + ' space-y-3'}><b>Перенос записи: {rs.svcName}</b><Field l="Новая дата" type="date" min={today()} value={nd} onChange={(e: any) => { setNd(e.target.value); setNt('') }} />{slots.length ? <div className="flex flex-wrap gap-2">{slots.map((t) => <Pill key={t} on={t === nt} onClick={() => setNt(t)}>{t}</Pill>)}</div> : <p className="text-sm text-slate-500">Нет свободного времени на эту дату.</p>}<div className="flex gap-2"><button className={pri} onClick={doResched}>Перенести</button><button className={sec} onClick={() => setRs(null)}>Закрыть</button></div></div>}
+      {rs && <div className={card + ' space-y-3'}><b>Перенос записи: {rs.svcName}</b><Field l="Новая дата" type="date" min={todayInZone(biz(rs.bizId)?.timezone || 'Europe/Moscow')} value={nd} onChange={(e: any) => { setNd(e.target.value); setNt('') }} />{slots.length ? <div className="flex flex-wrap gap-2">{slots.map((t) => <Pill key={t} on={t === nt} onClick={() => setNt(t)}>{t}</Pill>)}</div> : <p className="text-sm text-slate-500">Нет свободного времени на эту дату.</p>}<div className="flex gap-2"><button className={pri} onClick={doResched}>Перенести</button><button className={sec} onClick={() => setRs(null)}>Закрыть</button></div></div>}
       <h2 className="font-bold">Предстоящие</h2>{act.length ? act.map((x: any) => <Row key={x.id} x={x} c />) : <p className="text-sm text-slate-500">Активных записей нет. <a className="text-brand" href="#/catalog">Выбрать бизнес</a></p>}
       <h2 className="font-bold">История и отменённые</h2>{hist.length ? hist.map((x: any) => <Row key={x.id} x={x} />) : <p className="text-sm text-slate-500">История пуста.</p>}
     </>}

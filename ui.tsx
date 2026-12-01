@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { IMG } from './assets'
 import { QRCodeCanvas } from 'qrcode.react'
+import { todayInZone, employeeSlotConflicts, intervalsOverlap } from './time.js'
 export const SITE = window.location.origin
 export const CATS0 = ['Салоны красоты', 'Барбершопы', 'Мастера и специалисты', 'Здоровье и wellness', 'Автосервисы', 'Образование', 'Спорт', 'Ремонт', 'Другое']
 export const ST: any = { pending: 'Ожидает', confirmed: 'Подтверждена', done: 'Завершена', cancelled: 'Отменена', rejected: 'Отклонена', noshow: 'Не пришёл' }
@@ -39,8 +40,8 @@ export const rating = (db: any, id: string) => { const r = db.reviews.filter((x:
 export const Logo = ({ b, big }: any) => b.img ? <img src={b.img} className={(big ? 'w-full h-40' : 'w-14 h-14') + ' rounded-2xl object-cover'} /> : <div className={(big ? 'w-full h-40 text-5xl' : 'w-14 h-14 text-xl') + ' rounded-2xl bg-gradient-to-br from-brand to-aqua text-white font-black flex items-center justify-center shrink-0'}>{b.name[0]}</div>
 
 // ---------- Демо-данные ----------
-const mkBiz = (o: any) => ({ id: uid(), slug: uid().slice(0, 8), status: 'approved', desc: '', addr: '', phone: '', city: 'Москва', ownerName: '', img: '', banner: '', open: '09:00', close: '18:00', days: [1, 2, 3, 4, 5, 6], breakS: '', breakE: '', plan: 'FREE', planStart: today(), planEnd: '', planLog: [{ d: today(), p: 'FREE', by: 'система' }], services: [] as any[], employees: [] as any[], created: today(), ...o })
-export const newBiz = (owner: string, f: any) => mkBiz({ owner, status: 'pending', name: f.name, cat: f.cat, city: f.city, addr: f.addr || '', phone: f.phone, desc: f.desc || '', ownerName: f.ownerName || '', img: f.img || '', banner: f.banner || '' })
+const mkBiz = (o: any) => ({ id: uid(), slug: uid().slice(0, 8), status: 'approved', desc: '', addr: '', phone: '', city: 'Москва', ownerName: '', img: '', banner: '', timezone: 'Europe/Moscow', open: '09:00', close: '18:00', days: [1, 2, 3, 4, 5, 6], breakS: '', breakE: '', plan: 'FREE', planStart: today(), planEnd: '', planLog: [{ d: today(), p: 'FREE', by: 'система' }], services: [] as any[], employees: [] as any[], created: today(), ...o })
+export const newBiz = (owner: string, f: any) => mkBiz({ owner, status: 'pending', name: f.name, cat: f.cat, city: f.city, addr: f.addr || '', phone: f.phone, desc: f.desc || '', ownerName: f.ownerName || '', img: f.img || '', banner: f.banner || '', timezone: f.timezone || 'Europe/Moscow' })
 export const seed = () => ({
   users: [
     { id: 'u-admin', email: 'admin@synqr.demo', pass: 'admin123', name: 'Администратор', role: 'ADMIN' },
@@ -58,12 +59,17 @@ export const seed = () => ({
 
 // Свободное время: учитывает рабочие дни, часы (бизнеса или сотрудника), перерыв и занятые интервалы
 export function freeSlots(db: any, b: any, svc: any, emp: any, date: string, ignore?: string) {
-  if (!svc || !date || !b.days.includes(new Date(date + 'T00:00').getDay())) return []
-  const open = t2m(emp?.open || b.open), close = t2m(emp?.close || b.close)
-  const taken: number[][] = db.bookings.filter((x: any) => x.bizId === b.id && x.date === date && x.id !== ignore && ['pending', 'confirmed'].includes(x.status) && (!emp?.id || !x.empId || x.empId === emp.id)).map((x: any) => [t2m(x.time), t2m(x.time) + x.min])
+  const zone = b.timezone || 'Europe/Moscow'
+  const weekday = new Date(date + 'T00:00:00Z').getUTCDay()
+  if (!svc || !date || !(b.days || []).includes(weekday)) return []
+  const businessOpen = t2m(b.open), businessClose = t2m(b.close)
+  const open = Math.max(businessOpen, emp?.open ? t2m(emp.open) : businessOpen), close = Math.min(businessClose, emp?.close ? t2m(emp.close) : businessClose)
+  const taken: number[][] = db.bookings.filter((x: any) => x.bizId === b.id && x.date === date && x.id !== ignore && ['pending', 'confirmed'].includes(x.status) && employeeSlotConflicts(emp?.id, x.empId)).map((x: any) => [t2m(x.time), t2m(x.time) + x.min])
   if (b.breakS && b.breakE) taken.push([t2m(b.breakS), t2m(b.breakE)])
-  const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), out: string[] = []
-  for (let s = open; s + svc.min <= close; s += 30) if (!(date === today() && s <= nm) && !taken.some(([a, e]) => s < e && s + svc.min > a)) out.push(m2t(s))
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date())
+  const clock: any = Object.fromEntries(parts.map((x) => [x.type, x.value]))
+  const nowMinutes = Number(clock.hour) * 60 + Number(clock.minute), out: string[] = []
+  for (let s = open; s + svc.min <= close; s += 30) if (!(date === todayInZone(zone) && s <= nowMinutes) && !taken.some(([a, e]) => intervalsOverlap(s, s + svc.min, a, e))) out.push(m2t(s))
   return out
 }
 

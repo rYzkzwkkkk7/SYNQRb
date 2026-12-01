@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { seed, PLANS } from './ui'
+import { fromUtcToBusinessTime, wallTimeToUtc } from './time.js'
 
 const env = (import.meta as any).env
 export const sb = env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY ? createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY) : null
@@ -12,16 +13,14 @@ let RELOAD: any = null
 const catId = (n: string) => CATS.find((c) => c.name === n)?.id ?? null
 const st2db = (s: string) => s === 'suspended' ? 'blocked' : s === 'draft' ? 'pending' : s
 const st2app = (s: string) => s === 'blocked' ? 'suspended' : s
-const pad = (n: number) => String(n).padStart(2, '0')
-const loc = (ts: string) => { const d = new Date(ts); return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` } }
 const msg = (e: any) => e?.code === '23P01' ? 'Это время уже занято. Выберите другое.' : e?.code === '42501' || /row-level security/.test(e?.message || '') ? 'Нет прав на это действие.' : e?.code === '42P01' || e?.code === '42703' ? 'База не подготовлена: выполните migration.sql в Supabase.' : e?.message || 'Ошибка связи с базой'
 
 // ---------- Приложение -> строки таблиц ----------
-const bizRow = (b: any) => ({ id: b.id, owner_id: b.owner, category_id: catId(b.cat), name: b.name, slug: b.slug, description: b.desc, address: b.addr, phone: b.phone, image_url: b.img || null, banner_url: b.banner || null, status: st2db(b.status), city: b.city, owner_name: b.ownerName, open_time: b.open, close_time: b.close, days: b.days, break_start: b.breakS || null, break_end: b.breakE || null })
+const bizRow = (b: any) => ({ id: b.id, owner_id: b.owner, category_id: catId(b.cat), name: b.name, slug: b.slug, description: b.desc, address: b.addr, phone: b.phone, image_url: b.img || null, banner_url: b.banner || null, timezone: b.timezone || 'Europe/Moscow', status: st2db(b.status), city: b.city, owner_name: b.ownerName, open_time: b.open, close_time: b.close, days: b.days, break_start: b.breakS || null, break_end: b.breakE || null })
 const subRow = (b: any) => ({ plan: b.plan, price_rub: PLANS[b.plan]?.price ?? 0, plan_start: b.planStart, current_period_end: b.planEnd || null, plan_log: b.planLog })
 const svcRow = (bid: string) => (s: any) => ({ id: s.id, business_id: bid, name: s.name, price_rub: s.price, duration_min: s.min, is_active: s.active, description: s.desc || null })
 const empRow = (bid: string) => (e: any) => ({ id: e.id, business_id: bid, name: e.name, is_active: e.active, photo: e.photo || null, open_time: e.open || null, close_time: e.close || null })
-const bkRow = (next: any) => (x: any) => { const s = new Date(x.date + 'T' + x.time); return { id: x.id, business_id: x.bizId, service_id: x.svcId, employee_id: x.empId || null, client_id: x.clientId, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + x.min * 60000).toISOString(), status: x.status, svc_name: x.svcName, price_rub: x.price, duration_min: x.min, emp_name: x.empName || null, client_name: x.clientName, client_phone: x.clientPhone || next.prof?.[x.clientId]?.phone || null } }
+const bkRow = (next: any) => (x: any) => { const biz = next.biz.find((b: any) => b.id === x.bizId); const s = wallTimeToUtc(x.date, x.time, biz?.timezone || 'Europe/Moscow'); return { id: x.id, business_id: x.bizId, service_id: x.svcId, employee_id: x.empId || null, client_id: x.clientId, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + x.min * 60000).toISOString(), status: x.status, svc_name: x.svcName, price_rub: x.price, duration_min: x.min, emp_name: x.empName || null, client_name: x.clientName, client_phone: x.clientPhone || next.prof?.[x.clientId]?.phone || null } }
 const rvRow = (x: any) => ({ id: x.id, business_id: x.bizId, client_id: x.clientId, booking_id: x.bookingId, rating: x.rating, comment: x.text, client_name: x.clientName })
 const ntRow = (n: any) => ({ id: n.id, user_id: n.userId, title: n.text, is_read: n.read })
 const fbRow = (x: any) => ({ id: x.id, user_id: x.userId, user_name: x.userName, type: x.type, topic: x.topic, message: x.text, status: x.status, reply: x.reply || null })
@@ -92,16 +91,21 @@ async function load() {
   d.verifs = vr.data || []
   d.biz = b.data.map((r: any) => {
     const s = sub.data.find((x: any) => x.business_id === r.id)
-    return { id: r.id, slug: r.slug, owner: r.owner_id, name: r.name, cat: c.data.find((x: any) => x.id === r.category_id)?.name || '', desc: r.description || '', addr: r.address || '', phone: r.phone || '', img: r.image_url || '', status: st2app(r.status), city: r.city || '', ownerName: r.owner_name || '', open: r.open_time || '09:00', close: r.close_time || '18:00', days: r.days || [1, 2, 3, 4, 5, 6], breakS: r.break_start || '', breakE: r.break_end || '', created: (r.created_at || '').slice(0, 10), plan: !s?.current_period_end || new Date(s.current_period_end) > new Date() ? (s?.plan || 'FREE') : 'FREE', planStart: s?.plan_start || today, planEnd: (s?.current_period_end || '').slice(0, 10), boostUntil: r.boost_until || '', promoUntil: r.promo_until || '', designUntil: r.design_until || '', extraPromos: r.extra_promos || 0, verified: !!r.verified, banner: r.banner_url || '', planLog: s?.plan_log || [],
+    return { id: r.id, slug: r.slug, owner: r.owner_id, name: r.name, cat: c.data.find((x: any) => x.id === r.category_id)?.name || '', desc: r.description || '', addr: r.address || '', phone: r.phone || '', img: r.image_url || '', status: st2app(r.status), city: r.city || '', ownerName: r.owner_name || '', open: r.open_time || '09:00', close: r.close_time || '18:00', days: r.days || [1, 2, 3, 4, 5, 6], breakS: r.break_start || '', breakE: r.break_end || '', created: (r.created_at || '').slice(0, 10), plan: !s?.current_period_end || new Date(s.current_period_end) > new Date() ? (s?.plan || 'FREE') : 'FREE', planStart: s?.plan_start || today, planEnd: (s?.current_period_end || '').slice(0, 10), boostUntil: r.boost_until || '', promoUntil: r.promo_until || '', designUntil: r.design_until || '', extraPromos: r.extra_promos || 0, verified: !!r.verified, banner: r.banner_url || '', timezone: r.timezone || 'Europe/Moscow', planLog: s?.plan_log || [],
       services: sv.data.filter((x: any) => x.business_id === r.id).map((x: any) => ({ id: x.id, name: x.name, price: x.price_rub, min: x.duration_min, active: x.is_active, desc: x.description || '' })),
       employees: em.data.filter((x: any) => x.business_id === r.id).map((x: any) => ({ id: x.id, name: x.name, photo: x.photo || '', active: x.is_active, open: x.open_time || '', close: x.close_time || '', svc: es.data.filter((l: any) => l.employee_id === x.id).map((l: any) => l.service_id) })) }
   })
   d.users = pr.data.map((p: any) => ({ id: p.id, email: p.email || '', name: p.full_name || p.email || '', role: p.role }))
   pr.data.forEach((p: any) => { d.prof[p.id] = { name: p.full_name || '', phone: p.phone || '', city: p.city || '', avatar: p.avatar || '' } })
-  d.bookings = bk.data.map((r: any) => ({ id: r.id, bizId: r.business_id, svcId: r.service_id, svcName: r.svc_name || '', price: r.price_rub || 0, min: r.duration_min || 0, empId: r.employee_id || '', empName: r.emp_name || '', clientId: r.client_id, clientName: r.client_name || '', clientPhone: r.client_phone || '', status: r.status, ...loc(r.starts_at), created: r.created_at }))
+  d.bookings = bk.data.map((r: any) => ({ id: r.id, bizId: r.business_id, svcId: r.service_id, svcName: r.svc_name || '', price: r.price_rub || 0, min: r.duration_min || 0, empId: r.employee_id || '', empName: r.emp_name || '', clientId: r.client_id, clientName: r.client_name || '', clientPhone: r.client_phone || '', status: r.status, ...fromUtcToBusinessTime(r.starts_at, d.biz.find((b: any) => b.id === r.business_id)?.timezone || 'Europe/Moscow'), created: r.created_at }))
   d.bookings.forEach((x: any) => { if (x.clientPhone && !d.prof[x.clientId]) d.prof[x.clientId] = { phone: x.clientPhone } })
-  const have = new Set(d.bookings.map((x: any) => x.id))
-  ;(bz.data || []).filter((r: any) => !have.has(r.id)).forEach((r: any) => d.bookings.push({ id: r.id, bizId: r.business_id, empId: r.employee_id || '', ...loc(r.starts_at), min: Math.round((+new Date(r.ends_at) - +new Date(r.starts_at)) / 60000), status: 'confirmed', clientId: '', busy: true }))
+  const slotKey = (x: any) => `${x.bizId}|${x.empId || ''}|${x.date}|${x.time}|${x.min}`
+  const have = new Set(d.bookings.map(slotKey))
+  ;(bz.data || []).forEach((r: any) => {
+    const slot = { id: r.id, bizId: r.business_id, empId: r.employee_id || '', ...fromUtcToBusinessTime(r.starts_at, d.biz.find((b: any) => b.id === r.business_id)?.timezone || 'Europe/Moscow'), min: Math.round((+new Date(r.ends_at) - +new Date(r.starts_at)) / 60000), status: 'confirmed', clientId: '', busy: true }
+    const key = slotKey(slot)
+    if (!have.has(key)) { d.bookings.push(slot); have.add(key) }
+  })
   d.reviews = rv.data.map((r: any) => ({ id: r.id, bizId: r.business_id, bookingId: r.booking_id, clientId: r.client_id, clientName: r.client_name || '', rating: r.rating, text: r.comment || '', date: (r.created_at || '').slice(0, 10) }))
   d.notes = nt.data.map((r: any) => ({ id: r.id, userId: r.user_id, text: r.body ? r.title + ' — ' + r.body : r.title, read: r.is_read, date: (r.created_at || '').slice(0, 16).replace('T', ' ') }))
   d.feedback = fb.data.map((r: any) => ({ id: r.id, userId: r.user_id, userName: r.user_name || '', type: r.type, topic: r.topic, text: r.message, status: r.status, reply: r.reply || '', date: (r.created_at || '').slice(0, 16).replace('T', ' ') })).reverse()
