@@ -10,6 +10,7 @@ on:
       - fix/track-view-rate-limit
       - fix/least-privilege-table-grants
       - tmp/promo-rebase
+      - feature/telegram-integration
     paths:
       - ".github/workflows/deploy-preview.yml"
       - "src/**"
