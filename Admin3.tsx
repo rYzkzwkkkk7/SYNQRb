@@ -129,15 +129,6 @@ export function Users({ db, user, can, sub }: any) {
   </>
 }
 
-export function Complaints({ db }: any) {
-  const [f, setF] = useState('complaint'), [m, setM] = useState(''), [rep, setRep] = useState<any>({})
-  const l = db.feedback.filter((x: any) => f === 'all' || x.type === f)
-  const set = async (x: any, status: string, reply?: string) => { await act(sb!.from('feedback').update(reply !== undefined ? { status, reply } : { status }).eq('id', x.id), 'Готово: обращение обновлено', setM) }
-  return <>
-    <div className="flex gap-2"><Pill on={f === 'complaint'} onClick={() => setF('complaint')}>Жалобы</Pill><Pill on={f === 'all'} onClick={() => setF('all')}>Все обращения</Pill></div>
-    <Msg t={m} />{l.length === 0 && <Empty t="Обращений нет." />}
-    {l.map((x: any) => <div key={x.id} className={card + ' space-y-2 text-sm'}><div className="flex justify-between gap-2"><b>{x.topic}</b><Badge t={FS[x.status]} /></div><div className="text-xs text-slate-500">{FT[x.type]} · {x.userName} · {x.date}</div><p>{x.text}</p>{x.reply && <p className="text-brand">Ответ: {x.reply}</p>}
-      <textarea className={inp} rows={2} placeholder="Ответ" value={rep[x.id] ?? ''} onChange={(e) => setRep({ ...rep, [x.id]: e.target.value })} />
-      <div className="flex gap-2 flex-wrap"><button className={pri} onClick={() => (rep[x.id] || '').trim() ? set(x, 'answered', rep[x.id].trim()) : setM('Напишите ответ')}>Ответить</button><button className={sec} onClick={() => set(x, 'progress')}>В работу</button><Danger label="Закрыть" cls={sec} onGo={() => set(x, 'closed')} /></div></div>)}
-  </>
+export function Complaints({ db, user }: any) {
+  return <SupportDesk user={user} />
 }
