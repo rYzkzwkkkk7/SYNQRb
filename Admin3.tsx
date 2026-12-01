@@ -24,7 +24,7 @@ const biz = (db: any, id: string) => db.biz.find((b: any) => b.id === id)
 export function Overview({ db, can }: any) {
   const c = (a: any[], f: (x: any) => boolean) => a.filter(f).length
   const S: any[] = [['Бизнесов', db.biz.length], ['Опубликовано', c(db.biz, (b) => b.status === 'approved')], ['На модерации', c(db.biz, (b) => b.status === 'pending')], ['С галочкой', c(db.biz, (b) => b.verified)], ['Записей', db.bookings.filter((x: any) => !x.busy).length], ['Ждут ответа', c(db.bookings, (x) => x.status === 'pending' && !x.busy)], ['Завершено', c(db.bookings, (x) => x.status === 'done')], ['Активных акций', c(db.promotions, live)]]
-  if (can('block_users') || can('manage_synqre') || can('manage_codes')) S.unshift(['Пользователей', db.users.length])
+  if (can('block_users')) S.unshift(['Пользователей', db.users.length])
   if (can('verify')) S.push(['Заявок на галочку', c(db.verifs, (v) => v.status === 'pending')])
   if (can('view_complaints')) S.push(['Новых обращений', c(db.feedback, (x) => x.status === 'new')])
   if (can('block_users')) S.push(['Блокировок', c(db.blocks, (b) => !b.lifted_at && (!b.until || new Date(b.until) > now()))])
