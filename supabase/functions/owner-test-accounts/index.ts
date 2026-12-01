@@ -78,45 +78,8 @@ Deno.serve(async (req: Request) => {
         .select("id").eq("owner_id", target.id).limit(1).maybeSingle();
       if (bizReadError) return reply(500, { error: "Не удалось проверить тестовый бизнес" });
       if (!existingBiz) {
-        const { data: biz, error: bizError } = await admin.from("businesses").insert({
-          owner_id: target.id,
-          category_id: 1,
-          name: "SYNQR — Тестовый бизнес",
-          slug: `synqr-test-${target.id.slice(0, 8)}`,
-          description: "Демонстрационная карточка для проверки функций предпринимателя.",
-          address: "Тестовый адрес",
-          phone: "+70000000000",
-          status: "approved",
-          city: "Тестовый город",
-          owner_name: name,
-          open_time: "09:00",
-          close_time: "18:00",
-          days: [1, 2, 3, 4, 5, 6],
-          timezone: "Europe/Moscow",
-        }).select("id").single();
-        if (bizError || !biz) return reply(500, { error: bizError?.message || "Не удалось создать тестовый бизнес" });
-
-        const { data: service, error: serviceError } = await admin.from("services").insert({
-          business_id: biz.id, name: "Тестовая услуга", price_rub: 500,
-          duration_min: 60, is_active: true, description: "Услуга для проверки записи",
-        }).select("id").single();
-        if (serviceError || !service) return reply(500, { error: serviceError?.message || "Не удалось создать тестовую услугу" });
-
-        const { data: employee, error: employeeError } = await admin.from("employees").insert({
-          business_id: biz.id, name: "Тестовый специалист", is_active: true,
-          open_time: "09:00", close_time: "18:00",
-        }).select("id").single();
-        if (employeeError || !employee) return reply(500, { error: employeeError?.message || "Не удалось создать тестового специалиста" });
-
-        const { error: linkError } = await admin.from("employee_services").insert({
-          employee_id: employee.id, service_id: service.id,
-        });
-        if (linkError) return reply(500, { error: "Не удалось связать тестовую услугу со специалистом" });
-
-        const { error: subError } = await admin.from("subscriptions").upsert({
-          business_id: biz.id, plan: "FREE", price_rub: 0, status: "active",
-        }, { onConflict: "business_id" });
-        if (subError) return reply(500, { error: "Не удалось назначить стандартный тариф FREE" });
+        const { error: seedError } = await admin.rpc("create_owner_test_business", { p_owner: target.id });
+        if (seedError) return reply(500, { error: seedError.message || "Не удалось создать тестовый бизнес" });
       }
     }
 
