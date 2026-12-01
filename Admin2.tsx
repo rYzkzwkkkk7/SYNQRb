@@ -96,7 +96,7 @@ export function PromosMod({ db }: any) {
   const [m, setM] = useState('')
   return <>
     <Msg t={m} />{db.promotions.length === 0 && <Empty t="Акций пока нет." />}
-    {db.promotions.map((p: any) => { const b = db.biz.find((x: any) => x.id === p.bizId); return <div key={p.id} className={card + ' space-y-2 text-sm'}><div className="flex justify-between gap-2"><b>{p.title}</b><Badge t={p.status === 'disabled' ? 'Отключена' : live(p) ? 'Активна' : p.status === 'paused' ? 'Приостановлена' : 'Не действует'} /></div>
+    {db.promotions.map((p: any) => { const b = db.biz.find((x: any) => x.id === p.bizId); return <div key={p.id} className={card + ' space-y-2 text-sm'}><div className="flex justify-between gap-2"><b>{p.title}</b><Badge t={p.status === 'disabled' ? 'Отключена' : live(p,b?.timezone || 'Europe/Moscow') ? 'Активна' : p.status === 'paused' ? 'Приостановлена' : 'Не действует'} /></div>
       <div className="text-xs text-slate-500">{b?.name} · {offer(p)} · {fmtD(p.start)}—{fmtD(p.end)}</div>
       {p.status === 'disabled' ? <button className={sec} onClick={() => A(sb!.from('promotions').update({ status: 'paused' }).eq('id', p.id), 'Готово: акция разблокирована (на паузе)', setM)}>Разблокировать</button> : <button className={dng} onClick={() => A(sb!.from('promotions').update({ status: 'disabled' }).eq('id', p.id), 'Готово: акция отключена', setM)}>Отключить</button>}</div> })}
   </>
