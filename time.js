@@ -39,3 +39,11 @@ export function wallTimeToUtc(date, time, zone = 'Europe/Moscow') {
   }
   return new Date(guess)
 }
+
+export function employeeSlotConflicts(requestedEmployeeId, existingEmployeeId) {
+  return !requestedEmployeeId || !existingEmployeeId || requestedEmployeeId === existingEmployeeId
+}
+
+export function intervalsOverlap(startA, endA, startB, endB) {
+  return startA < endB && endA > startB
+}
