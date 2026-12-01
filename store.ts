@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { seed, PLANS } from './ui'
+import { fromUtcToBusinessTime, wallTimeToUtc } from './time.js'
 
 const env = (import.meta as any).env
 export const sb = env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY ? createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY) : null
@@ -12,30 +13,6 @@ let RELOAD: any = null
 const catId = (n: string) => CATS.find((c) => c.name === n)?.id ?? null
 const st2db = (s: string) => s === 'suspended' ? 'blocked' : s === 'draft' ? 'pending' : s
 const st2app = (s: string) => s === 'blocked' ? 'suspended' : s
-const loc = (ts: string, zone = 'Europe/Moscow') => {
-  const d = new Date(ts)
-  const dateParts: any = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).map((x) => [x.type, x.value]))
-  const timeParts: any = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]))
-  return { date: `${dateParts.year}-${dateParts.month}-${dateParts.day}`, time: `${timeParts.hour}:${timeParts.minute}` }
-}
-const wallTimeToUtc = (date: string, time: string, zone: string) => {
-  const [year, month, day] = date.split('-').map(Number)
-  const [hour, minute] = time.split(':').map(Number)
-  const target = Date.UTC(year, month - 1, day, hour, minute)
-  let guess = target
-  for (let i = 0; i < 4; i++) {
-    const p: any = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(guess)).map((x) => [x.type, x.value]))
-    const represented = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute))
-    const delta = target - represented
-    if (delta === 0) return new Date(guess)
-    guess += delta
-  }
-  const check: any = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(guess)).map((x) => [x.type, x.value]))
-  if (Number(check.year) !== year || Number(check.month) !== month || Number(check.day) !== day || Number(check.hour) !== hour || Number(check.minute) !== minute) {
-    throw new Error('Это местное время не существует из-за перехода часового пояса. Выберите другое время.')
-  }
-  return new Date(guess)
-}
 const msg = (e: any) => e?.code === '23P01' ? 'Это время уже занято. Выберите другое.' : e?.code === '42501' || /row-level security/.test(e?.message || '') ? 'Нет прав на это действие.' : e?.code === '42P01' || e?.code === '42703' ? 'База не подготовлена: выполните migration.sql в Supabase.' : e?.message || 'Ошибка связи с базой'
 
 // ---------- Приложение -> строки таблиц ----------
@@ -120,7 +97,7 @@ async function load() {
   })
   d.users = pr.data.map((p: any) => ({ id: p.id, email: p.email || '', name: p.full_name || p.email || '', role: p.role }))
   pr.data.forEach((p: any) => { d.prof[p.id] = { name: p.full_name || '', phone: p.phone || '', city: p.city || '', avatar: p.avatar || '' } })
-  d.bookings = bk.data.map((r: any) => ({ id: r.id, bizId: r.business_id, svcId: r.service_id, svcName: r.svc_name || '', price: r.price_rub || 0, min: r.duration_min || 0, empId: r.employee_id || '', empName: r.emp_name || '', clientId: r.client_id, clientName: r.client_name || '', clientPhone: r.client_phone || '', status: r.status, ...loc(r.starts_at, d.biz.find((b: any) => b.id === r.business_id)?.timezone || 'Europe/Moscow'), created: r.created_at }))
+  d.bookings = bk.data.map((r: any) => ({ id: r.id, bizId: r.business_id, svcId: r.service_id, svcName: r.svc_name || '', price: r.price_rub || 0, min: r.duration_min || 0, empId: r.employee_id || '', empName: r.emp_name || '', clientId: r.client_id, clientName: r.client_name || '', clientPhone: r.client_phone || '', status: r.status, ...fromUtcToBusinessTime(r.starts_at, d.biz.find((b: any) => b.id === r.business_id)?.timezone || 'Europe/Moscow'), created: r.created_at }))
   d.bookings.forEach((x: any) => { if (x.clientPhone && !d.prof[x.clientId]) d.prof[x.clientId] = { phone: x.clientPhone } })
   const have = new Set(d.bookings.map((x: any) => x.id))
   ;(bz.data || []).filter((r: any) => !have.has(r.id)).forEach((r: any) => d.bookings.push({ id: r.id, bizId: r.business_id, empId: r.employee_id || '', ...loc(r.starts_at, d.biz.find((b: any) => b.id === r.business_id)?.timezone || 'Europe/Moscow'), min: Math.round((+new Date(r.ends_at) - +new Date(r.starts_at)) / 60000), status: 'confirmed', clientId: '', busy: true }))
