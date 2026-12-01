@@ -78,8 +78,14 @@ async function load() {
   const t = (n: string, o?: string) => { const q = sb!.from(n).select('*'); return o ? q.order(o) : q }
   const ses = await sb!.auth.getSession(), meId = ses.data.session?.user.id
   const ownProfile = meId ? t('profiles').eq('id', meId) : Promise.resolve({ data: [], error: null })
-  const userDirectory = meId ? sb!.rpc('admin_user_directory') : Promise.resolve({ data: [], error: null })
-  const adminBookings = meId ? sb!.rpc('admin_booking_directory') : Promise.resolve({ data: [], error: null })
+  // Preview branches can run before their SQL migrations are applied to Supabase.
+  // Treat a not-yet-created admin RPC as an empty admin-only dataset, not a global load failure.
+  const optionalAdminRpc = async (name: string) => {
+    const result: any = await sb!.rpc(name)
+    return result.error?.code === 'PGRST202' ? { data: [], error: null } : result
+  }
+  const userDirectory = meId ? optionalAdminRpc('admin_user_directory') : Promise.resolve({ data: [], error: null })
+  const adminBookings = meId ? optionalAdminRpc('admin_booking_directory') : Promise.resolve({ data: [], error: null })
   const [c, b, sv, em, es, sub, bk, ab, rv, fv, nt, fb, lg, pr, ud, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz]: any[] = await Promise.all([t('business_categories', 'id'), t('businesses', 'created_at'), t('services'), t('employees'), t('employee_services'), t('subscriptions'), t('bookings'), adminBookings, t('reviews', 'created_at'), t('favorites'), t('notifications', 'created_at'), t('feedback', 'created_at'), t('admin_logs', 'created_at'), ownProfile, userDirectory, t('subscription_plans'), t('promotions', 'created_at'), t('synqre_rules'), t('synqre_ledger', 'created_at'), t('synqre_perks'), t('promo_codes', 'created_at'), t('promo_redemptions', 'created_at'), t('referrals'), t('admin_permissions'), t('user_blocks'), t('verification_requests'), sb!.rpc('public_busy')])
   const bad = [c, b, sv, em, es, sub, bk, ab, rv, fv, nt, fb, lg, pr, ud, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz].find((x) => x.error); if (bad) throw bad.error
   CATS = c.data
