@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { sb, run } from './store'
-import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, PLANS, rub, today, todayInZone, fmtD } from './ui'
+import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, PLANS, rub, todayInZone, fmtD } from './ui'
 import { ImageUpload } from './Upload'
 
 export const live = (p: any, zone = 'Europe/Moscow') => p.status === 'active' && p.start <= todayInZone(zone) && p.end >= todayInZone(zone)
