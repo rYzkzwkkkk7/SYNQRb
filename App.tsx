@@ -118,7 +118,7 @@ export default function App() {
       </header>
       <main className="synqr-main mx-auto px-4 md:px-8 space-y-6"><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
       {toast !== null && <div className="fixed top-3 inset-x-0 z-40 flex justify-center pop pointer-events-none"><div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-brand to-aqua text-white pl-2 pr-5 py-2 shadow-xl"><Coin s={36} /><div><div className="font-black leading-none">+{toast} SYNQRE</div><div className="text-[11px] text-white/85">Бонус начислен</div></div></div></div>}
-      <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+      <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30 md:hidden" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
         <div className="relative bg-white/95 backdrop-blur rounded-[28px] shadow-[0_10px_30px_-8px_rgba(21,94,239,.35)] border border-sky-100 flex items-end justify-between px-2 pt-3 pb-3">
           {tab('', 'home', 'Главная')}
           {tab('promo', 'percent', 'Акции')}
@@ -241,7 +241,7 @@ function Home({ db, user, save, all, q }: any) {
   const list = ok.filter((b: any) => (g < 0 || (g < 4 ? GROUPS[g][2] : rest).includes(b.cat)) && (!city || b.city === city) && b.name.toLowerCase().includes((q || '').toLowerCase()))
     .sort((a: any, b: any) => boosted(b) - boosted(a) || (sort === 'rate' ? rating(db, b.id).avg - rating(db, a.id).avg : sort === 'name' ? a.name.localeCompare(b.name) : cnt(b) - cnt(a)))
   const filtering = all || q || g >= 0
-  const Grid = ({ items }: any) => <div className="grid grid-cols-2 gap-3">{items.map((b: any) => <BizCard key={b.id} b={b} db={db} user={user} save={save} />)}</div>
+  const Grid = ({ items }: any) => <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5">{items.map((b: any) => <BizCard key={b.id} b={b} db={db} user={user} save={save} />)}</div>
   return <>
     <section className="synqr-hero relative overflow-hidden rounded-[30px] text-white p-6 md:p-10 min-h-[250px] md:min-h-[340px]">
       <div className="synqr-hero-grid" aria-hidden="true" />
