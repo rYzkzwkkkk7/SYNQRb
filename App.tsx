@@ -87,7 +87,7 @@ export default function App() {
   const activeBlock = user ? db.blocks.find((b: any) => b.user_id === user.id && !b.lifted_at && (!b.until || new Date(b.until) > new Date())) : null
   let page: any
   if (!st.ready) page = <Empty t="Загрузка…" />
-  else if (activeBlock && ['cab', 'me', 'admin', 'wallet', 'qr'].includes(r[0])) page = <div className={card}>Аккаунт заблокирован. {activeBlock.reason || 'Доступ к действиям ограничен.'} {activeBlock.until ? 'Блокировка действует до ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'}</div>
+  else if (activeBlock && ['cab', 'me', 'admin', 'wallet', 'qr', 'nexus'].includes(r[0])) page = <div className={card}>Аккаунт заблокирован. {activeBlock.reason || 'Доступ к действиям ограничен.'} {activeBlock.until ? 'Блокировка действует до ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'}</div>
   else if (r[0] === 'u') page = <PublicMemberProfile syname={r[1]} />
   else if (r[0] === 'nexus') page = !user ? need('X') : <Nexus db={db} user={user} />
   else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
