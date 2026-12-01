@@ -8,6 +8,7 @@ on:
       - fix/promo-synqre-audit
       - fix/profile-read-scope
       - fix/track-view-rate-limit
+      - fix/least-privilege-table-grants
       - tmp/promo-rebase
     paths:
       - ".github/workflows/deploy-preview.yml"
