@@ -7,6 +7,7 @@ on:
       - fix/privacy-busy-slots
       - fix/promo-synqre-audit
       - fix/profile-read-scope
+      - fix/track-view-rate-limit
       - tmp/promo-rebase
     paths:
       - ".github/workflows/deploy-preview.yml"
