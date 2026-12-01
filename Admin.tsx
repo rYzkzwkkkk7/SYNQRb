@@ -87,7 +87,7 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
         <div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Предприниматель</b><p className="text-sm text-slate-500">Обычный бизнес-аккаунт с тарифом FREE, тестовой карточкой и услугой.</p><button className={pri + ' w-full'} onClick={() => onSwitch('BUSINESS')}>Войти как предприниматель</button></div>
       </div>
       <p className="text-xs text-slate-500">Возврат в админ-панель доступен в верхней плашке. Не обновляйте страницу и не закрывайте вкладку до возврата: сессия владельца хранится в памяти этой вкладки.</p>
-    </div>
+    </div>}
     <Msg t={m} />
   </>
 }
