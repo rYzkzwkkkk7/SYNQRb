@@ -28,7 +28,10 @@ export function ImageUpload({ label, kind, user, bizId, current, onDone, ratio =
     const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, x, y, dw, dh)
   }
   const cvRef = useRef<HTMLCanvasElement>(null)
-  useEffect(() => { draw(cvRef.current) }, [img, z, ox, oy])
+  useEffect(() => {
+    draw(cvRef.current)
+    return () => { if (img?.src?.startsWith('blob:')) URL.revokeObjectURL(img.src) }
+  }, [img, z, ox, oy])
   const save = async () => {
     const cv = cvRef.current
     if (!sb || !user || !cv) return setM('Загрузка доступна только при подключённой базе.')
