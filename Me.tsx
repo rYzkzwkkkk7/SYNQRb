@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { card, pri, sec, dng, Field, Pill, Badge, Empty, Msg, Notes, ST, rub, today, todayInZone, fmtD, freeSlots, go } from './ui'
+import { card, pri, sec, dng, Field, Pill, Badge, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go } from './ui'
+import { todayInZone } from './time.js'
 import { SupportCenter } from './Support'
 
 export default function Me({ db, save, user }: any) {
