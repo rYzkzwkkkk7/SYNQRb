@@ -103,7 +103,7 @@ async function load() {
   const have = new Set(d.bookings.map((x: any) => x.id))
   ;(bz.data || []).filter((r: any) => !have.has(r.id)).forEach((r: any) => d.bookings.push({ id: r.id, bizId: r.business_id, empId: r.employee_id || '', ...loc(r.starts_at), min: Math.round((+new Date(r.ends_at) - +new Date(r.starts_at)) / 60000), status: 'confirmed', clientId: '', busy: true }))
   d.reviews = rv.data.map((r: any) => ({ id: r.id, bizId: r.business_id, bookingId: r.booking_id, clientId: r.client_id, clientName: r.client_name || '', rating: r.rating, text: r.comment || '', date: (r.created_at || '').slice(0, 10) }))
-  d.notes = nt.data.map((r: any) => ({ id: r.id, userId: r.user_id, text: r.title, read: r.is_read, date: (r.created_at || '').slice(0, 16).replace('T', ' ') }))
+  d.notes = nt.data.map((r: any) => ({ id: r.id, userId: r.user_id, text: r.body ? r.title + ' — ' + r.body : r.title, read: r.is_read, date: (r.created_at || '').slice(0, 16).replace('T', ' ') }))
   d.feedback = fb.data.map((r: any) => ({ id: r.id, userId: r.user_id, userName: r.user_name || '', type: r.type, topic: r.topic, text: r.message, status: r.status, reply: r.reply || '', date: (r.created_at || '').slice(0, 16).replace('T', ' ') })).reverse()
   d.log = lg.data.map((r: any) => ({ id: r.id, text: r.message, date: (r.created_at || '').slice(0, 16).replace('T', ' ') })).reverse()
   fv.data.forEach((r: any) => { (d.fav[r.user_id] = d.fav[r.user_id] || []).push(r.business_id) })
