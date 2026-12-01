@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { QRSection } from './qr'
-import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, todayInZone, uid, fmtD, newBiz } from './ui'
+import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, uid, fmtD, newBiz } from './ui'
+import { todayInZone } from './time.js'
 import { SupportCenter } from './Support'
 import { ImageUpload } from './Upload'
 
