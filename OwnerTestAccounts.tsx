@@ -1,86 +1,128 @@
 import { useEffect, useState } from 'react'
+import { createClient } from '@supabase/supabase-js'
 import { sb } from './store'
-import { card, pri, sec, Empty, Msg } from './ui'
+import { card, pri, dng, Field, Msg } from './ui'
 
 const TYPES = [
   { role: 'CLIENT', title: 'Клиент', detail: 'Обычный клиентский аккаунт', icon: '👤' },
   { role: 'BUSINESS', title: 'Бизнес', detail: 'Обычный предприниматель · тариф FREE', icon: '🏪' }
 ]
+const keyFor = (role: string) => 'synqr_test_session_' + role
 
 export default function OwnerTestAccounts({ user }: any) {
-  const [accounts, setAccounts] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const [accounts, setAccounts] = useState<any>({})
+  const [credentials, setCredentials] = useState<any>({ CLIENT: { email: '', password: '' }, BUSINESS: { email: '', password: '' } })
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
 
-  const load = async () => {
-    if (!sb || user?.role !== 'OWNER') return
-    setLoading(true)
-    const { data, error } = await sb.functions.invoke('owner-test-accounts', { body: { action: 'list' } })
-    if (error) setMessage(error.message || 'Не удалось подготовить тестовые аккаунты')
-    else setAccounts(data?.accounts || [])
-    setLoading(false)
+  const refresh = () => {
+    const next: any = {}
+    for (const item of TYPES) {
+      try { next[item.role] = JSON.parse(sessionStorage.getItem(keyFor(item.role)) || 'null') } catch { next[item.role] = null }
+    }
+    setAccounts(next)
   }
+  useEffect(() => { refresh() }, [user?.id])
 
-  useEffect(() => { load() }, [user?.id])
+  const setField = (role: string, field: string, value: string) =>
+    setCredentials((old: any) => ({ ...old, [role]: { ...old[role], [field]: value } }))
 
-  const restoreOwner = async (session: any) => {
-    if (!sb) return
-    await sb.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token })
-    sessionStorage.removeItem('synqr_owner_session')
+  const connect = async (role: string) => {
+    if (!sb || user?.role !== 'OWNER' || busy) return
+    const f = credentials[role]
+    if (!/^\S+@\S+\.\S+$/.test(f.email) || f.password.length < 6) {
+      setMessage('Введите email и пароль подключаемого аккаунта.')
+      return
+    }
+    const env = (import.meta as any).env
+    const temp = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    })
+    setBusy(role); setMessage('')
+    const { data, error } = await temp.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
+    if (error || !data.session || !data.user) {
+      setBusy('')
+      setMessage(error?.message || 'Аккаунт не вернул активную сессию.')
+      return
+    }
+    const { data: profile, error: profileError } = await temp.from('profiles').select('role,full_name').eq('id', data.user.id).maybeSingle()
+    if (profileError || profile?.role !== role) {
+      await temp.auth.signOut()
+      setBusy('')
+      setMessage(profileError?.message || 'Роль аккаунта не совпадает. Нужен обычный ' + (role === 'CLIENT' ? 'клиентский' : 'бизнес') + ' аккаунт.')
+      return
+    }
+    sessionStorage.setItem(keyFor(role), JSON.stringify({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+      user_id: data.user.id,
+      email: data.user.email || f.email,
+      name: profile.full_name || data.user.email || f.email,
+      role
+    }))
+    setField(role, 'password', '')
+    refresh()
+    setBusy('')
+    setMessage('Аккаунт подключён. Теперь можно открывать его одним нажатием.')
   }
 
   const enter = async (role: string) => {
     if (!sb || user?.role !== 'OWNER' || busy) return
-    const { data: current, error: sessionError } = await sb.auth.getSession()
-    if (sessionError || !current.session || current.session.user.id !== user.id) {
-      setMessage('Не удалось подтвердить сессию владельца. Войдите заново.')
+    const account = accounts[role]
+    if (!account?.refresh_token) return
+    const { data: current } = await sb.auth.getSession()
+    if (!current.session || current.session.user.id !== user.id) {
+      setMessage('Сначала вернитесь в основной аккаунт владельца.')
       return
     }
-    const saved = { access_token: current.session.access_token, refresh_token: current.session.refresh_token, owner_id: user.id }
-    sessionStorage.setItem('synqr_owner_session', JSON.stringify(saved))
+    const owner = { access_token: current.session.access_token, refresh_token: current.session.refresh_token, owner_id: user.id }
+    sessionStorage.setItem('synqr_owner_session', JSON.stringify(owner))
     setBusy(role); setMessage('')
-    const { data, error } = await sb.functions.invoke('owner-test-accounts', { body: { action: 'switch', role } })
-    if (error || !data?.token_hash) {
-      await restoreOwner(saved)
+    const { data, error } = await sb.auth.setSession({ access_token: account.access_token, refresh_token: account.refresh_token })
+    if (error || !data.session) {
+      sessionStorage.removeItem('synqr_owner_session')
       setBusy('')
-      setMessage(error?.message || 'Сервер не выдал безопасный ключ входа')
+      setMessage(error?.message || 'Не удалось переключить аккаунт. Подключите его заново.')
       return
     }
-    const { error: verifyError } = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' })
-    if (verifyError) {
-      await restoreOwner(saved)
-      setBusy('')
-      setMessage(verifyError.message || 'Не удалось открыть тестовый аккаунт')
-      return
-    }
+    sessionStorage.setItem(keyFor(role), JSON.stringify({ ...account, access_token: data.session.access_token, refresh_token: data.session.refresh_token }))
     location.hash = role === 'BUSINESS' ? '#/cab' : '#/me'
   }
 
-  if (!sb) return <div className={card}>Переключение аккаунтов доступно только при подключённой Supabase.</div>
-  if (loading) return <Empty t="Подготавливаем отдельные тестовые аккаунты…" />
-
+  if (!sb) return <div className={card}>Переключение доступно после подключения Supabase.</div>
   return <div className="space-y-3">
     <div className={card + ' space-y-2'}>
-      <div className="text-lg font-bold">Тестовые аккаунты владельца</div>
-      <p className="text-sm text-slate-500">Каждый режим — отдельный пользователь Supabase с собственными данными и обычными правами. Административные разрешения в тестовые аккаунты не копируются.</p>
+      <div className="text-lg font-bold">Аккаунты для тестирования</div>
+      <p className="text-sm text-slate-500">Здесь подключаются два отдельных обычных аккаунта. Их права и данные не смешиваются с аккаунтом владельца. Тестовые аккаунты не получают доступ к админ-панели.</p>
       <div className="rounded-2xl border border-sky-100 p-3 flex items-center gap-3">
         <div className="text-2xl">🛡️</div>
-        <div className="min-w-0 flex-1"><b>Администратор / владелец</b><div className="text-xs text-slate-500">Текущий аккаунт · полный доступ владельца</div></div>
-        <span className="text-xs font-semibold text-aqua">Вы здесь</span>
+        <div className="min-w-0 flex-1"><b>Администратор / владелец</b><div className="text-xs text-slate-500">Ваш основной аккаунт · административные права</div></div>
+        <span className="text-xs font-semibold text-aqua">Текущий</span>
       </div>
     </div>
     {TYPES.map((item) => {
-      const account = accounts.find((x) => x.role === item.role)
-      return <div key={item.role} className={card + ' flex flex-col gap-3'}>
+      const account = accounts[item.role]
+      const f = credentials[item.role]
+      return <div key={item.role} className={card + ' space-y-3'}>
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-sky-50 flex items-center justify-center text-2xl">{item.icon}</div>
-          <div className="min-w-0 flex-1"><b>{item.title}</b><div className="text-xs text-slate-500">{item.detail}</div><div className="text-xs text-slate-400">{account?.business_name || account?.email || 'Аккаунт будет создан автоматически'}</div></div>
+          <div className="min-w-0 flex-1"><b>{item.title}</b><div className="text-xs text-slate-500">{item.detail}</div></div>
+          {account && <span className="text-xs font-semibold text-aqua">Подключён</span>}
         </div>
-        <button className={pri + ' w-full'} disabled={!!busy || !account} onClick={() => enter(item.role)}>{busy === item.role ? 'Входим…' : 'Открыть как ' + item.title}</button>
+        {account ? <>
+          <div className="text-xs text-slate-500">{account.name} · {account.email}</div>
+          <button className={pri + ' w-full'} disabled={!!busy} onClick={() => enter(item.role)}>{busy === item.role ? 'Переключаем…' : 'Войти как ' + item.title}</button>
+          <button className={dng + ' w-full'} disabled={!!busy} onClick={() => { sessionStorage.removeItem(keyFor(item.role)); refresh(); setMessage('Сохранённая сессия отключена. Сам аккаунт не удалён.') }}>Отключить сохранённую сессию</button>
+        </> : <>
+          <p className="text-xs text-slate-500">Сначала зарегистрируйте отдельный аккаунт этого типа через обычную регистрацию SYNQR, затем подключите его здесь.</p>
+          <Field l="Email аккаунта" type="email" autoComplete="off" value={f.email} onChange={(e: any) => setField(item.role, 'email', e.target.value)} />
+          <Field l="Пароль аккаунта" type="password" autoComplete="off" value={f.password} onChange={(e: any) => setField(item.role, 'password', e.target.value)} />
+          <button className={pri + ' w-full'} disabled={!!busy} onClick={() => connect(item.role)}>{busy === item.role ? 'Подключаем…' : 'Подключить аккаунт'}</button>
+          <a className="block text-center text-sm text-brand" href="#/auth">Перейти к регистрации / входу</a>
+        </>}
       </div>
     })}
     <Msg t={message} />
-    <button className={sec + ' w-full'} onClick={load} disabled={!!busy}>Обновить аккаунты</button>
+    <p className="text-xs text-slate-400">Сохранённые сессии хранятся только в текущей вкладке браузера. Не подключайте чужие аккаунты на общем устройстве.</p>
   </div>
 }
