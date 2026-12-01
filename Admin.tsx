@@ -3,8 +3,8 @@ import { Tariffs, Codes, Rewards, PromosMod } from './Admin2'
 import { Overview, VerifyAdmin, Businesses, Moderation, Users, Complaints } from './Admin3'
 import { card, pri, dng, Field, Pill, Empty, Msg, ST, fmtD, logA } from './ui'
 
-export default function Admin({ db, save, user, sub }: any) {
-  const has = (p: string) => user?.role === 'OWNER' || (db.perms || []).some((x: any) => x.user_id === user?.id && x.perm === p)
+export default function Admin({ db, save, user, sub, onSwitch }: any) {
+  const has = (p: string) => p === 'owner_only' ? user?.role === 'OWNER' : user?.role === 'OWNER' || (db.perms || []).some((x: any) => x.user_id === user?.id && x.perm === p)
   const can = (p: string) => p === 'moderate_business' ? has('moderate_business') || has('manage_businesses') : has(p)
   const [tab, setTab] = useState('st')
   const [nc, setNc] = useState('')
@@ -24,7 +24,8 @@ export default function Admin({ db, save, user, sub }: any) {
     ['fb', 'Обращения' + (newFb ? ' (' + newFb + ')' : '')],
     ['cat', 'Категории'],
     ['bk', 'Записи'],
-    ['log', 'Журнал']
+    ['log', 'Журнал'],
+    ['accounts', 'Аккаунты']
   ]
   const permissionMap: Record<string, string[]> = {
     st: ['view_analytics'], mod: ['moderate_business', 'manage_businesses'],
@@ -32,7 +33,7 @@ export default function Admin({ db, save, user, sub }: any) {
     usr: ['block_users'], tf: ['manage_tariffs'], pc: ['manage_codes'],
     rw: ['manage_synqre'], pm: ['manage_promos'], fb: ['view_complaints'],
     cat: ['manage_businesses', 'manage_content'], bk: ['view_analytics'],
-    log: ['view_analytics', 'manage_content']
+    log: ['view_analytics', 'manage_content'], accounts: ['owner_only']
   }
   const tabs = allTabs.filter(([k]) => permissionMap[k].some(can))
   const tabKey = tabs.map(([k]) => k).join('|')
@@ -79,6 +80,14 @@ export default function Admin({ db, save, user, sub }: any) {
     </>}
     {tab === 'bk' && (db.bookings.length ? db.bookings.slice().reverse().map((x: any) => <div key={x.id} className={card + ' text-sm'}><b>{bizName(x.bizId)}</b> · {x.svcName}<div className="text-xs text-slate-500">{fmtD(x.date)} {x.time} · {x.clientName} · {ST[x.status]}</div></div>) : <Empty t="Записей пока нет." />)}
     {tab === 'log' && (db.log.length ? db.log.map((l: any) => <div key={l.id} className={card + ' text-sm'}>{l.text}<div className="text-xs text-slate-400">{l.date}</div></div>) : <Empty t="Журнал пуст: действия администратора появятся здесь." />)}
+    {tab === 'accounts' && user?.role === 'OWNER' && <div className={card + ' space-y-4'}>
+      <div><h2 className="text-lg font-bold">Тестовые аккаунты</h2><p className="text-sm text-slate-500 mt-1">Переключение открывает настоящую сессию отдельного пользователя. Все действия в тестовом режиме сохраняются от имени выбранного аккаунта и подчиняются обычным ограничениям.</p></div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Клиент</b><p className="text-sm text-slate-500">Обычный профиль клиента: каталог, избранное, NEXUS и тестирование записей.</p><button className={pri + ' w-full'} onClick={() => onSwitch('CLIENT')}>Войти как клиент</button></div>
+        <div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Предприниматель</b><p className="text-sm text-slate-500">Обычный бизнес-аккаунт с тарифом FREE, тестовой карточкой и услугой.</p><button className={pri + ' w-full'} onClick={() => onSwitch('BUSINESS')}>Войти как предприниматель</button></div>
+      </div>
+      <p className="text-xs text-slate-500">Возврат в админ-панель доступен в верхней плашке. Не обновляйте страницу и не закрывайте вкладку до возврата: сессия владельца хранится в памяти этой вкладки.</p>
+    </div>}
     <Msg t={m} />
   </>
 }
