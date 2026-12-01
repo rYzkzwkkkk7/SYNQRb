@@ -31,6 +31,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
     setRv({ rating: 5, text: '' }); setRm('Готово! Отзыв опубликован.')
   }
   return <>
+    {b.banner && <img src={b.banner} alt={b.name + ' — обложка'} className="w-full max-h-56 object-cover rounded-2xl" />}
     <Logo b={b} big />
     <div className="flex justify-between items-start gap-2"><div><h1 className="text-2xl font-black">{b.name}</h1><p className="text-sm text-slate-500">{b.cat} · {b.city}</p>{rt.n > 0 && <p className="text-sm"><Stars n={rt.avg} /> {rt.avg.toFixed(1)} ({rt.n})</p>}</div><button className={sec} onClick={toggleFav}>{fav ? '★ В избранном' : '☆ В избранное'}</button></div>
     <p className="text-sm">{b.desc}</p>

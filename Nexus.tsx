@@ -13,6 +13,7 @@ export default function Nexus({ db, user }: any) {
   const [links, setLinks] = useState<any[]>([])
   const [groups, setGroups] = useState<any[]>([])
   const [members, setMembers] = useState<any[]>([])
+  const [staff, setStaff] = useState<any[]>([])
   const [businesses, setBusinesses] = useState<any[]>([])
   const [syname, setSyname] = useState('')
   const [displayName, setDisplayName] = useState(user.name || '')
@@ -25,6 +26,8 @@ export default function Nexus({ db, user }: any) {
   const [groupDesc, setGroupDesc] = useState('')
   const [selectedGroup, setSelectedGroup] = useState('')
   const [inviteBiz, setInviteBiz] = useState('')
+  const [inviteStaffSyname, setInviteStaffSyname] = useState('')
+  const [inviteStaffRole, setInviteStaffRole] = useState('manager')
   const [fusionFrom, setFusionFrom] = useState('')
   const [fusionTo, setFusionTo] = useState('')
   const [message, setMessage] = useState('')
@@ -37,21 +40,23 @@ export default function Nexus({ db, user }: any) {
     if (!sb) { setMessage('NEXUS требует подключённую базу Supabase.'); return }
     setBusy(true)
     try {
-      const [own, directory, rel, gs, gm, biz] = await Promise.all([
+      const [own, directory, rel, gs, gm, gst, biz] = await Promise.all([
         sb.from('member_profiles').select('*').eq('user_id', user.id).maybeSingle(),
         sb.from('member_profiles').select('*').order('syname').limit(100),
         sb.from('nexus_links').select('*').order('created_at', { ascending: false }),
         sb.from('business_groups').select('*').order('created_at', { ascending: false }),
         sb.from('business_group_members').select('*').order('created_at', { ascending: false }),
+        sb.from('business_group_staff').select('*').order('created_at', { ascending: false }),
         sb.from('businesses').select('id,name,slug,city,owner_id,status').eq('status', 'approved').order('name').limit(150)
       ])
-      const bad = [own,directory,rel,gs,gm,biz].find((x: any) => x.error)
+      const bad = [own,directory,rel,gs,gm,gst,biz].find((x: any) => x.error)
       if (bad) throw bad.error
       setProfile(own.data)
       setProfiles(directory.data || [])
       setLinks(rel.data || [])
       setGroups(gs.data || [])
       setMembers(gm.data || [])
+      setStaff(gst.data || [])
       setBusinesses(biz.data || [])
       if (own.data) {
         setSyname(own.data.syname || '')
@@ -123,11 +128,12 @@ export default function Nexus({ db, user }: any) {
     } catch (e: any) { setMessage(safeErr(e)) }
     finally { setBusy(false) }
   }
-  const invite = async () => {
-    if (!selectedGroup || !inviteBiz) return setMessage('Выберите группу и бизнес для приглашения.')
+  const invite = async (groupId?: string) => {
+    const targetGroup = groupId || selectedGroup
+    if (!targetGroup || !inviteBiz) return setMessage('Выберите группу и бизнес для приглашения.')
     setBusy(true); setMessage('')
     try {
-      await run(sb!.from('business_group_members').insert({ group_id: selectedGroup, business_id: inviteBiz, invited_by: user.id }))
+      await run(sb!.from('business_group_members').insert({ group_id: targetGroup, business_id: inviteBiz, invited_by: user.id }))
       setInviteBiz('')
       setMessage('Приглашение в CLUSTER отправлено.')
       await load()
@@ -143,11 +149,66 @@ export default function Nexus({ db, user }: any) {
     } catch (e: any) { setMessage(safeErr(e)) }
     finally { setBusy(false) }
   }
+  const inviteStaff = async (groupId: string) => {
+    const handle = inviteStaffSyname.trim().toLowerCase()
+    if (!/^[a-z0-9_]{3,24}$/.test(handle)) return setMessage('Введите корректный публичный SYNAME.')
+    setBusy(true); setMessage('')
+    try {
+      const { data, error } = await sb!.from('member_profiles').select('user_id').eq('syname', handle).eq('visibility', 'public').maybeSingle()
+      if (error) throw error
+      if (!data) throw new Error('Публичный участник с таким SYNAME не найден.')
+      await run(sb!.from('business_group_staff').insert({ group_id: groupId, user_id: data.user_id, role: inviteStaffRole, invited_by: user.id }))
+      setInviteStaffSyname('')
+      setMessage('Приглашение в команду CLUSTER отправлено.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+  const answerStaffInvite = async (id: string, status: string) => {
+    setBusy(true); setMessage('')
+    try {
+      await run(sb!.from('business_group_staff').update({ status }).eq('id', id))
+      setMessage(status === 'active' ? 'Вы присоединились к команде CLUSTER.' : 'Приглашение отклонено.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+  const setStaffRole = async (id: string, role: string) => {
+    setBusy(true); setMessage('')
+    try {
+      await run(sb!.from('business_group_staff').update({ role }).eq('id', id))
+      setMessage('Роль участника обновлена.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+  const removeStaff = async (id: string) => {
+    if (!window.confirm('Удалить участника из команды CLUSTER?')) return
+    setBusy(true); setMessage('')
+    try {
+      await run(sb!.from('business_group_staff').delete().eq('id', id))
+      setMessage('Участник удалён из команды.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
+  const removeGroupBusiness = async (id: string) => {
+    if (!window.confirm('Удалить бизнес из CLUSTER?')) return
+    setBusy(true); setMessage('')
+    try {
+      await run(sb!.from('business_group_members').delete().eq('id', id))
+      setMessage('Бизнес удалён из CLUSTER.')
+      await load()
+    } catch (e: any) { setMessage(safeErr(e)) }
+    finally { setBusy(false) }
+  }
 
   const incoming = links.filter((x) => x.to_business_id && myIds.includes(x.to_business_id) && x.status === 'pending')
   const loopa = links.filter((x) => x.kind === 'loopa')
   const fusion = links.filter((x) => x.kind === 'fusion')
-  const ownGroups = groups.filter((g) => g.owner_id === user.id)
+  const myStaff = staff.filter((s) => s.user_id === user.id && s.status === 'active')
+  const visibleGroups = groups.filter((g) => g.owner_id === user.id || myStaff.some((s) => s.group_id === g.id))
+  const pendingStaffInvites = staff.filter((s) => s.user_id === user.id && s.status === 'pending')
   const pendingInvites = members.filter((m) => myIds.includes(m.business_id) && m.status === 'pending')
   const publicProfiles = profiles.filter((p) => p.visibility === 'public' && p.user_id !== user.id)
   const foundProfiles = publicProfiles.filter((p) => (p.syname + ' ' + p.display_name).toLowerCase().includes(search.toLowerCase()))
@@ -172,7 +233,7 @@ export default function Nexus({ db, user }: any) {
     <Msg t={message} />
     {tab === 'map' && <>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[['SPOT',favs.length,'Личные сохранения'],['LOOPA',loopa.filter((x)=>x.status==='accepted').length,'Связи клиент–бизнес'],['FUSION',fusion.filter((x)=>x.status==='accepted').length,'Партнёрства'],['CLUSTER',ownGroups.length,'Бизнес-группы']].map(([n,v,d]) => <div key={n as string} className={card}><div className="text-xs tracking-widest text-brand font-bold">{n}</div><div className="text-3xl font-black mt-1">{v}</div><div className="text-xs text-slate-500">{d}</div></div>)}
+        {[['SPOT',favs.length,'Личные сохранения'],['LOOPA',loopa.filter((x)=>x.status==='accepted').length,'Связи клиент–бизнес'],['FUSION',fusion.filter((x)=>x.status==='accepted').length,'Партнёрства'],['CLUSTER',visibleGroups.length,'Бизнес-группы']].map(([n,v,d]) => <div key={n as string} className={card}><div className="text-xs tracking-widest text-brand font-bold">{n}</div><div className="text-3xl font-black mt-1">{v}</div><div className="text-xs text-slate-500">{d}</div></div>)}
       </div>
       <div className={card + ' space-y-3'}>
         <div className="flex items-center justify-between"><b>Твоя карта NEXUS</b><span className="text-xs text-slate-400">{busy ? 'Синхронизация…' : 'Синхронизировано'}</span></div>
@@ -184,7 +245,8 @@ export default function Nexus({ db, user }: any) {
         <div className="text-xs text-slate-500">Связи не передают владение бизнесом, деньги или доступ к клиентской базе. Каждое подключение подтверждается участниками.</div>
       </div>
       {incoming.length>0 && <div className={card+' space-y-2'}><b>Ожидают твоего решения ({incoming.length})</b>{incoming.map((x)=><div key={x.id} className="flex items-center justify-between gap-2 text-sm"><span>{x.kind.toUpperCase()} · {x.kind==='loopa' ? 'новый постоянный клиент' : 'партнёрство'}</span><div className="flex gap-1"><button className={pri} onClick={()=>answerLink(x.id,'accepted')}>Принять</button><button className={sec} onClick={()=>answerLink(x.id,'declined')}>Отклонить</button></div></div>)}</div>}
-      {pendingInvites.length>0 && <div className={card+' space-y-2'}><b>Приглашения в CLUSTER ({pendingInvites.length})</b>{pendingInvites.map((x)=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>Вас пригласили в группу {groups.find((g)=>g.id===x.group_id)?.name || ''}</span><div className="flex gap-1"><button className={pri} onClick={()=>answerInvite(x.id,'active')}>Принять</button><button className={sec} onClick={()=>answerInvite(x.id,'declined')}>Отклонить</button></div></div>)}</div>}
+      {pendingInvites.length>0 && <div className={card+' space-y-2'}><b>Приглашения бизнеса в CLUSTER ({pendingInvites.length})</b>{pendingInvites.map((x)=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>Вас пригласили в группу {groups.find((g)=>g.id===x.group_id)?.name || ''}</span><div className="flex gap-1"><button className={pri} onClick={()=>answerInvite(x.id,'active')}>Принять</button><button className={sec} onClick={()=>answerInvite(x.id,'declined')}>Отклонить</button></div></div>)}</div>}
+      {pendingStaffInvites.length>0 && <div className={card+' space-y-2'}><b>Приглашения в команду CLUSTER ({pendingStaffInvites.length})</b>{pendingStaffInvites.map((x)=><div key={x.id} className="flex items-center justify-between gap-2 text-sm"><span>{groups.find((g)=>g.id===x.group_id)?.name || 'CLUSTER'} · {x.role==='manager'?'Менеджер':'Наблюдатель'}</span><div className="flex gap-1"><button className={pri} onClick={()=>answerStaffInvite(x.id,'active')}>Принять</button><button className={sec} onClick={()=>answerStaffInvite(x.id,'declined')}>Отклонить</button></div></div>)}</div>}
     </>}
     {tab === 'syname' && <div className={card+' space-y-3'}>
       <div><h2 className="text-xl font-black">Твой SYNAME</h2><p className="text-sm text-slate-500">Уникальный адрес профиля SYNQR. Его можно передавать как цифровую визитку.</p></div>
@@ -213,7 +275,31 @@ export default function Nexus({ db, user }: any) {
         <button className={pri+' w-full'} disabled={busy || !approvedBusinesses.length} onClick={createGroup}>Создать CLUSTER</button>
         {!approvedBusinesses.length && <p className="text-xs text-amber-700">Для создания группы нужен одобренный и опубликованный бизнес.</p>}
       </div>
-      {ownGroups.map((g:any)=><div key={g.id} className={card+' space-y-2'}><div><b>{g.name}</b><p className="text-xs text-slate-500">{g.description}</p></div><div className="text-xs font-semibold">Участники</div>{members.filter((m)=>m.group_id===g.id).map((m:any)=><div key={m.id} className="flex justify-between text-sm"><span>{businesses.find((b)=>b.id===m.business_id)?.name || myBusinesses.find((b:any)=>b.id===m.business_id)?.name || 'Бизнес'}</span>{status(m.status)}</div>)}<div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><select className={inp} value={inviteBiz} onChange={(e)=>{setSelectedGroup(g.id);setInviteBiz(e.target.value)}}><option value="">Выбрать бизнес для приглашения</option>{businesses.filter((b)=>!members.some((m)=>m.group_id===g.id&&m.business_id===b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={sec} disabled={busy || !inviteBiz} onClick={()=>{setSelectedGroup(g.id);invite()}}>Пригласить</button></div></div>)}
+      {visibleGroups.map((g:any)=>{
+        const isOwner = g.owner_id === user.id
+        const myRole = staff.find((s)=>s.group_id===g.id && s.user_id===user.id && s.status==='active')?.role
+        const canInviteBusiness = isOwner || myRole === 'manager'
+        const groupStaff = staff.filter((s)=>s.group_id===g.id)
+        return <div key={g.id} className={card+' space-y-3'}>
+          <div className="flex items-start justify-between gap-2"><div><b>{g.name}</b><p className="text-xs text-slate-500">{g.description}</p></div><Badge t={isOwner?'Владелец':myRole==='manager'?'Менеджер':'Наблюдатель'} /></div>
+          <div className="text-xs font-semibold">Бизнесы группы</div>
+          {members.filter((m)=>m.group_id===g.id).map((m:any)=><div key={m.id} className="flex items-center justify-between gap-2 text-sm"><span>{businesses.find((b)=>b.id===m.business_id)?.name || myBusinesses.find((b:any)=>b.id===m.business_id)?.name || 'Бизнес'}</span><div className="flex items-center gap-2">{status(m.status)}{(isOwner || myRole==='manager' || myIds.includes(m.business_id)) && <button className={sec} onClick={()=>removeGroupBusiness(m.id)}>Убрать</button>}</div></div>)}
+          {canInviteBusiness && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><select className={inp} value={inviteBiz} onChange={(e)=>setInviteBiz(e.target.value)}><option value="">Выбрать бизнес для приглашения</option>{businesses.filter((b)=>!members.some((m)=>m.group_id===g.id&&m.business_id===b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={sec} disabled={busy || !inviteBiz} onClick={()=>invite(g.id)}>Пригласить бизнес</button></div>}
+          {isOwner && <div className="border-t border-slate-100 pt-3 space-y-2">
+            <b className="text-sm">Команда CLUSTER</b>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <Field l="Публичный SYNAME" value={inviteStaffSyname} onChange={(e:any)=>setInviteStaffSyname(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,''))} placeholder="например, alex_studio" />
+              <select className={inp} value={inviteStaffRole} onChange={(e)=>setInviteStaffRole(e.target.value)}><option value="manager">Менеджер</option><option value="viewer">Наблюдатель</option></select>
+              <button className={sec} disabled={busy || !inviteStaffSyname} onClick={()=>inviteStaff(g.id)}>Пригласить в команду</button>
+            </div>
+            {groupStaff.map((s:any)=>{
+              const person = profiles.find((p)=>p.user_id===s.user_id)
+              return <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{person?.display_name || (person?.syname ? '@'+person.syname : 'Участник')} · {s.status==='pending'?'Ожидает ответа':s.status==='active'?'Активен':'Отклонено'}</span><div className="flex items-center gap-2">{s.status==='active' && <select className={inp} value={s.role} onChange={(e)=>setStaffRole(s.id,e.target.value)}><option value="manager">Менеджер</option><option value="viewer">Наблюдатель</option></select>}<button className={sec} onClick={()=>removeStaff(s.id)}>Удалить</button></div></div>
+            })}
+          </div>}
+          {!isOwner && <p className="text-xs text-slate-500">Роль CLUSTER даёт доступ только к управлению группой. Данные клиентов, записи, финансы и настройки отдельных бизнесов не открываются.</p>}
+        </div>
+      })}
       {members.filter((m)=>myIds.includes(m.business_id)&&m.status==='active'&&!groups.some((g)=>g.owner_id===user.id&&g.id===m.group_id)).map((m:any)=><div key={m.id} className={card+' text-sm'}>Твой бизнес участвует в группе <b>{groups.find((g)=>g.id===m.group_id)?.name}</b></div>)}
     </>}
     {tab === 'fusion' && <>

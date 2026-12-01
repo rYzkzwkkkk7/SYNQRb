@@ -17,7 +17,7 @@ const loc = (ts: string) => { const d = new Date(ts); return { date: `${d.getFul
 const msg = (e: any) => e?.code === '23P01' ? 'Это время уже занято. Выберите другое.' : e?.code === '42501' || /row-level security/.test(e?.message || '') ? 'Нет прав на это действие.' : e?.code === '42P01' || e?.code === '42703' ? 'База не подготовлена: выполните migration.sql в Supabase.' : e?.message || 'Ошибка связи с базой'
 
 // ---------- Приложение -> строки таблиц ----------
-const bizRow = (b: any) => ({ id: b.id, owner_id: b.owner, category_id: catId(b.cat), name: b.name, slug: b.slug, description: b.desc, address: b.addr, phone: b.phone, image_url: b.img || null, status: st2db(b.status), city: b.city, owner_name: b.ownerName, open_time: b.open, close_time: b.close, days: b.days, break_start: b.breakS || null, break_end: b.breakE || null })
+const bizRow = (b: any) => ({ id: b.id, owner_id: b.owner, category_id: catId(b.cat), name: b.name, slug: b.slug, description: b.desc, address: b.addr, phone: b.phone, image_url: b.img || null, banner_url: b.banner || null, status: st2db(b.status), city: b.city, owner_name: b.ownerName, open_time: b.open, close_time: b.close, days: b.days, break_start: b.breakS || null, break_end: b.breakE || null })
 const subRow = (b: any) => ({ plan: b.plan, price_rub: PLANS[b.plan]?.price ?? 0, plan_start: b.planStart, current_period_end: b.planEnd || null, plan_log: b.planLog })
 const svcRow = (bid: string) => (s: any) => ({ id: s.id, business_id: bid, name: s.name, price_rub: s.price, duration_min: s.min, is_active: s.active, description: s.desc || null })
 const empRow = (bid: string) => (e: any) => ({ id: e.id, business_id: bid, name: e.name, is_active: e.active, photo: e.photo || null, open_time: e.open || null, close_time: e.close || null })
@@ -103,7 +103,7 @@ async function load() {
   const have = new Set(d.bookings.map((x: any) => x.id))
   ;(bz.data || []).filter((r: any) => !have.has(r.id)).forEach((r: any) => d.bookings.push({ id: r.id, bizId: r.business_id, empId: r.employee_id || '', ...loc(r.starts_at), min: Math.round((+new Date(r.ends_at) - +new Date(r.starts_at)) / 60000), status: 'confirmed', clientId: '', busy: true }))
   d.reviews = rv.data.map((r: any) => ({ id: r.id, bizId: r.business_id, bookingId: r.booking_id, clientId: r.client_id, clientName: r.client_name || '', rating: r.rating, text: r.comment || '', date: (r.created_at || '').slice(0, 10) }))
-  d.notes = nt.data.map((r: any) => ({ id: r.id, userId: r.user_id, text: r.title, read: r.is_read, date: (r.created_at || '').slice(0, 16).replace('T', ' ') }))
+  d.notes = nt.data.map((r: any) => ({ id: r.id, userId: r.user_id, text: r.body ? r.title + ' — ' + r.body : r.title, read: r.is_read, date: (r.created_at || '').slice(0, 16).replace('T', ' ') }))
   d.feedback = fb.data.map((r: any) => ({ id: r.id, userId: r.user_id, userName: r.user_name || '', type: r.type, topic: r.topic, text: r.message, status: r.status, reply: r.reply || '', date: (r.created_at || '').slice(0, 16).replace('T', ' ') })).reverse()
   d.log = lg.data.map((r: any) => ({ id: r.id, text: r.message, date: (r.created_at || '').slice(0, 16).replace('T', ' ') })).reverse()
   fv.data.forEach((r: any) => { (d.fav[r.user_id] = d.fav[r.user_id] || []).push(r.business_id) })

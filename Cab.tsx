@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { QRSection } from './qr'
 import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, today, uid, fmtD, newBiz } from './ui'
 import { SupportCenter } from './Support'
+import { ImageUpload } from './Upload'
 
 export default function Cab({ db, save, user }: any) {
   const ownedBusinesses = db.biz.filter((b: any) => b.owner === user.id)
@@ -18,7 +19,7 @@ export default function Cab({ db, save, user }: any) {
   const saveProfile = () => {
     if (f.name.trim().length < 2) return setMsg('Введите название')
     if (!f.city.trim() || f.phone.trim().length < 6) return setMsg('Укажите город и телефон')
-    const v = { name: f.name.trim(), cat: f.cat, desc: f.desc, addr: f.addr, phone: f.phone, city: f.city, ownerName: f.ownerName, img: f.img }
+    const v = { name: f.name.trim(), cat: f.cat, desc: f.desc, addr: f.addr, phone: f.phone, city: f.city, ownerName: f.ownerName, img: f.img, banner: f.banner || '' }
     mine ? upd((b) => Object.assign(b, v)) : save((d: any) => d.biz.push(newBiz(user.id, v)))
     setMsg('Сохранено')
   }
@@ -27,7 +28,9 @@ export default function Cab({ db, save, user }: any) {
     <label className="block"><span className="text-xs text-slate-500">Категория</span><select className={inp} value={f.cat} onChange={set('cat')}>{db.cats.map((c: string) => <option key={c}>{c}</option>)}</select></label>
     <Area l="Описание" value={f.desc} onChange={set('desc')} />
     <Field l="Город" value={f.city} onChange={set('city')} /><Field l="Адрес" value={f.addr} onChange={set('addr')} /><Field l="Телефон" value={f.phone} onChange={set('phone')} />
-    <Field l="Имя владельца" value={f.ownerName} onChange={set('ownerName')} /><Field l="Ссылка на логотип или фото (необязательно)" value={f.img} onChange={set('img')} />
+    <Field l="Имя владельца" value={f.ownerName} onChange={set('ownerName')} />
+    <ImageUpload label="Логотип или фото бизнеса" kind="business-logo" user={user} bizId={mine?.id} current={f.img || ''} onDone={(url:string)=>setF((p:any)=>({...p,img:url}))} ratio={1} out={600} round />
+    <ImageUpload label="Обложка бизнес-страницы" kind="business-cover" user={user} bizId={mine?.id} current={f.banner || ''} onDone={(url:string)=>setF((p:any)=>({...p,banner:url}))} ratio={3.2} out={1280} />
     <Msg t={msg} /><button className={pri + ' w-full'} onClick={saveProfile}>{mine ? 'Сохранить' : 'Создать бизнес и отправить на проверку'}</button>
   </div>
   if (!mine) return <><h1 className="text-xl font-bold">Создайте свой бизнес</h1>{profileForm}</>
@@ -100,10 +103,12 @@ export default function Cab({ db, save, user }: any) {
       <Msg t={msg} /><button className={pri + ' w-full'} onClick={saveSched}>Сохранить расписание</button></div>}
     {tab === 'team' && <>
       <div className={card + ' space-y-2'}><b>Новый сотрудник</b> <span className="text-xs text-slate-500">{mine.employees.length} из {lim(P.emp)}</span>
-        <Field l="Имя" value={ne.name} onChange={(e: any) => setNe({ ...ne, name: e.target.value })} /><Field l="Ссылка на фото (необязательно)" value={ne.photo} onChange={(e: any) => setNe({ ...ne, photo: e.target.value })} />
+        <Field l="Имя" value={ne.name} onChange={(e: any) => setNe({ ...ne, name: e.target.value })} />
+        <ImageUpload label="Фото сотрудника" kind="employee-photo" user={user} bizId={mine.id} current={ne.photo} onDone={(url:string)=>setNe((p:any)=>({...p,photo:url}))} ratio={1} out={480} round />
         <Msg t={msg} /><button className={pri + ' w-full'} onClick={addEmp}>Добавить сотрудника</button></div>
       {mine.employees.length === 0 && <Empty t="Сотрудников пока нет: запись идёт на весь бизнес." />}
       {mine.employees.map((e: any) => <div key={e.id} className={card + ' space-y-2'}><div className="flex justify-between"><b>{e.name}</b><Badge t={e.active ? 'Активен' : 'Не активен'} /></div>
+        <ImageUpload label="Фото сотрудника" kind="employee-photo" user={user} bizId={mine.id} current={e.photo || ''} onDone={(url:string)=>updEmp(e.id,(x)=>{x.photo=url})} ratio={1} out={480} round />
         <div className="text-xs text-slate-500">Услуги сотрудника:</div><div className="flex gap-2 flex-wrap">{mine.services.map((s: any) => <Pill key={s.id} on={e.svc.includes(s.id)} onClick={() => updEmp(e.id, (x) => { x.svc = x.svc.includes(s.id) ? x.svc.filter((i: string) => i !== s.id) : [...x.svc, s.id] })}>{s.name}</Pill>)}</div>
         <div className="flex gap-2"><Field l="Начало (пусто = как у бизнеса)" type="time" value={e.open} onChange={(ev: any) => updEmp(e.id, (x) => { x.open = ev.target.value })} /><Field l="Конец" type="time" value={e.close} onChange={(ev: any) => updEmp(e.id, (x) => { x.close = ev.target.value })} /></div>
         <div className="flex gap-2"><button className={sec} onClick={() => updEmp(e.id, (x) => { x.active = !x.active })}>{e.active ? 'Отключить' : 'Включить'}</button><button className={dng} onClick={() => upd((b) => { b.employees = b.employees.filter((x: any) => x.id !== e.id) })}>Удалить</button></div></div>)}
