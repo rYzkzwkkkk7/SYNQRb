@@ -59,7 +59,7 @@ export const seed = () => ({
 // Свободное время: учитывает рабочие дни, часы (бизнеса или сотрудника), перерыв и занятые интервалы
 export function freeSlots(db: any, b: any, svc: any, emp: any, date: string, ignore?: string) {
   if (!svc || !date || !b.days.includes(new Date(date + 'T00:00').getDay())) return []
-  const open = t2m(emp?.open || b.open), close = t2m(emp?.close || b.close), key = emp?.id || 'biz'
+  const open = t2m(emp?.open || b.open), close = t2m(emp?.close || b.close)
   const taken: number[][] = db.bookings.filter((x: any) => x.bizId === b.id && x.date === date && x.id !== ignore && ['pending', 'confirmed'].includes(x.status) && (!emp?.id || !x.empId || x.empId === emp.id)).map((x: any) => [t2m(x.time), t2m(x.time) + x.min])
   if (b.breakS && b.breakE) taken.push([t2m(b.breakS), t2m(b.breakE)])
   const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), out: string[] = []
