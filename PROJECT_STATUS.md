@@ -70,3 +70,11 @@
 - Direct image uploads are available for SYNAME avatar/cover, business logo/cover, employee photos, and promotion images. Images are validated, cropped and converted to WebP before upload.
 - Existing images are not physically deleted until a safe post-save cleanup mechanism exists; clearing/replacing an image does not break the currently saved profile if the form is cancelled.
 - PR #13 CI: dependency audit, TypeScript, Vite build, and Worker dry-run passed.
+
+## Серверные ограничения тарифов и публичная доступность — 2026-12-01
+- PR #14 merged: FREE/START/PRO/BUSINESS limits for services, employees, and promotions are now enforced by database triggers, not only by the UI.
+- Quota checks use the active subscription plan, expiry date, and extra promotion slots; advisory locks prevent simultaneous inserts from exceeding a limit.
+- Trigger helper execution is revoked from anon/authenticated roles.
+- Public availability no longer uses an exposed SECURITY DEFINER RPC or a SECURITY DEFINER view. A restricted cache table exposes only synthetic slot IDs, business/employee IDs, and occupied time ranges; write access is trigger-only.
+- Supabase Security Advisor reports no critical security findings after replacing the view. Remaining warnings include the intentional public page-view counter and Auth leaked-password protection, which still requires a dashboard setting.
+- PR #14 CI: dependency audit, TypeScript, Vite build, and Worker dry-run passed.
