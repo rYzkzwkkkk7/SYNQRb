@@ -81,13 +81,13 @@ export function SupportCenter({ user }: any) {
     </> : <>
       <button className={sec} onClick={()=>setActive(null)}>← Все обращения</button>
       <div className={card+' space-y-1'}><div className="flex justify-between gap-2"><b>{active.topic}</b><Badge t={labelStatus[active.status]||active.status}/></div><div className="text-xs text-slate-500">{FT[active.type]||active.type} · {fmt(active.created_at)}</div><p className="text-sm whitespace-pre-wrap">{active.message}</p></div>
-      <div className={card+' space-y-3'}><b>Переписка</b><Thread ticket={active} messages={messages} ownId={user.id}/><Area l="Ваш ответ" value={reply} onChange={(e:any)=>setReply(e.target.value)} placeholder="Напишите дополнительную информацию…"/><Msg t={error}/><button className={pri+' w-full'} disabled={loading} onClick={sendReply}>Отправить сообщение</button></div>
+      <div className={card+' space-y-3'}><b>Переписка</b><Thread ticket={active} messages={messages} ownId={user.id}/>{active.status === 'closed' ? <p className="text-sm text-slate-500">Обращение закрыто. Создайте новое обращение, если вопрос снова актуален.</p> : <><Area l="Ваш ответ" value={reply} onChange={(e:any)=>setReply(e.target.value)} placeholder="Напишите дополнительную информацию…"/><Msg t={error}/><button className={pri+' w-full'} disabled={loading} onClick={sendReply}>Отправить сообщение</button></>}</div>
       {needsTelegram && <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-2"><b>Пока нет ответа больше 24 часов</b><p className="text-sm text-slate-600">Можно связаться с основателем SYNQR напрямую.</p><a href={TG} target="_blank" rel="noreferrer" className={pri+' inline-flex'}>Открыть Telegram ↗</a></div>}
     </>}
   </div>
 }
 
-export function SupportDesk() {
+export function SupportDesk({ user }: any) {
   const [tickets, setTickets] = useState<any[]>([])
   const [active, setActive] = useState<any>(null)
   const [messages, setMessages] = useState<any[]>([])
@@ -111,7 +111,7 @@ export function SupportDesk() {
     if (!active || reply.trim().length < 2) return setError('Напишите ответ.')
     setLoading(true); setError('')
     try {
-      await run(sb!.from('feedback_messages').insert({ feedback_id: active.id, sender_id: active.user_id, message: reply.trim(), telegram_button: telegram }))
+      await run(sb!.from('feedback_messages').insert({ feedback_id: active.id, sender_id: user.id, message: reply.trim(), telegram_button: telegram }))
       await run(sb!.from('feedback').update({ status: 'answered', reply: reply.trim() }).eq('id', active.id))
       setReply(''); setTelegram(false); await loadMessages(active.id); await load()
       setActive((a:any)=>a ? {...a,status:'answered',reply:reply.trim()} : a)
