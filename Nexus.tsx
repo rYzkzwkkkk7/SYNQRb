@@ -214,6 +214,17 @@ export default function Nexus({ db, user }: any) {
   const foundProfiles = publicProfiles.filter((p) => (p.syname + ' ' + p.display_name).toLowerCase().includes(search.toLowerCase()))
   const foundBusinesses = businesses.filter((b) => !myIds.includes(b.id) && (b.name + ' ' + (b.city || '')).toLowerCase().includes(search.toLowerCase()))
   const favs = db.biz.filter((b: any) => (db.fav[user.id] || []).includes(b.id))
+  const acceptedLoopa = loopa.filter((x) => x.status === 'accepted')
+  const acceptedFusion = fusion.filter((x) => x.status === 'accepted')
+  const spotLabels = favs.slice(0,3).map((b:any) => b.name)
+  const loopaLabels = acceptedLoopa.slice(0,3).map((x:any) => x.from_user_id === user.id
+    ? businesses.find((b:any) => b.id === x.to_business_id)?.name || 'Бизнес'
+    : profiles.find((p:any) => p.user_id === x.from_user_id)?.display_name || 'Клиент')
+  const fusionLabels = acceptedFusion.slice(0,3).map((x:any) => {
+    const partnerId = myIds.includes(x.from_business_id) ? x.to_business_id : x.from_business_id
+    return businesses.find((b:any) => b.id === partnerId)?.name || 'Партнёр'
+  })
+  const clusterLabels = visibleGroups.slice(0,3).map((g:any) => g.name)
   const status = (s: string) => <Badge t={stateLabel[s] || s} />
 
   return <div className="space-y-5">
@@ -236,12 +247,33 @@ export default function Nexus({ db, user }: any) {
         {[['SPOT',favs.length,'Личные сохранения'],['LOOPA',loopa.filter((x)=>x.status==='accepted').length,'Связи клиент–бизнес'],['FUSION',fusion.filter((x)=>x.status==='accepted').length,'Партнёрства'],['CLUSTER',visibleGroups.length,'Бизнес-группы']].map(([n,v,d]) => <div key={n as string} className={card}><div className="text-xs tracking-widest text-brand font-bold">{n}</div><div className="text-3xl font-black mt-1">{v}</div><div className="text-xs text-slate-500">{d}</div></div>)}
       </div>
       <div className={card + ' space-y-3'}>
-        <div className="flex items-center justify-between"><b>Твоя карта NEXUS</b><span className="text-xs text-slate-400">{busy ? 'Синхронизация…' : 'Синхронизировано'}</span></div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
-          <div className="rounded-2xl bg-sky-50 border border-sky-100 p-4 text-center"><div className="text-xs text-brand font-bold">PERSONAL ID</div><div className="text-xl font-black">{profile?.syname ? '@'+profile.syname : 'SYNAME не задан'}</div><div className="text-xs text-slate-500 mt-1">{profile?.display_name || user.name}</div></div>
-          <div className="text-center text-brand text-2xl font-black hidden md:block">↔</div>
-          <div className="grid grid-cols-2 gap-2"><button onClick={()=>setTab('loopa')} className="rounded-2xl bg-white border border-sky-100 p-3 text-left"><b className="text-brand">LOOPA</b><span className="block text-xs text-slate-500">Постоянные клиенты</span></button><button onClick={()=>setTab('fusion')} className="rounded-2xl bg-white border border-sky-100 p-3 text-left"><b className="text-brand">FUSION</b><span className="block text-xs text-slate-500">Партнёрства</span></button><button onClick={()=>setTab('cluster')} className="rounded-2xl bg-white border border-sky-100 p-3 text-left"><b className="text-brand">CLUSTER</b><span className="block text-xs text-slate-500">Объединения</span></button><button onClick={()=>setTab('spot')} className="rounded-2xl bg-white border border-sky-100 p-3 text-left"><b className="text-brand">SPOT</b><span className="block text-xs text-slate-500">Личная коллекция</span></button></div>
+        <div className="flex items-center justify-between"><b>Интерактивная карта NEXUS</b><span className="text-xs text-slate-400">{busy ? 'Синхронизация…' : 'Синхронизировано'}</span></div>
+        <div className="relative h-[390px] sm:h-[420px] overflow-hidden rounded-3xl border border-sky-100 bg-[radial-gradient(circle_at_center,#EEF6FF,white_68%)]">
+          <svg viewBox="0 0 600 360" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
+            <path d="M300 180 L112 70 M300 180 L488 70 M300 180 L112 290 M300 180 L488 290" stroke="#9CBCEB" strokeWidth="2.5" strokeDasharray="7 7" fill="none" />
+            <circle cx="300" cy="180" r="7" fill="#155EEF" />
+            <circle cx="112" cy="70" r="4" fill="#12B8A6" /><circle cx="488" cy="70" r="4" fill="#12B8A6" />
+            <circle cx="112" cy="290" r="4" fill="#12B8A6" /><circle cx="488" cy="290" r="4" fill="#12B8A6" />
+          </svg>
+          <div className="absolute left-[37%] top-[38%] z-10 flex h-[24%] w-[26%] flex-col items-center justify-center rounded-2xl border border-blue-200 bg-white p-2 text-center shadow-lg">
+            <div className="text-[9px] font-bold tracking-widest text-brand">PERSONAL ID</div>
+            <div className="max-w-full truncate text-sm sm:text-base font-black">{profile?.syname ? '@'+profile.syname : 'SYNAME'}</div>
+            <div className="max-w-full truncate text-[10px] text-slate-500">{profile?.display_name || user.name}</div>
+          </div>
+          <button type="button" onClick={()=>setTab('spot')} className="absolute left-[3%] top-[5%] z-10 flex h-[27%] w-[30%] flex-col justify-center rounded-2xl border border-sky-200 bg-white/95 p-2 text-left shadow-sm hover:border-brand">
+            <b className="text-xs sm:text-sm text-brand">SPOT · {favs.length}</b><span className="mt-1 line-clamp-2 text-[10px] sm:text-xs text-slate-500">{spotLabels.join(' · ') || 'Личная коллекция пока пуста'}</span>
+          </button>
+          <button type="button" onClick={()=>setTab('loopa')} className="absolute right-[3%] top-[5%] z-10 flex h-[27%] w-[30%] flex-col justify-center rounded-2xl border border-teal-200 bg-white/95 p-2 text-left shadow-sm hover:border-brand">
+            <b className="text-xs sm:text-sm text-teal-700">LOOPA · {acceptedLoopa.length}</b><span className="mt-1 line-clamp-2 text-[10px] sm:text-xs text-slate-500">{loopaLabels.join(' · ') || 'Связи появятся после подтверждения'}</span>
+          </button>
+          <button type="button" onClick={()=>setTab('cluster')} className="absolute bottom-[5%] left-[3%] z-10 flex h-[27%] w-[30%] flex-col justify-center rounded-2xl border border-blue-200 bg-white/95 p-2 text-left shadow-sm hover:border-brand">
+            <b className="text-xs sm:text-sm text-brand">CLUSTER · {visibleGroups.length}</b><span className="mt-1 line-clamp-2 text-[10px] sm:text-xs text-slate-500">{clusterLabels.join(' · ') || 'Группы бизнесов'}</span>
+          </button>
+          <button type="button" onClick={()=>setTab('fusion')} className="absolute bottom-[5%] right-[3%] z-10 flex h-[27%] w-[30%] flex-col justify-center rounded-2xl border border-teal-200 bg-white/95 p-2 text-left shadow-sm hover:border-brand">
+            <b className="text-xs sm:text-sm text-teal-700">FUSION · {acceptedFusion.length}</b><span className="mt-1 line-clamp-2 text-[10px] sm:text-xs text-slate-500">{fusionLabels.join(' · ') || 'Партнёрские связи'}</span>
+          </button>
         </div>
+        <div className="flex flex-wrap gap-2 text-[10px] text-slate-500"><span>Нажми на узел, чтобы открыть раздел.</span><span>·</span><span>Линии показывают типы связей, а не передачу прав.</span></div>
         <div className="text-xs text-slate-500">Связи не передают владение бизнесом, деньги или доступ к клиентской базе. Каждое подключение подтверждается участниками.</div>
       </div>
       {incoming.length>0 && <div className={card+' space-y-2'}><b>Ожидают твоего решения ({incoming.length})</b>{incoming.map((x)=><div key={x.id} className="flex items-center justify-between gap-2 text-sm"><span>{x.kind.toUpperCase()} · {x.kind==='loopa' ? 'новый постоянный клиент' : 'партнёрство'}</span><div className="flex gap-1"><button className={pri} onClick={()=>answerLink(x.id,'accepted')}>Принять</button><button className={sec} onClick={()=>answerLink(x.id,'declined')}>Отклонить</button></div></div>)}</div>}
