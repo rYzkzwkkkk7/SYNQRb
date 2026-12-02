@@ -32,6 +32,7 @@ BEFORE EVERY CODE CHANGE, UPDATE, FIX OR DEPLOYMENT: READ THIS FILE COMPLETELY. 
 13. Если изображение имеет дефект (белая кайма, фон, пиксельные углы, артефакты, неправильная прозрачность), исправь его только если это можно сделать качественно. Если исходник не позволяет получить хороший результат, сообщи пользователю и попроси качественный исходный файл. Не скрывай ограничение.
 14. Если обнаружен визуальный баг — съехавший текст, слившаяся кнопка, плохой контраст, обрезанный баннер, неверное перекрытие нижней навигацией, — исправь его в рамках согласованного объёма либо покажи пользователю и уточни предпочтительное решение. Всегда перечисляй исправленные визуальные ошибки в отчёте.
 15. Проверяй адаптивность на мобильных экранах и компьютерах. Не считать desktop-версию готовой только потому, что мобильная выглядит правильно.
+16. **Для каждого обновления и любого изменения интерфейса обязательно полноценно прорабатывай и проверяй обе темы — светлую и тёмную.** Это относится ко всем новым и изменяемым экранам, компонентам, диалогам, календарям, выбору даты/времени, состояниям загрузки/ошибок и адаптивным вариантам. Нельзя считать интерфейс готовым, если одна из тем отсутствует, выглядит незавершённой или имеет проблемы с контрастом/читаемостью.
 
 ## 2. Сохранность функций и ограничение объёма
 
@@ -123,6 +124,7 @@ This section mirrors the Russian rules above. The Russian section is the canonic
 - Repair image defects only when a high-quality result is possible. Otherwise request a better source asset and disclose the limitation.
 - Inspect and report visual defects such as low contrast, clipped text, overlapping navigation and broken spacing.
 - Check mobile and desktop layouts.
+- **For every update and every UI change, fully design and verify both light and dark themes.** This applies to all new or modified screens, components, dialogs, calendars, date/time pickers, loading/error states and responsive variants. A UI change is not complete if either theme is missing, unfinished, or has contrast/readability issues.
 
 ## Scope and feature preservation
 - Never remove, disable, replace or simplify important existing functionality without explicit approval.
