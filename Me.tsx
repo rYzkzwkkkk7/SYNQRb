@@ -111,7 +111,7 @@ export default function Me({ db, save, user }: any) {
   const goTab = (next: string) => setTab(next)
   return <div className="synqr-profile-page" data-theme={theme}>
     <div className="synqr-profile-inner">
-      <header className="synqr-profile-header">
+      <header className={"synqr-profile-header" + (myBusinesses.length > 0 ? " synqr-profile-header--syncore" : "")}>
         <button type="button" className="synqr-profile-round" aria-label="Назад" onClick={() => history.length > 1 ? history.back() : go('')}>←</button>
         <a href="#/" className="synqr-profile-wordmark" aria-label="SYNQR"><span className="synqr-profile-s">S</span><span>SYNQR</span></a>
         <div className="synqr-profile-header-actions">
