@@ -6,9 +6,9 @@ import { ImageUpload } from './Upload'
 
 export default function Cab({ db, save, user }: any) {
   const ownedBusinesses = db.biz.filter((b: any) => b.owner === user.id)
-  const [selectedBiz, setSelectedBiz] = useState('')
+  const [selectedBiz, setSelectedBiz] = useState(''), [businessPickerOpen, setBusinessPickerOpen] = useState(false)
   const mine = ownedBusinesses.find((b: any) => b.id === selectedBiz) || ownedBusinesses[0]
-  const [tab, setTab] = useState('dash'), [msg, setMsg] = useState(''), [sel, setSel] = useState(''), [view, setView] = useState('list'), [eid, setEid] = useState('')
+  const [tab, setTab] = useState('dash'), [sectionOpen, setSectionOpen] = useState(false), [msg, setMsg] = useState(''), [sel, setSel] = useState(''), [view, setView] = useState('list'), [eid, setEid] = useState('')
   const [f, setF] = useState<any>(mine || { name: '', cat: db.cats[0], desc: '', addr: '', phone: '', city: '', ownerName: user.name, img: '', timezone: 'Europe/Moscow' })
   const [ns, setNs] = useState({ name: '', price: '', min: '', desc: '' }), [ne, setNe] = useState({ name: '', photo: '' })
   const [sc, setSc] = useState<any>(null)
@@ -76,30 +76,34 @@ export default function Cab({ db, save, user }: any) {
   const days = [...new Set(bk.map((x: any) => x.date))].sort() as string[]
   const tabs = [['dash', 'Обзор'], ['profile', 'Бизнес'], ['svc', 'Услуги'], ['sched', 'Расписание'], ['team', 'Команда'], ['bk', 'Записи'], ['qr', 'QR'], ['plan', 'Тариф'], ['support', 'Поддержка']]
   return <>
-    <a href="#/cab" className="synqr-cab-back inline-flex items-center gap-2 font-semibold"><span>←</span> Вернуться в профиль</a>
+    <a href="#/cab" className="synqr-cab-back" aria-label="Закрыть управление бизнесом" title="Закрыть">←</a>
     <section className="overflow-hidden rounded-[28px] border border-blue-100 bg-white shadow-[0_14px_34px_-22px_rgba(21,94,239,.4)]">
-      <div role="button" tabIndex={0} onClick={()=>setTab('profile')} onKeyDown={e=>e.key==='Enter'&&setTab('profile')} className="relative h-36 sm:h-48 cursor-pointer bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
+      <div role="button" tabIndex={0} onClick={()=>{setTab('profile');setSectionOpen(true)}} onKeyDown={e=>{if(e.key==='Enter'){setTab('profile');setSectionOpen(true)}}} className="relative h-36 sm:h-48 cursor-pointer bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
         {mine.banner && <img src={mine.banner} alt="" className="h-full w-full object-cover"/>}
         <div className="absolute inset-0 bg-gradient-to-t from-[#020B2B]/75 to-transparent"/>
-        <button onClick={()=>setTab('profile')} className="absolute right-3 top-3 rounded-full border border-white/50 bg-black/30 px-3 py-2 text-xs font-semibold text-white">Изменить баннер</button>
+        
       </div>
       <div className="relative px-4 pb-4 -mt-10">
         <div className="flex items-end gap-3">
-          <button type="button" aria-label="Изменить логотип бизнеса" onClick={()=>setTab('profile')} className="h-20 w-20 overflow-hidden rounded-2xl border-4 border-white bg-blue-50 shadow-lg">{mine.img ? <img src={mine.img} alt="" className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-3xl font-black text-blue-600">{mine.name?.[0]}</div>}</button>
+          <button type="button" aria-label="Изменить логотип бизнеса" onClick={()=>{setTab('profile');setSectionOpen(true)}} className="h-20 w-20 overflow-hidden rounded-2xl border-4 border-white bg-blue-50 shadow-lg">{mine.img ? <img src={mine.img} alt="" className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-3xl font-black text-blue-600">{mine.name?.[0]}</div>}</button>
           <div className="min-w-0 flex-1 pb-1"><h1 className="truncate text-xl font-black text-[#10234A]">{mine.name}</h1><div className="text-xs text-slate-500">{mine.cat} · {mine.city}</div><div className="mt-1"><Badge t={BS[mine.status]}/></div></div>
-          <button onClick={()=>setTab('profile')} className="mb-1 rounded-xl border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700">Редактировать</button>
+          
         </div>
         {mine.desc && <p className="mt-3 text-sm text-slate-600">{mine.desc}</p>}
       </div>
     </section>
-    {ownedBusinesses.length > 1 && <div className={card + ' space-y-1'}><label className="text-xs text-slate-500">Активный бизнес</label><select className={inp} value={mine.id} onChange={(e) => setSelectedBiz(e.target.value)}>{ownedBusinesses.map((b:any) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>}
+    {ownedBusinesses.length > 1 && <button type="button" className={sec + ' w-full'} onClick={()=>setBusinessPickerOpen(true)}>Сменить бизнес · {mine.name}</button>}
     <a href="#/nexus" className={sec + ' block text-center'}>NEXUS — связи и партнёрства ↗</a>
     {mine.status !== 'approved' && <p className="text-sm text-amber-700 bg-amber-50 rounded-xl p-3">{mine.status === 'pending' ? 'Компания на проверке: клиенты увидят её в каталоге после одобрения администратором.' : 'Компания не опубликована (' + BS[mine.status].toLowerCase() + '). Обратитесь в раздел «Поддержка» в верхней части экрана.'}</p>}
-    <div className="flex gap-2 overflow-x-auto">{tabs.map(([k, l]) => <Pill key={k} on={k === 'support' ? false : tab === k} onClick={() => { if (k === 'support') { go('support'); return } setTab(k); setMsg('') }}>{l}</Pill>)}</div>
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 synqr-cab-section-menu">{tabs.map(([k, l]) => <button key={k} type="button" onClick={() => { if (k === 'support') { go('support'); return } setTab(k); setSectionOpen(true); setMsg('') }} className="synqr-cab-section-item"><span>{({dash:'▦',profile:'⚙',svc:'✦',sched:'◷',team:'♙',bk:'▣',qr:'▥',plan:'◇',support:'◖'} as any)[k]}</span><b>{l}</b><i>›</i></button>)}</div>
 
+    {sectionOpen && <div className="synqr-cab-section-backdrop" onClick={()=>setSectionOpen(false)}>
+      <section className="synqr-cab-section-modal" role="dialog" aria-modal="true" aria-labelledby="synqr-cab-section-title" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR BUSINESS · CONTROL</small><h2 id="synqr-cab-section-title">{tabs.find(([k])=>k===tab)?.[1] || 'Управление бизнесом'}</h2></div><button type="button" aria-label="Закрыть окно" onClick={()=>setSectionOpen(false)}>✕</button></header>
+        <div className="space-y-3">
     {tab === 'dash' && <>
       <div className="grid grid-cols-2 gap-3">{[['Всего записей', bk.length], ['Новые заявки', bk.filter((x: any) => x.status === 'pending').length], ['Услуг', mine.services.length], ['Тариф', mine.plan]].map(([l, v]) => <div key={l as string} className={card}><div className="text-2xl font-black text-brand">{v}</div><div className="text-xs text-slate-500">{l}</div></div>)}</div>
-      <div className="flex gap-2 flex-wrap"><button className={pri} onClick={() => setTab('svc')}>Добавить услугу</button><button className={sec} onClick={() => setTab('bk')}>Записи</button><button className={sec} onClick={() => setTab('qr')}>QR-код</button></div>
+      <div className="flex gap-2 flex-wrap"><button className={pri} onClick={() => {setTab('svc');setSectionOpen(true)}}>Добавить услугу</button><button className={sec} onClick={() => {setTab('bk');setSectionOpen(true)}}>Записи</button><button className={sec} onClick={() => {setTab('qr');setSectionOpen(true)}}>QR-код</button></div>
       <h2 className="font-bold">Ближайшие записи</h2>{up.length ? up.slice(0, 3).map(row) : <Empty t="Ближайших записей нет." />}
       <h2 className="font-bold">Уведомления</h2><Notes db={db} save={save} user={user} />
     </>}
@@ -143,5 +147,13 @@ export default function Cab({ db, save, user }: any) {
       {Object.keys(PLANS).map((k) => <div key={k} className={card + ' text-sm ' + (k === mine.plan ? 'border-brand' : '')}><div className="flex justify-between"><b>{k}</b><b>{rub(PLANS[k].price)}/мес</b></div>Услуг: {lim(PLANS[k].svc)} · Сотрудников: {lim(PLANS[k].emp)}<br />Secure Booking (предоплата): {PLANS[k].secure ? 'в плане, платежи пока недоступны' : 'нет'}{(PLANS[k].features || []).map((f: string) => <div key={f} className="text-xs text-slate-500">• {f}</div>)}<a className={sec + ' inline-flex mt-2'} href={'https://t.me/wlooxe?text=' + encodeURIComponent('Здравствуйте! Хочу запросить тариф ' + k + ' для бизнеса «' + mine.name + '».')} target="_blank" rel="noreferrer">Запросить подключение в Telegram ↗</a></div>)}
       <h2 className="font-bold">История изменений</h2>{mine.planLog.map((l: any, i: number) => <div key={i} className="text-sm text-slate-600">{fmtD(l.d)} — {l.p} ({l.by})</div>)}
     </>}
+        </div>
+      </section>
+    </div>}
+    {businessPickerOpen && <div className="synqr-dialog-backdrop" onClick={()=>setBusinessPickerOpen(false)}><section className="synqr-dialog" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
+      <h3>Выбрать бизнес</h3>
+      <label className="text-sm font-semibold">Активная компания<select className={inp+' mt-2'} value={mine.id} onChange={e=>{setSelectedBiz(e.target.value);setBusinessPickerOpen(false)}}>{ownedBusinesses.map((b:any)=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+      <button className={sec+' w-full'} onClick={()=>setBusinessPickerOpen(false)}>Закрыть</button>
+    </section></div>}
   </>
 }

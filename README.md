@@ -46,7 +46,7 @@ npm audit --audit-level=moderate
 Используйте миграции из `supabase/migrations/` в порядке версий. Не запускайте устаревший `supabase/schema.sql` поверх действующей базы: актуальная схема развивается миграциями. Все изменения схемы должны быть добавочными, с RLS и проверкой политик.
 
 ## Публикация
-Production deploy выполняется GitHub Actions в Cloudflare Workers. Рабочий адрес Worker используется для проверки, пока домен `synqr.ru` не будет корректно подключён в Cloudflare DNS/Workers Routes.
+Production deploy выполняется GitHub Actions в Cloudflare Workers. Пользователь подтвердил, что `https://synqr.ru` открывает приложение; адрес `workers.dev` сохраняется как технический fallback для диагностики и отката.
 
 ## Важные незавершённые пункты
 - Проверить Telegram initData на сервере и связать аккаунты безопасно.

@@ -12,6 +12,7 @@ const field = 'w-full rounded-xl border border-[#294A7B] bg-[#08172F] text-white
 export default function Me({ db, save, user }: any) {
   const [tab, setTab] = useState('profile')
   const [settings, setSettings] = useState(false)
+  const [settingsSection, setSettingsSection] = useState<string|null>(null)
   const [syModal, setSyModal] = useState(false)
   const [syname, setSyname] = useState('')
   const [syDraft, setSyDraft] = useState('')
@@ -86,7 +87,7 @@ export default function Me({ db, save, user }: any) {
     save((d: any) => { const y = d.bookings.find((i: any) => i.id === rs.id); if (y) { y.date = nd; y.time = nt; y.status = 'pending' } })
     setRs(null); setNt(''); setM('Запись перенесена и ожидает подтверждения.')
   }
-  const Row = ({ x, canEdit }: any) => <div className={panel + ' p-4 space-y-3'}>
+  const Row = ({ x, canEdit }: any) => <div className={panel + ' p-4 space-y-3 synqr-profile-data-card'}>
     <div className="flex justify-between gap-2"><div className="min-w-0"><a className="font-bold text-white" href={'#/b/' + biz(x.bizId)?.slug}>{biz(x.bizId)?.name || 'Бизнес'}</a><div className="text-sm text-slate-300">{x.svcName}{x.empName ? ' · ' + x.empName : ''}</div><div className="text-sm text-slate-300">{fmtD(x.date)} {x.time} · {rub(x.price)}</div></div><span className="text-xs rounded-full bg-blue-500/20 text-cyan-200 px-2 py-1 h-fit">{ST[x.status]}</span></div>
     {canEdit && <div className="flex gap-2"><button className={blue} onClick={() => { setRs(x); setNd(x.date); setNt(''); setM('') }}>Перенести</button><button className="rounded-xl bg-red-500/15 text-red-200 px-4 py-2" onClick={() => setSt(x,'cancelled')}>Отменить</button></div>}
   </div>
@@ -147,11 +148,14 @@ export default function Me({ db, save, user }: any) {
             <span><strong>Мои бизнесы</strong><small>{myBusinesses.length} активных бизнес{myBusinesses.length===1?'':'а'}</small></span>
             <b>›</b>
           </button>
-          {myBusinesses.length ? myBusinesses.slice(0,2).map((b:any) => <a key={b.id} href={user.role === 'BUSINESS' ? '#/cab/manage' : '#/b/'+b.slug} className="synqr-business-card">
-            <span className="synqr-business-thumb">{b.img ? <img src={b.img} alt="" /> : <b>{b.name?.slice(0,1)}</b>}</span>
-            <span className="synqr-business-info"><strong>{b.name}</strong><small>{b.cat || 'Бизнес'}{b.city ? ' · '+b.city : ''}</small><small className="synqr-business-state"><i />{b.status==='approved'?'Опубликован':b.status==='pending'?'На проверке':'Черновик'}{user.role === 'BUSINESS' ? ' · Управлять' : ''}</small></span>
-            <span className="synqr-business-arrow">›</span>
-          </a>) : <div className="synqr-profile-empty-business">Пока нет привязанных бизнесов · <a href="#/auth/business">Создать бизнес</a></div>}
+          {myBusinesses.length ? myBusinesses.slice(0,2).map((b:any) => <div key={b.id} className="synqr-business-card">
+            <a href={'#/b/'+b.slug} className="synqr-business-card-link">
+              <span className="synqr-business-thumb">{b.img ? <img src={b.img} alt="" /> : <b>{b.name?.slice(0,1)}</b>}</span>
+              <span className="synqr-business-info"><strong>{b.name}</strong><small>{b.cat || 'Бизнес'}{b.city ? ' · '+b.city : ''}</small><small className="synqr-business-state"><i />{b.status==='approved'?'Опубликован':b.status==='pending'?'На проверке':'Черновик'}</small></span>
+              <span className="synqr-business-arrow">›</span>
+            </a>
+            {user.role === 'BUSINESS' && <a href="#/cab/manage" className="synqr-business-manage" aria-label={'Управлять бизнесом '+b.name} title="Настройки и управление бизнесом">⚙</a>}
+          </div>) : <div className="synqr-profile-empty-business">Пока нет привязанных бизнесов · <a href="#/auth/business">Создать бизнес</a></div>}
         </section>
 
         <section className="synqr-profile-actions-grid">
@@ -180,15 +184,33 @@ export default function Me({ db, save, user }: any) {
 
       {settings && <div className="synqr-profile-modal-backdrop" onClick={() => setSettings(false)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
         <header><div><small>SYNQR PROFILE</small><h2>Настройки профиля</h2></div><button onClick={()=>setSettings(false)}>✕</button></header>
-        <div className="synqr-theme-picker"><b>Оформление</b><div><button className={theme==='dark'?'active':''} onClick={()=>setTheme('dark')}>Тёмная тема</button><button className={theme==='light'?'active':''} onClick={()=>setTheme('light')}>Светлая тема</button></div></div>
-        <ImageUpload label="Аватар профиля" kind="member-avatar" user={user} current={avatar} onDone={url=>{setAvatar(url);persistMemberPatch({avatar_url:url})}} round/>
-        <ImageUpload label="Баннер профиля" kind="member-cover" user={user} current={cover} onDone={url=>{setCover(url);persistMemberPatch({cover_url:url})}} ratio={3} out={1200}/>
+        <div className="synqr-profile-settings-list">
+          <button onClick={()=>{setSettings(false);setSettingsSection('theme')}}><span>◐</span><b>Оформление</b><small>Светлая или тёмная тема</small><i>›</i></button>
+          <button onClick={()=>{setSettings(false);setSettingsSection('avatar')}}><span>◎</span><b>Аватар</b><small>Загрузить или заменить фото</small><i>›</i></button>
+          <button onClick={()=>{setSettings(false);setSettingsSection('cover')}}><span>▰</span><b>Баннер профиля</b><small>Изменить обложку</small><i>›</i></button>
+          <button onClick={()=>{setSettings(false);setSettingsSection('personal')}}><span>♙</span><b>Личные данные</b><small>Имя, телефон, город и видимость</small><i>›</i></button>
+          <button onClick={()=>{setSettings(false);setSyDraft(syname);setSyModal(true)}}><span>@</span><b>SYNAME</b><small>{syname?'Изменить уникальный адрес':'Создать уникальный адрес'}</small><i>›</i></button>
+        </div>
+      </section></div>}
+      {settingsSection==='theme' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR APPEARANCE</small><h2>Оформление</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
+        <div className="synqr-theme-picker"><b>Тема приложения</b><div><button className={theme==='dark'?'active':''} onClick={()=>{setTheme('dark');setSettingsSection(null)}}>Тёмная тема</button><button className={theme==='light'?'active':''} onClick={()=>{setTheme('light');setSettingsSection(null)}}>Светлая тема</button></div></div>
+      </section></div>}
+      {settingsSection==='avatar' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR MEDIA</small><h2>Аватар профиля</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
+        <ImageUpload label="Загрузить или заменить аватар" kind="member-avatar" user={user} current={avatar} onDone={url=>{setAvatar(url);persistMemberPatch({avatar_url:url});setSettingsSection(null)}} round/>
+      </section></div>}
+      {settingsSection==='cover' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR MEDIA</small><h2>Баннер профиля</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
+        <ImageUpload label="Загрузить или заменить баннер" kind="member-cover" user={user} current={cover} onDone={url=>{setCover(url);persistMemberPatch({cover_url:url});setSettingsSection(null)}} ratio={3} out={1200}/>
+      </section></div>}
+      {settingsSection==='personal' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR IDENTITY</small><h2>Личные данные</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
         <Field l="Имя и фамилия" value={f.name} onChange={(e:any)=>setF({...f,name:e.target.value})}/>
         <Field l="Телефон" value={f.phone} onChange={(e:any)=>setF({...f,phone:e.target.value})}/>
         <Field l="Город" value={f.city} onChange={(e:any)=>setF({...f,city:e.target.value})}/>
         <label className="block text-sm">Видимость профиля<select className={field+' mt-1'} value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Публичный</option><option value="private">Приватный</option></select></label>
-        <button className={blue} onClick={savePersonal}>Сохранить личные данные</button><button className="synqr-profile-secondary" onClick={()=>{setSyDraft(syname);setSyModal(true)}}>{syname?'Изменить SYNAME':'Создать SYNAME'}</button>
-        <Msg t={m}/>
+        <button className={blue} onClick={async()=>{await savePersonal();setSettingsSection(null)}}>Сохранить данные</button><Msg t={m}/>
       </section></div>}
 
       {editTarget && <div className="synqr-profile-modal-backdrop" onClick={()=>setEditTarget(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>

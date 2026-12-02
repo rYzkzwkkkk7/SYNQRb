@@ -1,20 +1,20 @@
 # SYNQR — технический статус
 
-Дата аудита: 2026-12-01.
+Дата аудита: 2026-12-02.
 
 ## Производственная версия
 - Репозиторий: `rYzkzwkkkk7/SYNQRb`
 - Production branch: `main`
 - Production merge commit: `ae8abdab6ec8378e5b53572d0f94d837238e53f6`
-- Cloudflare deploy run: `46662245157` — успешно завершён.
+- Cloudflare deploy run: `46866107332` — успешно завершён.
 - Worker endpoint: `https://worker.kirill5mk25.workers.dev`
 - Source restore branch: `backup/pre-redesign-2026-12-01-final`. Это резервная копия исходников, не полный backup Supabase.
 
 ## Текущая работа
-- PR #10: NEXUS, SYNAME, переписка поддержки, ручной запрос тарифа в Telegram, переключение между принадлежащими пользователю бизнесами и исправление перенаправления workers.dev.
-- Branch: `work/full-product-2026-12-01`.
-- Supabase additive migrations applied: `nexus_and_support`, `nexus_support_guards`, `rework_tariffs`.
-- Ветка проходит CI: TypeScript, npm audit, Vite build и Cloudflare Worker dry-run. Следующий контроль — последняя ревизия ветки и production deploy после merge.
+- PR #34: аудит качества UI, отдельные модальные окна для админки/управления бизнесом/бронирования, исправления светлой и тёмной тем, очистка белой каймы QUBI.
+- Branch: `fix/ui-quality-audit-2026-12-02` (PR открыт, не считать production-обновлением до merge и успешного deploy).
+- Последняя проверка до merge: npm audit, unit tests, TypeScript, Vite build и Wrangler Worker dry-run проходят.
+- В рамках PR #34 схема Supabase не меняется, миграции не применяются.
 
 ## База данных
 - Проект Supabase: `bcneflgeixaplpogdsme`, регион eu-west-1.
@@ -31,9 +31,9 @@
 ## Что пока нельзя считать готовым
 - Автоматическая оплата тарифов, возвраты и удержание предоплаты не подключены. Telegram — только ручной запрос тарифа; Secure Booking остаётся неактивным до интеграции платёжного провайдера.
 - Проверка Telegram Mini App initData на сервере и привязка Telegram-аккаунта требуют завершения.
-- Загрузка изображений через Supabase Storage и аудит Storage policies требуют отдельной проверки.
+- Исправление Storage upload и Storage policies выполнено в PR #26; пользователь вручную подтвердил успешную загрузку баннера и фото. Политики остаются частью регулярного security review.
 - CLUSTER сейчас поддерживает группы, приглашения и подтверждение участия. Полное делегирование прав менеджерам и единое переключение/управление всеми компаниями группы ещё не завершены.
-- Домен `synqr.ru` куплен, но подключение DNS/Workers Custom Domain в Cloudflare не подтверждено. Пока нужно сохранять доступ к workers.dev.
+- Домен `synqr.ru` подключён к Cloudflare и пользователь подтвердил, что сайт открывается. `workers.dev` сохраняется как технический fallback.
 - Внешнее end-to-end тестирование всех пользовательских сценариев на реальных аккаунтах и телефонах ещё не проведено.
 
 ## Правила безопасного релиза
