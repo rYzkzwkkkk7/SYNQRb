@@ -74,11 +74,9 @@ async function loadWorkspace(businessId:string):Promise<Workspace>{
     let q=sb.from(n).select('*').eq('business_id',businessId)
     if(n==='bookings') q=q.order('starts_at',{ascending:true}).limit(100)
     else if(n==='syncore_finance_entries') q=q.order('occurred_on',{ascending:false}).limit(100)
-    else if(n==='syncore_tasks') q=q.order('created_at',{ascending:false}).limit(100)
-    else if(n==='syncore_inventory_movements') q=q.order('created_at',{ascending:false}).limit(100)
+    else if(n==='syncore_tasks'||n==='syncore_inventory_movements'||n==='syncore_invites'||n==='syncore_members'||n==='syncore_debts'||n==='syncore_payroll_periods'||n==='syncore_payroll_items') q=q.order('created_at',{ascending:false}).limit(100)
     else if(n==='working_hours') q=q.order('weekday',{ascending:true})
-    else if(n==='syncore_invites') q=q.order('created_at',{ascending:false})
-    else q=q.order('created_at',{ascending:false})
+    else if(n==='employees'||n==='services'||n==='syncore_inventory_items') q=q.order('name',{ascending:true})
     return q
   }))
   const failed=results.find((r:any)=>r.error)
@@ -143,6 +141,7 @@ export default function SYNCORE({user}:{user:any}){
   const [weekStart,setWeekStart]=useState('1')
 
   const tokenMatch=typeof window!=='undefined'?window.location.hash.match(/^#\/syncore\/invite\/([0-9a-f-]{20,})$/i):null
+  const pendingInviteToken=tokenMatch?.[1]||(typeof window!=='undefined'?sessionStorage.getItem('synqr_syncore_invite_token'):null)
   const refresh=async(businessId?:string)=>{
     if(!activeBusiness && !businessId) return
     const id=businessId||activeBusiness!.id
@@ -170,10 +169,11 @@ export default function SYNCORE({user}:{user:any}){
       setPhase('checking');setMessage('')
       try{
         const {data:auth,error}=await sb.auth.getUser()
-        if(error||!auth.user||auth.user.id!==user?.id){if(alive)setPhase('denied');return}
-        if(tokenMatch){
-          const accepted=await sb.rpc('syncore_accept_invite',{p_token:tokenMatch[1]})
+        if(error||!auth.user||auth.user.id!==user?.id){if(pendingInviteToken&&typeof window!=='undefined')sessionStorage.setItem('synqr_syncore_invite_token',pendingInviteToken);if(alive)setPhase('denied');return}
+        if(pendingInviteToken){
+          const accepted=await sb.rpc('syncore_accept_invite',{p_token:pendingInviteToken})
           if(accepted.error) throw accepted.error
+          sessionStorage.removeItem('synqr_syncore_invite_token')
           window.location.hash='#/syncore'
         }
         const list=await getOwnedAndMemberBusinesses(user.id)
@@ -248,7 +248,7 @@ export default function SYNCORE({user}:{user:any}){
   }
   const saveMemberPermissions=async(m:any,perms:string[])=>{
     if(!isOwner)return
-    await update('syncore_members',m.user_id,{permissions:perms})
+    await notify(async()=>sb!.from('syncore_members').update({permissions:perms}).eq('business_id',activeBusiness!.id).eq('user_id',m.user_id),'Права доступа обновлены.')
   }
   const addTask=async()=>{
     if(!taskTitle.trim())return setMessage('Введите название задачи.')
