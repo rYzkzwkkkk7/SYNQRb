@@ -1336,6 +1336,24 @@ revoke all on function public.syncore_revoke_invite(uuid) from public, anon;
   ) then
     raise exception 'Break must be inside business opening hours' using errcode = '22023';
   end if;
+  select timezone into v_timezone from public.businesses where id=p_business_id;
+  if v_timezone is null then raise exception 'Business not found' using errcode = 'P0002'; end if;
+  if exists (
+    select 1
+    from public.bookings b
+    cross join lateral (select b.starts_at at time zone v_timezone as local_start, b.ends_at at time zone v_timezone as local_end) t
+    where b.business_id=p_business_id
+      and b.status in ('pending','confirmed')
+      and b.starts_at > now()
+      and (
+        not (extract(dow from t.local_start)::integer = any(p_days))
+        or t.local_start::time < p_open_time::time
+        or t.local_end::time > p_close_time::time
+        or (p_break_start is not null and t.local_start::time < p_break_end::time and t.local_end::time > p_break_start::time)
+      )
+  ) then
+    raise exception 'Schedule conflicts with future bookings. Move or resolve those bookings first.' using errcode = '23514';
+  end if;
   update public.businesses
   set open_time=p_open_time, close_time=p_close_time, days=p_days,
       break_start=p_break_start, break_end=p_break_end
@@ -1813,8 +1831,34 @@ revoke all on function public.syncore_revoke_invite(uuid) from public, anon;
  then
     raise exception 'Invalid employee closing time' using errcode = '22023';
   end if;
+  if (p_open_time is null) <> (p_close_time is null) then
+    raise exception 'Both employee times must be provided together, or both left empty' using errcode = '22023';
+  end if;
   if p_open_time is not null and p_close_time is not null and p_close_time <= p_open_time then
     raise exception 'Employee closing time must be after opening time' using errcode = '22023';
+  end if;
+  select timezone,open_time,close_time,break_start,break_end
+    into v_timezone,v_business_open,v_business_close,v_break_start,v_break_end
+    from public.businesses where id=p_business_id;
+  if v_timezone is null then raise exception 'Business not found' using errcode = 'P0002'; end if;
+  v_effective_open := coalesce(p_open_time,v_business_open);
+  v_effective_close := coalesce(p_close_time,v_business_close);
+  if v_effective_open < v_business_open or v_effective_close > v_business_close then
+    raise exception 'Employee hours must remain inside business opening hours' using errcode = '23514';
+  end if;
+  if exists (
+    select 1
+    from public.bookings b
+    cross join lateral (select b.starts_at at time zone v_timezone as local_start, b.ends_at at time zone v_timezone as local_end) t
+    where b.business_id=p_business_id and b.employee_id=p_employee_id
+      and b.status in ('pending','confirmed') and b.starts_at > now()
+      and (
+        t.local_start::time < v_effective_open::time
+        or t.local_end::time > v_effective_close::time
+        or (v_break_start is not null and t.local_start::time < v_break_end::time and t.local_end::time > v_break_start::time)
+      )
+  ) then
+    raise exception 'Employee schedule conflicts with future bookings. Resolve those bookings first.' using errcode = '23514';
   end if;
   update public.employees
   set open_time=p_open_time, close_time=p_close_time
