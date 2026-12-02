@@ -62,7 +62,7 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
     ['Пользователи', db.users.length.toLocaleString('ru-RU'), 'users'],
     ['Заявки', (db.verifs.filter((x:any)=>x.status==='pending').length + pend).toLocaleString('ru-RU'), 'shield']
   ]
-  return <div className="space-y-5 text-[#10234A]">
+  return <div className="synqr-admin space-y-5 text-[#10234A]">
     <section className="rounded-[30px] border border-blue-100 bg-[linear-gradient(135deg,#FFFFFF,#EAF4FF)] p-5 md:p-7 shadow-[0_16px_40px_-24px_rgba(21,94,239,.35)]">
       <div className="flex items-start justify-between gap-3"><div><div className="text-xs font-bold tracking-[.2em] text-blue-600">SYNQR · CONTROL CENTER</div><h1 className="mt-1 text-2xl md:text-3xl font-black">Панель администратора</h1><p className="mt-1 text-sm text-slate-500">Управление платформой SYNQR</p></div><div className="rounded-2xl bg-blue-100 p-3 text-blue-700"><span className="text-2xl">⬡</span></div></div>
       <div className="mt-5 grid grid-cols-3 gap-2 md:gap-3">
