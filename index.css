@@ -155,3 +155,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media(max-width:600px){.synqr-profile-header{top:10px;left:12px;right:12px;height:48px}.synqr-profile-cover{height:clamp(220px,48vw,310px);border-radius:0 0 26px 26px}.synqr-profile-wordmark{font-size:clamp(20px,6vw,27px);gap:8px}}
 @media(min-width:768px){.synqr-profile-page{padding-bottom:48px!important}.synqr-profile-cover{height:clamp(280px,30vw,420px)}}
 @media(prefers-reduced-motion:no-preference){.synqr-profile-round,.synqr-profile-actions-grid button,.synqr-theme-picker button,.synqr-admin button{transition:transform .18s ease,background-color .2s ease,border-color .2s ease,box-shadow .2s ease}.synqr-profile-round:hover,.synqr-profile-actions-grid button:hover{transform:translateY(-2px)}.synqr-profile-modal{animation:synqr-modal-in .2s ease-out both}@keyframes synqr-modal-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}}
+
+/* Subtle winter atmosphere across all pages without reducing text contrast. */
+body:before{content:"❄      ✧             ❄          ✦       ❄";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.035;color:#58AFFF;font-size:clamp(24px,4vw,48px);letter-spacing:clamp(18px,5vw,70px);line-height:3.4;overflow:hidden}
+:root[data-synqr-theme="light"] body:before{color:#155EEF;opacity:.025}
+.synqr-shell{position:relative;z-index:1}
