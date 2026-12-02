@@ -143,3 +143,6 @@
 - PR ещё не создан, CI ещё не запускался. Production branch main, Cloudflare Worker и production Supabase не изменялись.
 - Перед PR нужно проверить TypeScript/build, unit tests, миграцию и политики RLS. Визуальный E2E на Android/desktop не выполнялся.
 - После CI будет создан Draft PR. Слияние, применение миграции к production и деплой требуют отдельного подтверждения владельца проекта.
+
+- FINANCE расширен планированием бюджетов по категориям и периодам с сравнением план/факт через syncore_budgets.
+- Draft PR #37 создан и переведён в Ready for review; слияние, production migration и deploy не выполнялись.
