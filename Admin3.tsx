@@ -88,42 +88,48 @@ export function Moderation({ db, can }: any) {
   </>
 }
 
-function BlockForm({ onGo }: any) {
+function FreezeForm({ onGo }: any) {
   const [o, setO] = useState(false), [r, setR] = useState(''), [d, setD] = useState('7')
-  return o ? <div className="space-y-2"><textarea className={inp} rows={2} placeholder="Причина блокировки (обязательно)" value={r} onChange={(e) => setR(e.target.value)} />
-    <select className={inp} value={d} onChange={(e) => setD(e.target.value)}><option value="1">1 день</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="">Бессрочно</option></select>
-    <div className="flex gap-2"><button className={dng} onClick={() => { if (!r.trim()) return; setO(false); onGo(r.trim(), d ? +d : null) }}>Заблокировать</button><button className={sec} onClick={() => setO(false)}>Отмена</button></div></div>
-    : <button className={dng + ' w-full flex items-center justify-center gap-2'} onClick={() => setO(true)}><Ico n="lock" s={18} />Заблокировать пользователя</button>
+  return o ? <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 space-y-3">
+    <div className="font-bold text-blue-950">❄ Заморозка аккаунта</div>
+    <textarea className={inp} rows={3} maxLength={500} placeholder="Причина заморозки (обязательно)" value={r} onChange={(e) => setR(e.target.value)} />
+    <label className="block text-xs font-semibold text-slate-600">Срок заморозки в днях (пусто — бессрочно)
+      <input className={inp+' mt-1'} type="number" min="1" max="3650" step="1" inputMode="numeric" placeholder="Например, 14" value={d} onChange={(e) => setD(e.target.value)} />
+    </label>
+    <div className="flex gap-2"><button className={dng} onClick={() => { const days=d.trim()===''?null:Number(d); if (!r.trim() || (days!==null && (!Number.isInteger(days)||days<1||days>3650))) return; setO(false); onGo(r.trim(), days) }}>Заморозить</button><button className={sec} onClick={() => setO(false)}>Отмена</button></div>
+  </div>
+    : <button className={dng + ' w-full flex items-center justify-center gap-2'} onClick={() => setO(true)}><span>❄</span>Заморозить аккаунт</button>
 }
 
 export function Users({ db, user, can, sub }: any) {
   const [q, setQ] = useState(''), [f, setF] = useState('all'), [m, setM] = useState('')
   const blockOf = (id: string) => db.blocks.find((b: any) => b.user_id === id && !b.lifted_at && (!b.until || new Date(b.until) > now()))
+  const memberOf = (id: string) => (db.memberProfiles || []).find((p: any) => p.user_id === id)
   if (sub) {
     const u = db.users.find((x: any) => x.id === sub)
     if (!u) return <Empty t="Пользователь не найден." />
-    const bl = blockOf(u.id), isOwner = user.role === 'OWNER', mine = db.biz.filter((b: any) => b.owner === u.id), bks = db.bookings.filter((x: any) => x.clientId === u.id)
+    const bl = blockOf(u.id), member = memberOf(u.id), isOwner = user.role === 'OWNER', mine = db.biz.filter((b: any) => b.owner === u.id), bks = db.bookings.filter((x: any) => x.clientId === u.id)
     const has = (p: string) => db.perms.some((x: any) => x.user_id === u.id && x.perm === p)
     const hist = db.blocks.filter((b: any) => b.user_id === u.id).slice().reverse()
     return <>
       <a href="#/admin" className={sec + ' inline-flex'}>← К списку пользователей</a>
-      <div className="text-center space-y-1"><div className="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-brand to-aqua text-white text-4xl font-black flex items-center justify-center">{(u.name || '?').slice(0, 2).toUpperCase()}</div><h2 className="text-2xl font-black">{u.name}</h2><div className="text-sm text-slate-500">{u.email}</div><Badge t={ROLE[u.role]} /></div>
-      <div className="grid grid-cols-3 gap-2 text-center">{[['Бизнесов', mine.length], ['Записей', bks.length], ['Статус', bl ? 'Блок' : 'Активен']].map(([l, v]) => <div key={l as string} className={card + ' !p-2'}><div className="text-lg font-black text-brand">{v}</div><div className="text-[11px] text-slate-500">{l}</div></div>)}</div>
-      <div className={card + ' text-sm space-y-1'}><b>Статус аккаунта: {bl ? 'заблокирован' : 'активен'}</b>{bl ? <><div>Причина: {bl.reason}</div><div>Срок: {bl.until ? 'до ' + fmtD(bl.until) : 'бессрочно'}</div></> : <div className="text-slate-500">Пользователь имеет полный доступ к своей роли.</div>}</div>
+      <div className="text-center space-y-1"><div className="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-brand to-aqua text-white text-4xl font-black flex items-center justify-center">{(u.name || '?').slice(0, 2).toUpperCase()}</div><h2 className="text-2xl font-black">{u.name}</h2><div className="text-sm text-slate-500">{u.email}</div>{member?.syname && <div className="text-sm font-semibold text-blue-600">@{member.syname}</div>}<Badge t={ROLE[u.role]} /></div>
+      <div className="grid grid-cols-3 gap-2 text-center">{[['Бизнесов', mine.length], ['Записей', bks.length], ['Статус', bl ? '❄ Заморожен' : 'Активен']].map(([l, v]) => <div key={l as string} className={card + ' !p-2'}><div className="text-lg font-black text-brand">{v}</div><div className="text-[11px] text-slate-500">{l}</div></div>)}</div>
+      <div className={card + ' text-sm space-y-1'}><b>Статус аккаунта: {bl ? '❄ Заморожен' : 'активен'}</b>{bl ? <><div>Причина: {bl.reason}</div><div>Срок: {bl.until ? 'до ' + fmtD(bl.until) : 'бессрочно'}</div></> : <div className="text-slate-500">Пользователь имеет полный доступ к своей роли.</div>}</div>
       <Msg t={m} />
       {isOwner && u.role !== 'OWNER' && <div className={card + ' space-y-3'}><b>Роль и права</b>
         <div className="flex gap-2 flex-wrap">{[['CLIENT', 'Пользователь'], ['BUSINESS', 'Предприниматель'], ['ADMIN', 'Администратор']].map(([k, l]) => <Pill key={k} on={u.role === k} onClick={() => u.role !== k && act(sb!.rpc('owner_set_role', { p_user: u.id, p_role: k }), 'Готово: роль изменена', setM)}>{l}</Pill>)}</div>
         {u.role === 'ADMIN' && PERMS.map(([k, l]) => <div key={k} className="flex items-center justify-between gap-2 text-sm"><span>{l}</span><Switch on={has(k)} onClick={() => act(sb!.rpc('owner_set_perm', { p_user: u.id, p_perm: k, p_on: !has(k) }), 'Готово: права обновлены', setM)} /></div>)}
         <p className="text-xs text-slate-500">Администратор не может менять роли и права. Последнего владельца убрать нельзя.</p></div>}
-      {can('block_users') && u.id !== user.id && u.role !== 'OWNER' && (bl ? <Danger label="Разблокировать пользователя" cls={sec + ' w-full'} onGo={() => act(sb!.rpc('admin_unblock_user', { p_user: u.id }), 'Готово: пользователь разблокирован', setM)} /> : <BlockForm onGo={(r: string, d: number | null) => act(sb!.rpc('admin_block_user', { p_user: u.id, p_reason: r, p_days: d }), 'Готово: пользователь заблокирован', setM)} />)}
-      <h3 className="font-bold">История блокировок</h3>
-      {hist.length ? hist.map((b: any) => <div key={b.id} className={card + ' text-sm !py-3'}>{b.reason}<div className="text-xs text-slate-500">{(b.created_at || '').slice(0, 10)} · {b.until ? 'до ' + fmtD(b.until) : 'бессрочно'}{b.lifted_at ? ' · снята ' + fmtD(b.lifted_at) : ''}</div></div>) : <Empty t="Блокировок не было." />}
+      {can('block_users') && u.id !== user.id && u.role !== 'OWNER' && (bl ? <Danger label="Разморозить аккаунт" cls={sec + ' w-full'} onGo={() => act(sb!.rpc('admin_unblock_user', { p_user: u.id }), 'Готово: аккаунт разморожен', setM)} /> : <FreezeForm onGo={(r: string, d: number | null) => act(sb!.rpc('admin_block_user', { p_user: u.id, p_reason: r, p_days: d }), 'Готово: аккаунт заморожен', setM)} />)}
+      <h3 className="font-bold">История заморозок</h3>
+      {hist.length ? hist.map((b: any) => <div key={b.id} className={card + ' text-sm !py-3'}>{b.reason}<div className="text-xs text-slate-500">{(b.created_at || '').slice(0, 10)} · {b.until ? 'до ' + fmtD(b.until) : 'бессрочно'}{b.lifted_at ? ' · снята ' + fmtD(b.lifted_at) : ''}</div></div>) : <Empty t="Заморозок не было." />}
     </>
   }
   const adminCount = db.users.filter((u: any) => u.role === 'ADMIN').length
-  const l = db.users.filter((u: any) => (f === 'all' || (f === 'blocked' ? blockOf(u.id) : f === 'admins' ? u.role === 'ADMIN' : f === 'staff' ? ['ADMIN', 'OWNER'].includes(u.role) : !blockOf(u.id))) && (u.name + ' ' + u.email + ' ' + u.id).toLowerCase().includes(q.toLowerCase()))
+  const l = db.users.filter((u: any) => (f === 'all' || (f === 'blocked' ? blockOf(u.id) : f === 'admins' ? u.role === 'ADMIN' : f === 'staff' ? ['ADMIN', 'OWNER'].includes(u.role) : !blockOf(u.id))) && (u.name + ' ' + u.email + ' ' + u.id + ' ' + (memberOf(u.id)?.syname || '')).toLowerCase().includes(q.replace(/^@/, '').toLowerCase()))
   return <>
-    <Search v={q} on={setQ} ph="Поиск по имени, ID или почте" />
+    <Search v={q} on={setQ} ph="Поиск по имени, ID, почте или SYNAME" />
     <div className="flex gap-2 overflow-x-auto">{[['all', 'Все (' + db.users.length + ')'], ['admins', 'Администраторы (' + adminCount + ')'], ['active', 'Активные'], ['blocked', 'Заблокированные'], ['staff', 'Вся администрация']].map(([k, n]) => <Pill key={k} on={f === k} onClick={() => setF(k)}>{n}</Pill>)}</div>
     {l.length === 0 && <Empty t="Ничего не найдено." />}
     {l.slice(0, 60).map((u: any) => <a key={u.id} href={'#/admin/users/' + u.id} className={card + ' !py-3 flex items-center gap-3'}><span className="w-11 h-11 rounded-full bg-gradient-to-br from-brand to-aqua text-white font-black flex items-center justify-center shrink-0">{(u.name || '?')[0].toUpperCase()}</span><div className="min-w-0 flex-1"><b className="truncate block">{u.name}</b><div className="text-xs text-slate-500 truncate">{u.email}</div></div>{blockOf(u.id) ? <span className="text-[11px] px-2 py-1 rounded-full bg-red-100 text-red-600">Заблокирован</span> : <Badge t={ROLE[u.role]} />}<Ico n="chevron" s={18} /></a>)}
