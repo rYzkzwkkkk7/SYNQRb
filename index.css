@@ -661,3 +661,15 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 :root[data-synqr-theme="dark"] .synqr-picker-trigger{background:#071832;color:#F4F8FF;border-color:rgba(76,145,235,.3)}
 :root[data-synqr-theme="dark"] .synqr-picker-trigger span{color:#56C8FF}
 @media(max-width:600px){.synqr-picker-backdrop{padding:8px;align-items:flex-end}.synqr-picker{width:100%;padding:17px;border-radius:24px 24px 14px 14px;max-height:94svh}.synqr-wheel-grid{gap:8px}.synqr-picker-header h3{font-size:18px}}
+
+
+/* Branded system notices */
+.synqr-system-dialog-backdrop{position:fixed;inset:0;z-index:160;display:grid;place-items:center;padding:16px;background:rgba(1,8,25,.66);backdrop-filter:blur(12px)}
+.synqr-system-dialog{width:min(100%,390px);padding:20px;border:1px solid rgba(21,94,239,.28);border-radius:24px;background:linear-gradient(145deg,#fff,#F1F6FF);color:#10234A;box-shadow:0 24px 70px rgba(0,8,30,.3);display:grid;gap:16px}
+.synqr-system-dialog header{display:flex;align-items:center;gap:9px;color:#155EEF;font-weight:900}
+.synqr-system-dialog header span{font-size:12px;color:#12B8A6}
+.synqr-system-dialog header button{margin-left:auto;width:34px;height:34px;border-radius:11px;background:rgba(21,94,239,.08);font-size:22px}
+.synqr-system-dialog p{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.synqr-system-dialog-ok{min-height:44px;border-radius:14px;background:linear-gradient(110deg,#155EEF,#087DFF);color:#fff;font-weight:800}
+:root[data-synqr-theme="dark"] .synqr-system-dialog{background:linear-gradient(145deg,#071A3A,#020B2B);color:#F4F8FF;border-color:rgba(50,137,255,.55)}
+:root[data-synqr-theme="dark"] .synqr-system-dialog header button{background:rgba(255,255,255,.07);color:#F4F8FF}
