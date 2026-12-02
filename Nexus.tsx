@@ -381,23 +381,33 @@ export function PublicMemberProfile({ syname, user, db }: any) {
     } catch (e: any) { setError(e.message || 'Не удалось изменить блокировку.') }
     finally { setBlockBusy(false) }
   }
-  if (loading) return <div className={card}>Загружаем профиль…</div>
-  if (!profile) return <div className={card + ' space-y-2'}><h1 className="text-xl font-black">Профиль недоступен</h1><p className="text-sm text-slate-500">{error}</p><a className={pri + ' inline-flex'} href="#/">На главную</a></div>
-  return <div className="space-y-4">
-    <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#071A48] via-[#155EEF] to-[#12B8A6] min-h-44">
-      {profile.cover_url && <img src={profile.cover_url} alt="" className="absolute inset-0 w-full h-full object-cover"/>}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#071A48]/80 to-transparent"/>
-      <div className="relative min-h-44 flex items-end gap-3 p-5 text-white">
-        <div className="w-20 h-20 rounded-3xl overflow-hidden border-2 border-white/80 bg-white/15 flex items-center justify-center text-3xl font-black">{profile.avatar_url ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover"/> : profile.display_name?.slice(0,1)?.toUpperCase()}</div>
-        <div className="pb-1"><div className="text-xs tracking-widest text-white/70">SYNQR MEMBER</div><h1 className="text-2xl font-black">{profile.display_name}</h1><div className="text-sm text-white/80">@{profile.syname}</div>{profile.is_frozen && (!profile.frozen_until || new Date(profile.frozen_until)>new Date()) && <div className="mt-1 inline-flex rounded-full border border-cyan-300/40 bg-blue-950/70 px-3 py-1 text-xs font-bold text-cyan-200">❄ Заморожен</div>}</div>
-      </div>
+  if (loading) return <div className="synqr-profile-page"><div className="synqr-profile-inner">Загружаем профиль…</div></div>
+  if (!profile) return <div className="synqr-profile-page"><div className="synqr-profile-inner synqr-profile-subpage"><h1>Профиль недоступен</h1><p>{error}</p><a href="#/">На главную</a></div></div>
+  const frozen = profile.is_frozen && (!profile.frozen_until || new Date(profile.frozen_until)>new Date())
+  return <div className="synqr-profile-page" data-theme={document.documentElement.dataset.synqrTheme || 'dark'}>
+    <div className="synqr-profile-inner">
+      <header className="synqr-profile-header"><button className="synqr-profile-round" onClick={()=>history.back()}>←</button><a href="#/" className="synqr-profile-wordmark"><span className="synqr-profile-s">S</span><span>SYNQR</span></a><span /></header>
+      <section className="synqr-profile-hero">
+        <div className="synqr-profile-cover">{profile.cover_url&&<img src={profile.cover_url} alt="Баннер профиля"/>}<span className="synqr-cover-shimmer"/></div>
+        <div className="synqr-profile-avatar">{profile.avatar_url?<img src={profile.avatar_url} alt="Аватар"/>:<span className="synqr-avatar-fallback">{profile.display_name?.slice(0,1)?.toUpperCase()||'S'}</span>}{!frozen&&<span className="synqr-online-dot"/>}</div>
+        <div className="synqr-profile-identity">
+          <h1 className="synqr-profile-name">{profile.display_name}</h1>
+          <div className="synqr-profile-handle client">@{profile.syname}</div>
+          {frozen ? <span className="synqr-role-pill admin">❄ Заморожен</span> : <div className="synqr-profile-online"><span/>Профиль SYNQR</div>}
+          {profile.bio&&<p className="synqr-profile-bio">{profile.bio}</p>}
+          <span className="synqr-role-pill">Участник SYNQR</span>
+        </div>
+      </section>
+      <section className="synqr-profile-stats"><div><strong>{businesses.length}</strong><span>Бизнесов</span></div><div><strong>{frozen?'—':'NEXUS'}</strong><span>Связи</span></div><div><strong>SYNAME</strong><span>Профиль</span></div></section>
+      <section className="synqr-profile-businesses"><div className="synqr-business-heading"><span className="synqr-business-link-icon">↗</span><span><strong>Бизнесы профиля</strong><small>{businesses.length} опубликовано</small></span></div>
+        {businesses.length?businesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className="synqr-business-card"><span className="synqr-business-thumb">{b.image_url?<img src={b.image_url} alt=""/>:<b>{b.name?.slice(0,1)}</b>}</span><span className="synqr-business-info"><strong>{b.name}</strong><small>{b.city}</small><small>{b.description}</small></span><span className="synqr-business-arrow">›</span></a>):<div className="synqr-profile-empty-business">У этого участника пока нет опубликованных бизнесов.</div>}
+      </section>
+      {user&&user.id!==profile.user_id&&<section className="synqr-public-actions">
+        <button disabled={blockBusy} className="synqr-public-block" onClick={toggleBlock}>{blockBusy?'Сохраняем…':hidden?'Разблокировать':'Заблокировать'}</button>
+        <button className="synqr-public-report" onClick={()=>location.hash='#/support'}>Пожаловаться · Поддержка</button>
+        <button className="synqr-profile-nexus-link" onClick={()=>location.hash='#/nexus'}><span>↗</span> NEXUS <b>›</b></button>
+      </section>}
+      {error&&<p className="text-sm">{error}</p>}
     </div>
-    {user && user.id !== profile.user_id && <button disabled={blockBusy} onClick={toggleBlock} className="rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 disabled:opacity-50">{blockBusy ? 'Сохраняем…' : hidden ? 'Разблокировать профиль' : 'Заблокировать профиль'}</button>}
-    {error && <p className="text-xs text-slate-500">{error}</p>}
-    {profile.bio && <div className={card + ' whitespace-pre-wrap text-sm'}>{profile.bio}</div>}
-    <div className="flex items-center justify-between"><h2 className="text-lg font-black">Бизнесы</h2><Badge t={businesses.length + ' опубликовано'}/></div>
-    {businesses.length ? businesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className={card+' flex items-center gap-3'}>{b.image_url ? <img src={b.image_url} alt="" className="w-14 h-14 rounded-2xl object-cover"/> : <div className="w-14 h-14 rounded-2xl bg-sky-100 text-brand flex items-center justify-center text-xl font-black">{b.name?.slice(0,1)}</div>}<div className="min-w-0 flex-1"><b>{b.name}</b><p className="text-xs text-slate-500">{b.city}</p><p className="text-xs text-slate-500 line-clamp-1">{b.description}</p></div><span className="text-brand">↗</span></a>) : <Empty t="У этого участника пока нет опубликованных бизнесов."/>}
-    {error && <p className="text-xs text-slate-500">{error}</p>}
-    <a href="#/" className={sec + ' inline-flex'}>SYNQR · На главную</a>
   </div>
 }
