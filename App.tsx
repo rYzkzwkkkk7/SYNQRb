@@ -152,14 +152,22 @@ export default function App() {
     }
   }, [user?.id])
 
-  // всплывающее начисление SYNQRE, когда баланс вырос
-  const bal = user ? db.ledger.filter((x: any) => x.userId === user.id).reduce((s: number, x: any) => s + x.amount, 0) : 0
-  const prevBal = useRef<number | null>(null)
+  // Уведомление о SYNQRE показываем только для новых записей ledger,
+  // появившихся после первичной загрузки аккаунта. Баланс при входе не является наградой.
+  const seenLedger = useRef<{ userId: string; ids: Set<string> } | null>(null)
   useEffect(() => {
-    if (!user || !st.ready) { prevBal.current = null; return }
-    if (prevBal.current !== null && bal > prevBal.current) { setToast(bal - prevBal.current); setTimeout(() => setToast(null), 4500) }
-    prevBal.current = bal
-  }, [bal, user?.id, st.ready])
+    if (!user || !st.ready) { seenLedger.current = null; return }
+    const rows = db.ledger.filter((x: any) => x.userId === user.id)
+    const currentIds = new Set(rows.map((x: any) => String(x.id)))
+    if (!seenLedger.current || seenLedger.current.userId !== user.id) {
+      seenLedger.current = { userId: user.id, ids: currentIds }
+      return
+    }
+    const fresh = rows.filter((x: any) => !seenLedger.current!.ids.has(String(x.id)))
+    seenLedger.current.ids = currentIds
+    const reward = fresh.reduce((sum: number, x: any) => sum + Math.max(0, Number(x.amount) || 0), 0)
+    if (reward > 0) { setToast(reward); setTimeout(() => setToast(null), 4500) }
+  }, [db.ledger, user?.id, st.ready])
 
   const out = async () => { ownerSessionRef.current = null; try { sessionStorage.removeItem('synqr_owner_return') } catch {}; setTestMode(''); if (sb) await sb.auth.signOut(); else { localStorage.removeItem('synqr_session'); setUser(null) } go('') }
   const need = (role: string) => !user ? <div className={card}>Войдите, чтобы продолжить. <button className={pri + ' ml-2'} onClick={() => go('auth')}>Войти</button></div> : user.role !== role ? <div className={card}>Нет доступа к этому разделу.</div> : null
