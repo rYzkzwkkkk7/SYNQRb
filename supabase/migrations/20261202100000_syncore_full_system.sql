@@ -197,9 +197,9 @@ create or replace function public.syncore_is_owner(p_business_id uuid)
 returns boolean
 language sql
 stable
-security definer
+security invoker
 set search_path = public, pg_temp
-as $$
+as $
   select exists(select 1 from public.businesses b where b.id = p_business_id and b.owner_id = auth.uid());
 $$;
 
