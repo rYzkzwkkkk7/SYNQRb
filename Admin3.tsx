@@ -90,14 +90,14 @@ export function Moderation({ db, can }: any) {
 
 function FreezeForm({ onGo }: any) {
   const [o, setO] = useState(false), [r, setR] = useState(''), [d, setD] = useState('7')
-  return o ? <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 space-y-3">
+  return o ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-[28px] border border-blue-300/50 bg-white p-5 shadow-2xl space-y-3">
     <div className="font-bold text-blue-950">❄ Заморозка аккаунта</div>
     <textarea className={inp} rows={3} maxLength={500} placeholder="Причина заморозки (обязательно)" value={r} onChange={(e) => setR(e.target.value)} />
     <label className="block text-xs font-semibold text-slate-600">Срок заморозки в днях (пусто — бессрочно)
       <input className={inp+' mt-1'} type="number" min="1" max="3650" step="1" inputMode="numeric" placeholder="Например, 14" value={d} onChange={(e) => setD(e.target.value)} />
     </label>
     <div className="flex gap-2"><button className={dng} onClick={() => { const days=d.trim()===''?null:Number(d); if (!r.trim() || (days!==null && (!Number.isInteger(days)||days<1||days>3650))) return; setO(false); onGo(r.trim(), days) }}>Заморозить</button><button className={sec} onClick={() => setO(false)}>Отмена</button></div>
-  </div>
+  </div></div>
     : <button className={dng + ' w-full flex items-center justify-center gap-2'} onClick={() => setO(true)}><span>❄</span>Заморозить аккаунт</button>
 }
 
