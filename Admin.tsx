@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Tariffs, Codes, Rewards, PromosMod } from './Admin2'
 import { Overview, VerifyAdmin, Businesses, Moderation, Users, Complaints } from './Admin3'
-import { card, pri, dng, Field, Pill, Empty, Msg, ST, fmtD, logA } from './ui'
+import { card, pri, dng, Field, Empty, Msg, ST, fmtD, logA } from './ui'
 
 export default function Admin({ db, save, user, sub, onSwitch }: any) {
   const has = (p: string) => p === 'owner_only' ? user?.role === 'OWNER' : user?.role === 'OWNER' || (db.perms || []).some((x: any) => x.user_id === user?.id && x.perm === p)
