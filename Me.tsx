@@ -147,11 +147,14 @@ export default function Me({ db, save, user }: any) {
             <span><strong>Мои бизнесы</strong><small>{myBusinesses.length} активных бизнес{myBusinesses.length===1?'':'а'}</small></span>
             <b>›</b>
           </button>
-          {myBusinesses.length ? myBusinesses.slice(0,2).map((b:any) => <a key={b.id} href={user.role === 'BUSINESS' ? '#/cab/manage' : '#/b/'+b.slug} className="synqr-business-card">
-            <span className="synqr-business-thumb">{b.img ? <img src={b.img} alt="" /> : <b>{b.name?.slice(0,1)}</b>}</span>
-            <span className="synqr-business-info"><strong>{b.name}</strong><small>{b.cat || 'Бизнес'}{b.city ? ' · '+b.city : ''}</small><small className="synqr-business-state"><i />{b.status==='approved'?'Опубликован':b.status==='pending'?'На проверке':'Черновик'}{user.role === 'BUSINESS' ? ' · Управлять' : ''}</small></span>
-            <span className="synqr-business-arrow">›</span>
-          </a>) : <div className="synqr-profile-empty-business">Пока нет привязанных бизнесов · <a href="#/auth/business">Создать бизнес</a></div>}
+          {myBusinesses.length ? myBusinesses.slice(0,2).map((b:any) => <div key={b.id} className="synqr-business-card">
+            <a href={'#/b/'+b.slug} className="synqr-business-card-link">
+              <span className="synqr-business-thumb">{b.img ? <img src={b.img} alt="" /> : <b>{b.name?.slice(0,1)}</b>}</span>
+              <span className="synqr-business-info"><strong>{b.name}</strong><small>{b.cat || 'Бизнес'}{b.city ? ' · '+b.city : ''}</small><small className="synqr-business-state"><i />{b.status==='approved'?'Опубликован':b.status==='pending'?'На проверке':'Черновик'}</small></span>
+              <span className="synqr-business-arrow">›</span>
+            </a>
+            {user.role === 'BUSINESS' && <a href="#/cab/manage" className="synqr-business-manage" aria-label={'Управлять бизнесом '+b.name} title="Настройки и управление бизнесом">⚙</a>}
+          </div>) : <div className="synqr-profile-empty-business">Пока нет привязанных бизнесов · <a href="#/auth/business">Создать бизнес</a></div>}
         </section>
 
         <section className="synqr-profile-actions-grid">
