@@ -57,6 +57,7 @@ export default function SYNCORE({ user }: { user: any }) {
             .eq('owner_id', user.id)
             .maybeSingle()
           if (verifyError) throw verifyError
+          if (!alive) return
           if (!verified) { setPhase('denied'); return }
           setActiveBusiness(verified as Business)
           setPhase('workspace')
