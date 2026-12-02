@@ -133,7 +133,7 @@ export default function App() {
     const w = (window as any).Telegram?.WebApp
     if (!w?.initData) return
     w.ready(); w.expand(); setTg(w)
-    if (w.themeParams?.secondary_bg_color) document.body.style.background = w.themeParams.secondary_bg_color
+    // SYNQR owns its global light/dark theme; Telegram themeParams must not overwrite it.
   }, [])
   useEffect(() => {
     if (!tg) return
