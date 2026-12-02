@@ -124,4 +124,5 @@
 - Добавлены read-only разделы TEAM и SCHEDULE. Команда читает специалистов/связи услуг и отдельно различает специалистов и аккаунты с доступом. Расписание использует уже существующие поля SYNQR и часовой пояс бизнеса.
 - Используются существующие таблицы `businesses`, `bookings`, `services`, `employees`, `employee_services`, `business_members`; новые таблицы и миграции не создаются.
 - Управление сотрудниками и расписанием остаётся в кабинете SYNQR. Гибкая система ролей/разрешений, редактирование из SYNCORE, зарплаты, финансы и филиалы не входят в v0.2.
-- Изменения пока находятся только в feature-ветке. PR/CI, визуальная проверка браузера и публикация будут зафиксированы после проверки; production не изменён.
+- PR #36 открыт в Draft: https://github.com/rYzkzwkkkk7/SYNQRb/pull/36. GitHub Actions для PR: unit tests, TypeScript, Vite build, dependency audit и Cloudflare Worker dry-run — success (runs 46916075642 и 46916075693).
+- Визуальный browser E2E на Android/desktop не выполнялся и остаётся ручным этапом. PR не слит; production branch main остаётся на базовом commit, production deploy не запускался.
