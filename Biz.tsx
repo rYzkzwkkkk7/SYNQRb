@@ -54,6 +54,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
       <div className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {rt.n>0 && <span className="text-amber-300">★ <b>{rt.avg.toFixed(1)}</b> <span className="text-slate-400">({rt.n} отзывов)</span></span>}
+          <button onClick={toggleFav} className="rounded-full border border-blue-700 bg-blue-900/40 px-3 py-1 text-xs text-cyan-100">{fav ? '★ В избранном' : '☆ В избранное'}</button>
           <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">● Принимает записи</span>
           {b.verified && <span className="rounded-full bg-blue-500/20 px-3 py-1 text-xs text-cyan-200">✓ Проверен SYNQR</span>}
         </div>
@@ -73,6 +74,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
       <h2 className="font-bold">Услуги</h2>
       {b.services.filter((s:any)=>s.active).length===0 && <div className="rounded-2xl bg-[#0B1E42] p-4 text-sm text-slate-400">Услуги пока не добавлены.</div>}
       {b.services.filter((s:any)=>s.active).map((s:any)=><button key={s.id} onClick={()=>{pick(s);document.getElementById('booking-area')?.scrollIntoView({behavior:'smooth'})}} className={'flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left '+(svc?.id===s.id?'border-cyan-400 bg-blue-900/60':'border-blue-900 bg-[#081A39]')}><span><b>{s.name}</b><span className="mt-1 block text-xs text-slate-400">{s.min} мин{s.desc?' · '+s.desc:''}</span></span><b className="whitespace-nowrap text-cyan-200">{rub(s.price)}</b></button>)}
+      <PromoList db={db} bizId={b.id} />
     </section>}
     {section==='team' && <section className="grid grid-cols-2 gap-3">{b.employees.filter((e:any)=>e.active).map((e:any)=><div key={e.id} className="rounded-2xl border border-blue-900 bg-[#081A39] p-3 text-center"><div className="mx-auto mb-2 h-20 w-20 overflow-hidden rounded-full bg-blue-900">{e.photo&&<img src={e.photo} className="h-full w-full object-cover"/>}</div><b>{e.name}</b><div className="text-xs text-slate-400">Специалист</div></div>)}{!b.employees.some((e:any)=>e.active)&&<p className="text-sm text-slate-400">Информация о команде появится позже.</p>}</section>}
     {section==='reviews' && <section className="space-y-3"><h2 className="font-bold">Отзывы</h2>{revs.length===0&&<p className="text-sm text-slate-400">Отзывов пока нет.</p>}{revs.map((x:any)=><div key={x.id} className="rounded-2xl border border-blue-900 bg-[#081A39] p-4 text-sm"><b>{x.clientName}</b> <Stars n={x.rating}/><div className="text-xs text-slate-500">{fmtD(x.date)}</div><p className="mt-2 text-slate-200">{x.text}</p></div>)}{canReview&&<div className="space-y-2 rounded-2xl border border-blue-900 bg-[#081A39] p-4"><div className="flex gap-1">{[1,2,3,4,5].map(n=><Pill key={n} on={rv.rating===n} onClick={()=>setRv({...rv,rating:n})}>{n}★</Pill>)}</div><Area l="Ваш отзыв" value={rv.text} onChange={(e:any)=>setRv({...rv,text:e.target.value})}/><Msg t={rm}/><button className={pri} onClick={sendReview}>Отправить отзыв</button></div>}</section>}
