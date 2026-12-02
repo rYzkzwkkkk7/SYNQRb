@@ -116,6 +116,7 @@ export const Qubi = ({ pose = 'wave', h = 80, className = '' }: any) => {
   const [src, setSrc] = useState(IMG[pose]), [ready, setReady] = useState(false)
   useEffect(() => {
     let alive = true
+    setReady(false)
     if (QUBI_CLEAN_CACHE[pose]) { setSrc(QUBI_CLEAN_CACHE[pose]); setReady(true); return }
     const source = IMG[pose]
     if (!source || typeof document === 'undefined') return
@@ -126,7 +127,7 @@ export const Qubi = ({ pose = 'wave', h = 80, className = '' }: any) => {
         canvas.width = img.naturalWidth
         canvas.height = img.naturalHeight
         const ctx = canvas.getContext('2d', { willReadFrequently: true })
-        if (!ctx) return
+        if (!ctx) { QUBI_CLEAN_CACHE[pose] = source; if (alive) { setSrc(source); setReady(true) }; return }
         ctx.drawImage(img, 0, 0)
         const frame = ctx.getImageData(0, 0, canvas.width, canvas.height)
         const cleaned = removeEdgeWhiteMatte(frame.data, canvas.width, canvas.height)
