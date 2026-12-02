@@ -331,6 +331,76 @@ create trigger syncore_inventory_movement_apply
 after insert on public.syncore_inventory_movements
 for each row execute function public.syncore_apply_inventory_movement();
 
+create or replace function public.syncore_validate_member()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+begin
+  if new.employee_id is not null and not exists (
+    select 1 from public.employees e where e.id = new.employee_id and e.business_id = new.business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists syncore_member_validate on public.syncore_members;
+create trigger syncore_member_validate
+before insert or update on public.syncore_members
+for each row execute function public.syncore_validate_member();
+
+create or replace function public.syncore_validate_finance_entry()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+begin
+  if new.employee_id is not null and not exists (
+    select 1 from public.employees e where e.id = new.employee_id and e.business_id = new.business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode = '23514';
+  end if;
+  if new.booking_id is not null and not exists (
+    select 1 from public.bookings b where b.id = new.booking_id and b.business_id = new.business_id
+  ) then
+    raise exception 'Booking does not belong to this business' using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists syncore_finance_entry_validate on public.syncore_finance_entries;
+create trigger syncore_finance_entry_validate
+before insert or update on public.syncore_finance_entries
+for each row execute function public.syncore_validate_finance_entry();
+
+create or replace function public.syncore_validate_task()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+begin
+  if new.employee_id is not null and not exists (
+    select 1 from public.employees e where e.id = new.employee_id and e.business_id = new.business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode = '23514';
+  end if;
+  if new.assigned_to is not null
+     and not exists (select 1 from public.businesses b where b.id = new.business_id and b.owner_id = new.assigned_to)
+     and not exists (select 1 from public.syncore_members m where m.business_id = new.business_id and m.user_id = new.assigned_to and m.status = 'active') then
+    raise exception 'Assigned user is not an active member of this business' using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists syncore_task_validate on public.syncore_tasks;
+create trigger syncore_task_validate
+before insert or update on public.syncore_tasks
+for each row execute function public.syncore_validate_task();
+
 create or replace function public.syncore_validate_payroll_item()
 returns trigger
 language plpgsql
@@ -540,11 +610,17 @@ create policy syncore_working_hours_read on public.working_hours for select to a
 using (public.syncore_has_permission(business_id,'schedule.view'));
 drop policy if exists syncore_working_hours_insert on public.working_hours;
 create policy syncore_working_hours_insert on public.working_hours for insert to authenticated
-with check (public.syncore_has_permission(business_id,'schedule.manage'));
+with check (
+  public.syncore_has_permission(business_id,'schedule.manage')
+  and (employee_id is null or exists(select 1 from public.employees e where e.id = working_hours.employee_id and e.business_id = working_hours.business_id))
+);
 drop policy if exists syncore_working_hours_update on public.working_hours;
 create policy syncore_working_hours_update on public.working_hours for update to authenticated
 using (public.syncore_has_permission(business_id,'schedule.manage'))
-with check (public.syncore_has_permission(business_id,'schedule.manage'));
+with check (
+  public.syncore_has_permission(business_id,'schedule.manage')
+  and (employee_id is null or exists(select 1 from public.employees e where e.id = working_hours.employee_id and e.business_id = working_hours.business_id))
+);
 drop policy if exists syncore_working_hours_delete on public.working_hours;
 create policy syncore_working_hours_delete on public.working_hours for delete to authenticated
 using (public.syncore_has_permission(business_id,'schedule.manage'));
@@ -553,6 +629,13 @@ drop policy if exists syncore_bookings_read on public.bookings;
 create policy syncore_bookings_read on public.bookings for select to authenticated
 using (public.syncore_has_permission(business_id,'schedule.view'));
 
+revoke all on function public.syncore_has_permission(uuid,text) from public, anon;
+revoke all on function public.syncore_is_owner(uuid) from public, anon;
+revoke all on function public.syncore_apply_inventory_movement() from public, anon;
+revoke all on function public.syncore_validate_member() from public, anon;
+revoke all on function public.syncore_validate_finance_entry() from public, anon;
+revoke all on function public.syncore_validate_task() from public, anon;
+revoke all on function public.syncore_validate_payroll_item() from public, anon;
 grant execute on function public.syncore_has_permission(uuid,text) to authenticated;
 grant execute on function public.syncore_is_owner(uuid) to authenticated;
 grant execute on function public.syncore_create_invite(uuid,text,text,uuid,text[]) to authenticated;
