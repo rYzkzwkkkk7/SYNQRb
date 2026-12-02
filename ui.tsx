@@ -165,8 +165,5 @@ export function Avatar({ b, cls = '' }: any) {
 // Адрес поддержки задаётся через VITE_SUPPORT_URL; пока он не настроен,
 // показываем честное сообщение вместо неработающей ссылки.
 export function Support({ label = 'Поддержка' }: any) {
-  const href = (import.meta as any).env?.VITE_SUPPORT_URL
-  return href
-    ? <a href={href} target="_blank" rel="noreferrer" className={sec + ' inline-flex items-center gap-2'}>{label}</a>
-    : <span className={sec + ' inline-flex items-center gap-2 opacity-70'} title="Контакт поддержки ещё не настроен">{label} · скоро</span>
+  return <a href="#/support" className={sec + ' inline-flex items-center gap-2'}>{label}</a>
 }
