@@ -6,15 +6,16 @@
 - Репозиторий: `rYzkzwkkkk7/SYNQRb`
 - Production branch: `main`
 - Production merge commit: `ae8abdab6ec8378e5b53572d0f94d837238e53f6`
-- Cloudflare deploy run: `46866107332` — успешно завершён.
+- Cloudflare deploy run: `46873517221` — успешно завершён.
 - Worker endpoint: `https://worker.kirill5mk25.workers.dev`
 - Source restore branch: `backup/pre-redesign-2026-12-01-final`. Это резервная копия исходников, не полный backup Supabase.
 
 ## Текущая работа
-- PR #34: аудит качества UI, отдельные модальные окна для админки/управления бизнесом/бронирования, исправления светлой и тёмной тем, очистка белой каймы QUBI.
-- Branch: `fix/ui-quality-audit-2026-12-02` (PR открыт, не считать production-обновлением до merge и успешного deploy).
-- Последняя проверка до merge: npm audit, unit tests, TypeScript, Vite build и Wrangler Worker dry-run проходят.
-- В рамках PR #34 схема Supabase не меняется, миграции не применяются.
+- PR #34 merged в `main`: аудит качества UI, отдельные модальные окна для админки/управления бизнесом/бронирования, исправления светлой и тёмной тем, очистка белой каймы QUBI.
+- Merge commit: `a19b047b47b54974ff2f2595746a1632988a7c6a`.
+- Cloudflare Production deploy run `46873517221` — успешно завершён.
+- npm audit, unit tests, TypeScript, Vite build и Wrangler Worker dry-run — успешно.
+- В рамках PR #34 схема Supabase не менялась, миграции не применялись.
 
 ## База данных
 - Проект Supabase: `bcneflgeixaplpogdsme`, регион eu-west-1.
