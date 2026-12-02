@@ -48,9 +48,6 @@ begin
 
   perform set_config('synqre.sys', '', true);
   return v_business;
-exception when others then
-  perform set_config('synqre.sys', '', true);
-  raise;
 end;
 $function$;
 
