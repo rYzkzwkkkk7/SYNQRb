@@ -13,7 +13,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const [ownerFrozenRemote, setOwnerFrozenRemote] = useState(false), [ownerStatusReady, setOwnerStatusReady] = useState(false)
   useEffect(() => { trackView(slug, src === 'qr' ? 'qr' : 'link') }, [slug])
   useEffect(() => { setDate(todayInZone(b?.timezone || 'Europe/Moscow')); setTime('') }, [b?.id, b?.timezone])
-  useEffect(() => { if (!sb || !b?.owner) { setOwnerStatusReady(true); return }; setOwnerStatusReady(false); sb.from('account_public_status').select('is_frozen,frozen_until').eq('user_id', b.owner).maybeSingle().then(({data}: any) => setOwnerFrozenRemote(!!data?.is_frozen && (!data.frozen_until || new Date(data.frozen_until) > new Date()))).finally(() => setOwnerStatusReady(true)) }, [b?.owner])
+  useEffect(() => { if (!sb || !b?.owner) { setOwnerStatusReady(true); return }; setOwnerStatusReady(false); sb.from('account_public_status').select('is_frozen,frozen_until').eq('user_id', b.owner).maybeSingle().then(({data}: any) => { setOwnerFrozenRemote(!!data?.is_frozen && (!data.frozen_until || new Date(data.frozen_until) > new Date())); setOwnerStatusReady(true) }, () => setOwnerStatusReady(true)) }, [b?.owner])
   if (!b || (b.status !== 'approved' && b.owner !== user?.id && user?.role !== 'ADMIN')) return <Empty t="Бизнес не найден или ещё не опубликован." />
   const link = location.origin + location.pathname + '#/b/' + b.slug
   const emps = svc ? b.employees.filter((e: any) => e.active && e.svc.includes(svc.id)) : []
@@ -60,7 +60,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   }
   const address = [b.city,b.addr].filter(Boolean).join(', ')
   const gallery = [b.img, ...b.employees.filter((e:any)=>e.active && e.photo).map((e:any)=>e.photo)].filter(Boolean)
-  return <div className="mx-auto max-w-4xl space-y-4 rounded-[30px] bg-[#020B2B] p-3 sm:p-5 text-white">
+  return <div className="mx-auto w-full max-w-6xl space-y-4 rounded-[30px] bg-[#020B2B] p-3 sm:p-5 text-white">
     <section className="overflow-hidden rounded-[26px] border border-blue-900 bg-[#061633]">
       <div className="relative h-44 sm:h-60 bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
         {b.banner && <img src={b.banner} alt={b.name+' — обложка'} className="h-full w-full object-cover"/>}

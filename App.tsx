@@ -128,6 +128,7 @@ export default function App() {
     const id = localStorage.getItem('synqr_session')
     setUser(db.users.find((u: any) => u.id === id) || null)
   }, [])
+  useEffect(() => { try { document.documentElement.dataset.synqrTheme = localStorage.getItem('synqr_profile_theme') === 'light' ? 'light' : 'dark' } catch { document.documentElement.dataset.synqrTheme = 'dark' } }, [])
   useEffect(() => {
     const w = (window as any).Telegram?.WebApp
     if (!w?.initData) return
@@ -159,7 +160,7 @@ export default function App() {
   useEffect(() => {
     if (!user || !st.ready) { seenLedger.current = null; return }
     const rows = db.ledger.filter((x: any) => x.userId === user.id)
-    const currentIds = new Set(rows.map((x: any) => String(x.id)))
+    const currentIds = new Set<string>(rows.map((x: any) => String(x.id)))
     if (!seenLedger.current || seenLedger.current.userId !== user.id) {
       seenLedger.current = { userId: user.id, ids: currentIds }
       return
@@ -204,7 +205,7 @@ export default function App() {
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
       {activeBlock && <div className="bg-red-100 text-red-800 text-sm px-4 py-2"><b>Аккаунт заблокирован.</b> {activeBlock.reason || 'Доступ к действиям временно ограничен.'} {activeBlock.until ? 'До ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'} Обратитесь в поддержку.</div>}
       {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
-      <header className="synqr-topbar px-4 md:px-8 py-4 flex items-center gap-4 md:gap-8">
+      {!['me','u','b'].includes(r[0]) && <header className="synqr-topbar px-4 md:px-8 py-4 flex items-center gap-4 md:gap-8">
         <a href="#/" aria-label="SYNQR — главная" className="flex items-center shrink-0 text-[22px] font-black tracking-tight">
           <span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span>
         </a>
@@ -216,9 +217,9 @@ export default function App() {
           <input className="w-full min-w-0 bg-transparent outline-none text-sm text-ink placeholder:text-slate-400" placeholder="Найти бизнес или услугу…" value={q} onChange={(e) => { setQ(e.target.value); if (r[0] !== '' && r[0] !== 'catalog') go('catalog') }} /></label>
         <a href={user ? '#/' + mine[0] : '#/auth'} className="hidden md:inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-brand/40"><Ico n="user" s={18}/>{user ? 'Профиль' : 'Войти'}</a>
         {user && <button aria-label={testMode ? "Вернуться владельцу" : "Выйти"} title={testMode ? "Вернуться в админ-панель" : "Выйти"} className="text-slate-500 shrink-0" onClick={testMode ? returnToOwner : out}><Ico n={testMode ? "arrow-left" : "logout"} s={20} /></button>}
-      </header>
+      </header>}
       {testMode && <div className="mx-auto max-w-6xl px-4 pt-3"><div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-3 text-sm text-amber-950"><div className="flex flex-wrap items-center justify-between gap-2"><span><b>Режим тестирования:</b> {testMode === 'CLIENT' ? 'обычный клиент' : 'обычный предприниматель'}. Вы вошли как отдельный пользователь без прав владельца.</span><span className="text-xs text-amber-800">Сессия владельца сохранена в этой вкладке</span></div><div className="flex flex-wrap gap-2"><button disabled={testMode === 'CLIENT'} className="rounded-xl border border-amber-300 bg-white px-3 py-2 font-semibold disabled:opacity-50" onClick={() => switchToTestAccount('CLIENT')}>Клиент</button><button disabled={testMode === 'BUSINESS'} className="rounded-xl border border-amber-300 bg-white px-3 py-2 font-semibold disabled:opacity-50" onClick={() => switchToTestAccount('BUSINESS')}>Бизнес</button><button className="rounded-xl bg-slate-900 px-4 py-2 font-semibold text-white" onClick={returnToOwner}>Админ-панель</button></div></div></div>}
-      <main className="synqr-main mx-auto px-4 md:px-8 space-y-6"><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
+      <main className={"synqr-main mx-auto space-y-6 "+(["me","u","b"].includes(r[0])?"synqr-main--profile":"px-4 md:px-8")}><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
       {toast !== null && <div className="fixed top-3 inset-x-0 z-40 flex justify-center pop pointer-events-none"><div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-brand to-aqua text-white pl-2 pr-5 py-2 shadow-xl"><Coin s={36} /><div><div className="font-black leading-none">+{toast} SYNQRE</div><div className="text-[11px] text-white/85">Бонус начислен</div></div></div></div>}
       <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30 md:hidden" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
         <div className="relative bg-white/95 backdrop-blur rounded-[28px] shadow-[0_10px_30px_-8px_rgba(21,94,239,.35)] border border-sky-100 flex items-end justify-between px-2 pt-3 pb-3">
