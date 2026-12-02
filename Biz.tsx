@@ -32,33 +32,57 @@ export default function Biz({ db, save, user, slug, src }: any) {
     save((d: any) => { d.reviews.push({ id: uid(), bizId: b.id, bookingId: canReview.id, clientId: user.id, clientName: user.name, rating: rv.rating, text: rv.text.trim(), date: todayInZone(b.timezone || 'Europe/Moscow') }) })
     setRv({ rating: 5, text: '' }); setRm('Готово! Отзыв опубликован.')
   }
-  return <>
-    {b.banner && <img src={b.banner} alt={b.name + ' — обложка'} className="w-full max-h-56 object-cover rounded-2xl" />}
-    <Logo b={b} big />
-    <div className="flex justify-between items-start gap-2"><div><h1 className="text-2xl font-black">{b.name}</h1><p className="text-sm text-slate-500">{b.cat} · {b.city}</p>{rt.n > 0 && <p className="text-sm"><Stars n={rt.avg} /> {rt.avg.toFixed(1)} ({rt.n})</p>}</div><button className={sec} onClick={toggleFav}>{fav ? '★ В избранном' : '☆ В избранное'}</button></div>
-    <p className="text-sm">{b.desc}</p>
-    <div className={card + ' text-sm space-y-1'}><div>📍 {b.city}{b.addr ? ', ' + b.addr : ''}</div><div>📞 {b.phone}</div><div>🕒 {b.days.map((d: number) => WD[d]).join(', ')}: {b.open}–{b.close} · время бизнеса ({b.timezone || 'Europe/Moscow'}){b.breakS && b.breakE ? ` (перерыв ${b.breakS}–${b.breakE})` : ''}</div></div>
-    <div className={card + ' space-y-2'}>
+  const [section, setSection] = useState('services')
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: b.name + ' · SYNQR', text: b.desc || 'Профиль бизнеса SYNQR', url: link })
+      else { await navigator.clipboard.writeText(link); setRes('Ссылка скопирована') }
+    } catch {}
+  }
+  const address = [b.city,b.addr].filter(Boolean).join(', ')
+  const gallery = [b.img, ...b.employees.filter((e:any)=>e.active && e.photo).map((e:any)=>e.photo)].filter(Boolean)
+  return <div className="mx-auto max-w-4xl space-y-4 rounded-[30px] bg-[#020B2B] p-3 sm:p-5 text-white">
+    <section className="overflow-hidden rounded-[26px] border border-blue-900 bg-[#061633]">
+      <div className="relative h-44 sm:h-60 bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
+        {b.banner && <img src={b.banner} alt={b.name+' — обложка'} className="h-full w-full object-cover"/>}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#020B2B] via-[#020B2B]/15 to-transparent"/>
+        <div className="absolute bottom-3 left-4 flex items-end gap-3">
+          <div className="h-20 w-20 overflow-hidden rounded-2xl border-2 border-cyan-300 bg-[#0A2250] shadow-xl">{b.img ? <img src={b.img} alt="" className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-3xl font-black">{b.name[0]}</div>}</div>
+          <div className="pb-1"><div className="text-[10px] font-bold tracking-[.2em] text-cyan-300">SYNQR BUSINESS</div><h1 className="text-xl sm:text-2xl font-black">{b.name}</h1><div className="text-xs text-slate-300">{b.cat} · {b.city}</div></div>
+        </div>
+      </div>
+      <div className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          {rt.n>0 && <span className="text-amber-300">★ <b>{rt.avg.toFixed(1)}</b> <span className="text-slate-400">({rt.n} отзывов)</span></span>}
+          <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">● Принимает записи</span>
+          {b.verified && <span className="rounded-full bg-blue-500/20 px-3 py-1 text-xs text-cyan-200">✓ Проверен SYNQR</span>}
+        </div>
+        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{b.desc || 'Информация о компании скоро появится.'}</p>
+        <div className="grid grid-cols-3 gap-2">
+          <a href={b.phone ? 'tel:'+b.phone : '#'} className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">☎</span>Связь</a>
+          <a href={address ? 'https://maps.google.com/?q='+encodeURIComponent(address) : '#'} target="_blank" rel="noreferrer" className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">⌖</span>Адрес</a>
+          <button onClick={share} className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">↗</span>Поделиться</button>
+        </div>
+        <button onClick={()=>{setSection('services');document.getElementById('booking-area')?.scrollIntoView({behavior:'smooth'})}} className="w-full rounded-2xl bg-gradient-to-r from-[#064BFF] to-[#00AEEF] py-4 font-black text-white shadow-[0_12px_30px_-14px_#008BFF]">▦ Записаться</button>
+      </div>
+    </section>
+    <div className="flex gap-2 overflow-x-auto rounded-2xl border border-blue-900 bg-[#061633] p-2">
+      {([['services','Услуги'],['team','О команде'],['reviews','Отзывы'],['gallery','Галерея']] as any[]).map(([k,l])=><button key={k} onClick={()=>setSection(k)} className={'shrink-0 rounded-xl px-4 py-2 text-sm font-semibold '+(section===k?'bg-blue-600 text-white':'text-slate-300')}>{l}</button>)}
+    </div>
+    {section==='services' && <section className="space-y-3">
       <h2 className="font-bold">Услуги</h2>
-      {b.services.filter((s: any) => s.active).length === 0 && <p className="text-sm text-slate-500">Услуги пока не добавлены.</p>}
-      {b.services.filter((s: any) => s.active).map((s: any) => <button key={s.id} onClick={() => pick(s)} className={'w-full flex justify-between text-left p-3 rounded-xl border ' + (svc?.id === s.id ? 'border-brand bg-brand/5' : 'border-slate-200')}><span>{s.name}<span className="block text-xs text-slate-500">{s.min} мин{s.desc ? ' · ' + s.desc : ''}</span></span><b>{rub(s.price)}</b></button>)}
-    </div>
-    <PromoList db={db} bizId={b.id} />
-    {b.employees.some((e: any) => e.active) && <div className={card + ' text-sm'}><b>Специалисты:</b> {b.employees.filter((e: any) => e.active).map((e: any) => e.name).join(', ')}</div>}
-    {svc && <div className={card + ' space-y-3'}>
-      <h2 className="font-bold">Запись: {svc.name}</h2>
-      {emps.length > 0 && <div className="flex gap-2 flex-wrap">{emps.map((e: any) => <Pill key={e.id} on={curEmp?.id === e.id} onClick={() => { setEmp(e.id); setTime('') }}>{e.name}</Pill>)}</div>}
-      <Field l="Дата (время бизнеса)" type="date" min={todayInZone(b.timezone || 'Europe/Moscow')} value={date} onChange={(e: any) => { setDate(e.target.value); setTime('') }} />
-      {slots.length === 0 ? <p className="text-sm text-slate-500">На эту дату нет свободного времени (выходной, перерыв или всё занято).</p> : <div className="flex flex-wrap gap-2">{slots.map((t) => <Pill key={t} on={t === time} onClick={() => setTime(t)}>{t}</Pill>)}</div>}
-      <button className={pri + ' w-full'} onClick={book}>{user ? 'Записаться' : 'Войти и записаться'}</button>
-    </div>}
-    <Msg t={res} />
-    <div className={card + ' space-y-3'}>
-      <h2 className="font-bold">Отзывы</h2>
-      {revs.length === 0 && <p className="text-sm text-slate-500">Отзывов пока нет. Оставить отзыв можно после завершённой записи.</p>}
-      {revs.map((x: any) => <div key={x.id} className="text-sm"><b>{x.clientName}</b> <Stars n={x.rating} /><div className="text-xs text-slate-400">{fmtD(x.date)}</div><p>{x.text}</p></div>)}
-      {canReview && <div className="space-y-2 border-t pt-3"><div className="flex gap-1">{[1, 2, 3, 4, 5].map((n) => <Pill key={n} on={rv.rating === n} onClick={() => setRv({ ...rv, rating: n })}>{n}★</Pill>)}</div><Area l="Ваш отзыв" value={rv.text} onChange={(e: any) => setRv({ ...rv, text: e.target.value })} /><Msg t={rm} /><button className={pri} onClick={sendReview}>Отправить отзыв</button></div>}
-    </div>
-    <QR link={link} id={'qr-' + b.id} name={'synqr-' + b.slug} />
-  </>
+      {b.services.filter((s:any)=>s.active).length===0 && <div className="rounded-2xl bg-[#0B1E42] p-4 text-sm text-slate-400">Услуги пока не добавлены.</div>}
+      {b.services.filter((s:any)=>s.active).map((s:any)=><button key={s.id} onClick={()=>{pick(s);document.getElementById('booking-area')?.scrollIntoView({behavior:'smooth'})}} className={'flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left '+(svc?.id===s.id?'border-cyan-400 bg-blue-900/60':'border-blue-900 bg-[#081A39]')}><span><b>{s.name}</b><span className="mt-1 block text-xs text-slate-400">{s.min} мин{s.desc?' · '+s.desc:''}</span></span><b className="whitespace-nowrap text-cyan-200">{rub(s.price)}</b></button>)}
+    </section>}
+    {section==='team' && <section className="grid grid-cols-2 gap-3">{b.employees.filter((e:any)=>e.active).map((e:any)=><div key={e.id} className="rounded-2xl border border-blue-900 bg-[#081A39] p-3 text-center"><div className="mx-auto mb-2 h-20 w-20 overflow-hidden rounded-full bg-blue-900">{e.photo&&<img src={e.photo} className="h-full w-full object-cover"/>}</div><b>{e.name}</b><div className="text-xs text-slate-400">Специалист</div></div>)}{!b.employees.some((e:any)=>e.active)&&<p className="text-sm text-slate-400">Информация о команде появится позже.</p>}</section>}
+    {section==='reviews' && <section className="space-y-3"><h2 className="font-bold">Отзывы</h2>{revs.length===0&&<p className="text-sm text-slate-400">Отзывов пока нет.</p>}{revs.map((x:any)=><div key={x.id} className="rounded-2xl border border-blue-900 bg-[#081A39] p-4 text-sm"><b>{x.clientName}</b> <Stars n={x.rating}/><div className="text-xs text-slate-500">{fmtD(x.date)}</div><p className="mt-2 text-slate-200">{x.text}</p></div>)}{canReview&&<div className="space-y-2 rounded-2xl border border-blue-900 bg-[#081A39] p-4"><div className="flex gap-1">{[1,2,3,4,5].map(n=><Pill key={n} on={rv.rating===n} onClick={()=>setRv({...rv,rating:n})}>{n}★</Pill>)}</div><Area l="Ваш отзыв" value={rv.text} onChange={(e:any)=>setRv({...rv,text:e.target.value})}/><Msg t={rm}/><button className={pri} onClick={sendReview}>Отправить отзыв</button></div>}</section>}
+    {section==='gallery' && <section className="grid grid-cols-2 gap-2">{gallery.map((src:string,i:number)=><img key={i} src={src} className="aspect-square w-full rounded-2xl object-cover"/>)}{!gallery.length&&<p className="text-sm text-slate-400">Фотографии пока не добавлены.</p>}</section>}
+    <section id="booking-area" className="space-y-3 rounded-[26px] border border-blue-800 bg-[#071832] p-4">
+      <h2 className="text-lg font-black">Онлайн-запись</h2>
+      {svc ? <><div className="font-semibold text-cyan-200">{svc.name}</div>{emps.length>0&&<div className="flex flex-wrap gap-2">{emps.map((e:any)=><Pill key={e.id} on={curEmp?.id===e.id} onClick={()=>{setEmp(e.id);setTime('')}}>{e.name}</Pill>)}</div>}<Field l="Дата (время бизнеса)" type="date" min={todayInZone(b.timezone||'Europe/Moscow')} value={date} onChange={(e:any)=>{setDate(e.target.value);setTime('')}}/>{slots.length===0?<p className="text-sm text-slate-400">На эту дату нет свободного времени.</p>:<div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===time} onClick={()=>setTime(t)}>{t}</Pill>)}</div>}<button className={pri+' w-full'} onClick={book}>{user?'Подтвердить запись':'Войти и записаться'}</button><button className={sec+' w-full'} onClick={()=>setSvc(null)}>Выбрать другую услугу</button></>:<p className="text-sm text-slate-400">Выберите услугу выше, чтобы увидеть свободное время.</p>}
+      <Msg t={res}/>
+    </section>
+    <section className="rounded-[26px] border border-blue-900 bg-[#071832] p-4 text-sm"><div>📍 {address || 'Адрес не указан'}</div><div className="mt-1">☎ {b.phone || 'Телефон не указан'}</div><div className="mt-1">◷ {b.days.map((d:number)=>WD[d]).join(', ')}: {b.open}–{b.close} · {b.timezone||'Europe/Moscow'}</div>{b.breakS&&b.breakE&&<div className="text-xs text-slate-400">Перерыв {b.breakS}–{b.breakE}</div>}</section>
+    <QR link={link} id={'qr-'+b.id} name={'synqr-'+b.slug}/>
+  </div>
 }
