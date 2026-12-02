@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sb, run } from './store'
 import { ImageUpload } from './Upload'
-import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots } from './ui'
+import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go } from './ui'
 import { todayInZone } from './time.js'
 
 const panel = 'rounded-[26px] border border-[#1E3C70] bg-[linear-gradient(145deg,#0C1C3C,#071329)] text-white shadow-[0_14px_36px_-20px_rgba(0,100,255,.55)]'
@@ -21,6 +21,12 @@ export default function Me({ db, save, user }: any) {
   const [cover, setCover] = useState('')
   const [visibility, setVisibility] = useState('public')
   const [rs, setRs] = useState<any>(null), [nd, setNd] = useState(today()), [nt, setNt] = useState(''), [m, setM] = useState('')
+  const [theme, setTheme] = useState<'dark'|'light'>(() => { try { return localStorage.getItem('synqr_profile_theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' } })
+  const [editTarget, setEditTarget] = useState<'avatar'|'cover'|null>(null)
+  const [editProfile, setEditProfile] = useState(false)
+  const [editNameDraft, setEditNameDraft] = useState('')
+  const [editBioDraft, setEditBioDraft] = useState('')
+  useEffect(() => { document.documentElement.dataset.synqrTheme = theme; try { localStorage.setItem('synqr_profile_theme', theme) } catch {} }, [theme])
 
   const p = db.prof[user.id] || {}
   const [f, setF] = useState({ name: p.name || user.name || '', phone: p.phone || '', city: p.city || '', avatar: p.avatar || '' })
