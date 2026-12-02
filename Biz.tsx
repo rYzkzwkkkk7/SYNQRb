@@ -60,7 +60,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   }
   const address = [b.city,b.addr].filter(Boolean).join(', ')
   const gallery = [b.img, ...b.employees.filter((e:any)=>e.active && e.photo).map((e:any)=>e.photo)].filter(Boolean)
-  return <div className="mx-auto max-w-4xl space-y-4 rounded-[30px] bg-[#020B2B] p-3 sm:p-5 text-white">
+  return <div className="mx-auto w-full max-w-6xl space-y-4 rounded-[30px] bg-[#020B2B] p-3 sm:p-5 text-white">
     <section className="overflow-hidden rounded-[26px] border border-blue-900 bg-[#061633]">
       <div className="relative h-44 sm:h-60 bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
         {b.banner && <img src={b.banner} alt={b.name+' — обложка'} className="h-full w-full object-cover"/>}
