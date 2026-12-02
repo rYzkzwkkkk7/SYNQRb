@@ -568,3 +568,9 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 :root[data-synqr-theme="dark"] .synqr-business-manager-modal .text-amber-700 {
   color:#FFE7B0 !important;
 }
+
+:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-white/95"] {
+  background:rgba(7,24,55,.94) !important;
+  color:#EAF2FF !important;
+  border-color:rgba(67,132,220,.28) !important;
+}
