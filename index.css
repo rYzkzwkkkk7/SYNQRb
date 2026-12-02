@@ -580,3 +580,8 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
   background:#EAF3FF !important;
   color:#155EEF !important;
 }
+
+.synqr-profile-online.synqr-status-unknown span {
+  background:#94A3B8 !important;
+  box-shadow:none !important;
+}
