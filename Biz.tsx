@@ -13,7 +13,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const [ownerFrozenRemote, setOwnerFrozenRemote] = useState(false), [ownerStatusReady, setOwnerStatusReady] = useState(false)
   useEffect(() => { trackView(slug, src === 'qr' ? 'qr' : 'link') }, [slug])
   useEffect(() => { setDate(todayInZone(b?.timezone || 'Europe/Moscow')); setTime('') }, [b?.id, b?.timezone])
-  useEffect(() => { if (!sb || !b?.owner) { setOwnerStatusReady(true); return }; setOwnerStatusReady(false); sb.from('account_public_status').select('is_frozen,frozen_until').eq('user_id', b.owner).maybeSingle().then(({data}: any) => setOwnerFrozenRemote(!!data?.is_frozen && (!data.frozen_until || new Date(data.frozen_until) > new Date()))).finally(() => setOwnerStatusReady(true)) }, [b?.owner])
+  useEffect(() => { if (!sb || !b?.owner) { setOwnerStatusReady(true); return }; setOwnerStatusReady(false); sb.from('account_public_status').select('is_frozen,frozen_until').eq('user_id', b.owner).maybeSingle().then(({data}: any) => { setOwnerFrozenRemote(!!data?.is_frozen && (!data.frozen_until || new Date(data.frozen_until) > new Date())); setOwnerStatusReady(true) }, () => setOwnerStatusReady(true)) }, [b?.owner])
   if (!b || (b.status !== 'approved' && b.owner !== user?.id && user?.role !== 'ADMIN')) return <Empty t="Бизнес не найден или ещё не опубликован." />
   const link = location.origin + location.pathname + '#/b/' + b.slug
   const emps = svc ? b.employees.filter((e: any) => e.active && e.svc.includes(svc.id)) : []
