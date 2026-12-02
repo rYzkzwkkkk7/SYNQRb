@@ -17,7 +17,7 @@ const useRoute = () => {
   useEffect(() => { const f = () => setH(location.hash || '#/'); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   return h.slice(2).split('/')
 }
-const mapU = (u: any) => !u ? null : { id: u.id, email: u.email, name: u.user_metadata?.name || u.email, role: u.app_metadata?.role === 'ADMIN' ? 'ADMIN' : u.user_metadata?.role === 'BUSINESS' ? 'BUSINESS' : 'CLIENT' }
+const mapU = (u: any) => !u ? null : { id: u.id, email: u.email, name: u.user_metadata?.name || u.email, role: 'CLIENT' }
 
 const applyAuthUser = (u: any, setUser: (v: any) => void) => {
   const base = mapU(u)
@@ -215,20 +215,33 @@ export default function App() {
 }
 
 function Auth({ db, save, setUser, pre }: any) {
-  const [mode, setMode] = useState(pre ? 'register' : 'login')
+  const [mode, setMode] = useState(pre ? 'register' : 'choose')
+  const [loginKind, setLoginKind] = useState<'regular' | 'admin'>('regular')
   const [f, setF] = useState<any>({ email: '', pass: '', name: '', role: pre === 'business' ? 'BUSINESS' : 'CLIENT', company: '', cat: db.cats[0], city: '', addr: '', phone: '', desc: '' })
   const [msg, setMsg] = useState('')
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
   const done = async (u: any) => {
     let final = u
-    // Resolve the authoritative database role before choosing the post-login route.
-    // Auth metadata may still say CLIENT/BUSINESS for an account promoted to OWNER.
+    // The database profile is the single source of truth for account roles.
     if (sb) {
-      const { data } = await sb.from('profiles').select('role,full_name').eq('id', u.id).maybeSingle()
-      if (data) final = { ...u, role: data.role, name: data.full_name || u.name }
+      const { data, error } = await sb.from('profiles').select('role,full_name').eq('id', u.id).maybeSingle()
+      if (error || !data) {
+        await sb.auth.signOut()
+        return setMsg('Не удалось проверить роль аккаунта. Попробуйте войти ещё раз.')
+      }
+      final = { ...u, role: data.role, name: data.full_name || u.name }
+    }
+    const isAdmin = ['ADMIN', 'OWNER'].includes(final.role)
+    if (loginKind === 'admin' && !isAdmin) {
+      if (sb) await sb.auth.signOut()
+      return setMsg('У этого аккаунта нет статуса администратора. Используйте обычный вход.')
+    }
+    if (loginKind === 'regular' && isAdmin) {
+      if (sb) await sb.auth.signOut()
+      return setMsg('Этот аккаунт имеет статус администратора. Войдите через кнопку «Войти как администратор».')
     }
     setUser(final)
-    go(final.role === 'BUSINESS' ? 'cab' : ['ADMIN', 'OWNER'].includes(final.role) ? 'admin' : '')
+    go(final.role === 'BUSINESS' ? 'cab' : isAdmin ? 'admin' : '')
   }
   const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) }, id)
 
@@ -265,9 +278,20 @@ function Auth({ db, save, setUser, pre }: any) {
     } catch (e: any) { setMsg(e.message) }
   }
 
+  if (mode === 'choose') return (
+    <div className={card + ' space-y-4'}>
+      <div><h1 className="text-xl font-bold">Добро пожаловать в SYNQR</h1><p className="text-sm text-slate-500 mt-1">Выберите способ входа в аккаунт.</p></div>
+      <button className={pri + ' w-full'} onClick={() => { setLoginKind('regular'); setMode('login'); setMsg('') }}>Войти</button>
+      <button className={sec + ' w-full'} onClick={() => { setLoginKind('admin'); setMode('login'); setMsg('') }}>Войти как администратор</button>
+      <div className="text-center text-sm"><button className="text-brand font-semibold" onClick={() => { setLoginKind('regular'); setMode('register'); setMsg('') }}>Создать аккаунт</button></div>
+    </div>
+  )
+
   return (
     <div className={card + ' space-y-3'}>
-      <h1 className="text-xl font-bold">{mode === 'login' ? 'Вход' : mode === 'register' ? 'Регистрация' : 'Восстановление пароля'}</h1>
+      <h1 className="text-xl font-bold">{mode === 'login' ? (loginKind === 'admin' ? 'Вход администратора' : 'Вход') : mode === 'register' ? 'Регистрация' : 'Восстановление пароля'}</h1>
+      {mode === 'login' && <p className="text-xs text-slate-500">{loginKind === 'admin' ? 'Доступ только для аккаунтов со статусом ADMIN.' : 'Войдите как клиент или предприниматель.'}</p>}
+      {mode === 'login' && <button className="text-xs text-brand text-left" onClick={() => { setMode('choose'); setMsg('') }}>← Назад к выбору входа</button>}
       {mode === 'register' && <div className="flex gap-2"><Pill on={f.role === 'CLIENT'} onClick={() => setF({ ...f, role: 'CLIENT' })}>Я клиент</Pill><Pill on={f.role === 'BUSINESS'} onClick={() => setF({ ...f, role: 'BUSINESS' })}>Я предприниматель</Pill></div>}
       {mode === 'register' && <Field l={f.role === 'BUSINESS' ? 'Имя владельца' : 'Имя'} value={f.name} onChange={set('name')} />}
       <Field l="Email" type="email" value={f.email} onChange={set('email')} />
@@ -282,7 +306,7 @@ function Auth({ db, save, setUser, pre }: any) {
       {msg && <p className={'text-sm ' + (msg.startsWith('Письмо') ? 'text-aqua' : 'text-red-600')}>{msg}</p>}
       <button className={pri + ' w-full'} onClick={submit}>{mode === 'login' ? 'Войти' : mode === 'register' ? 'Создать аккаунт' : 'Отправить письмо'}</button>
       <div className="flex justify-between text-sm text-brand">
-        <button onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Создать аккаунт' : 'Уже есть аккаунт'}</button>
+        {mode !== 'reset' && <button onClick={() => { setMode(mode === 'login' ? 'register' : 'choose'); setLoginKind('regular'); setMsg('') }}>{mode === 'login' ? 'Создать аккаунт' : 'Уже есть аккаунт'}</button>}
         <button onClick={() => setMode('reset')}>Забыли пароль?</button>
       </div>
       {!sb && <p className="text-xs text-slate-400">Демо: biz@synqr.demo / demo123 (предприниматель), admin@synqr.demo / admin123 (админ).</p>}
