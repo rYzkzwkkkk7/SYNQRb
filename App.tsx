@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { sb, useDB, run } from './store'
+import FrozenScreen from './FrozenScreen'
 import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Coin, Qubi } from './ui'
 
 const Promo = lazy(() => import('./Promo'))
@@ -175,8 +176,7 @@ export default function App() {
   const activeBlock = user ? db.blocks.find((b: any) => b.user_id === user.id && !b.lifted_at && (!b.until || new Date(b.until) > new Date())) : null
   let page: any
   if (!st.ready) page = <Empty t="Загрузка…" />
-  else if (activeBlock && ['cab', 'me', 'admin', 'wallet', 'qr', 'nexus'].includes(r[0])) page = <div className={card}>Аккаунт заблокирован. {activeBlock.reason || 'Доступ к действиям ограничен.'} {activeBlock.until ? 'Блокировка действует до ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'}</div>
-  else if (r[0] === 'u') page = <PublicMemberProfile syname={r[1]} />
+  else if (r[0] === 'u') page = <PublicMemberProfile syname={r[1]} user={user} db={db} />
   else if (r[0] === 'support') page = !user
     ? <div className={card + ' space-y-3'}><h1 className="text-xl font-black">Поддержка SYNQR</h1><p className="text-sm text-slate-500">Войдите в аккаунт, чтобы создать обращение и вести переписку с командой SYNQR.</p><a href="#/auth" className={pri + ' inline-flex'}>Войти или зарегистрироваться</a></div>
     : ['ADMIN', 'OWNER'].includes(user.role) ? <SupportDeskPage user={user} /> : <SupportCenterPage user={user} />
@@ -196,6 +196,8 @@ export default function App() {
   const tab = (p: string, icon: string, label: string, dot = false) => <a href={'#/' + p} className={'relative flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold ' + (r[0] === p || (p === '' && r[0] === 'catalog') ? 'text-brand' : 'text-slate-500')}>
     <Ico n={icon} s={24} />{label}{dot && <span className="absolute top-0 right-[26%] w-2 h-2 rounded-full bg-red-500" />}
     {(r[0] === p || (p === '' && r[0] === 'catalog')) && <span className="absolute -bottom-2 h-[3px] w-9 rounded-full bg-brand" />}</a>
+  if (activeBlock) return <FrozenScreen reason={activeBlock.reason} until={activeBlock.until} />
+
   return (
     <div className="synqr-shell min-h-screen w-full pb-28 md:pb-10">
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
