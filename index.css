@@ -160,3 +160,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 body:before{content:"❄      ✧             ❄          ✦       ❄";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.035;color:#58AFFF;font-size:clamp(24px,4vw,48px);letter-spacing:clamp(18px,5vw,70px);line-height:3.4;overflow:hidden}
 :root[data-synqr-theme="light"] body:before{color:#155EEF;opacity:.025}
 .synqr-shell{position:relative;z-index:1}
+
+/* Edge-to-edge cover with a readable centered content column below it. */
+.synqr-profile-page{padding-left:0!important;padding-right:0!important}
+.synqr-profile-inner{width:100%!important;max-width:none!important;margin:0!important}
+.synqr-profile-identity,.synqr-profile-stats,.synqr-profile-businesses,.synqr-profile-actions-grid,.synqr-profile-nexus-link,.synqr-profile-subpage{width:calc(100% - clamp(24px,8vw,112px));max-width:1240px;margin-left:auto;margin-right:auto}
+.synqr-profile-hero{width:100%}
+.synqr-profile-cover{width:100%;max-width:none}
+@media(max-width:600px){
+ .synqr-profile-identity,.synqr-profile-stats,.synqr-profile-businesses,.synqr-profile-actions-grid,.synqr-profile-nexus-link,.synqr-profile-subpage{width:calc(100% - 24px)}
+}
