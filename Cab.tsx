@@ -76,7 +76,21 @@ export default function Cab({ db, save, user }: any) {
   const days = [...new Set(bk.map((x: any) => x.date))].sort() as string[]
   const tabs = [['dash', 'Обзор'], ['profile', 'Бизнес'], ['svc', 'Услуги'], ['sched', 'Расписание'], ['team', 'Команда'], ['bk', 'Записи'], ['qr', 'QR'], ['plan', 'Тариф'], ['support', 'Поддержка']]
   return <>
-    <div className="flex justify-between items-center gap-2"><h1 className="text-xl font-bold">{mine.name}</h1><Badge t={BS[mine.status]} /></div>
+    <section className="overflow-hidden rounded-[28px] border border-blue-100 bg-white shadow-[0_14px_34px_-22px_rgba(21,94,239,.4)]">
+      <div className="relative h-36 sm:h-48 bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
+        {mine.banner && <img src={mine.banner} alt="" className="h-full w-full object-cover"/>}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#020B2B]/75 to-transparent"/>
+        <button onClick={()=>setTab('profile')} className="absolute right-3 top-3 rounded-full border border-white/50 bg-black/30 px-3 py-2 text-xs font-semibold text-white">Изменить баннер</button>
+      </div>
+      <div className="relative px-4 pb-4 -mt-10">
+        <div className="flex items-end gap-3">
+          <div className="h-20 w-20 overflow-hidden rounded-2xl border-4 border-white bg-blue-50 shadow-lg">{mine.img ? <img src={mine.img} alt="" className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-3xl font-black text-blue-600">{mine.name?.[0]}</div>}</div>
+          <div className="min-w-0 flex-1 pb-1"><h1 className="truncate text-xl font-black text-[#10234A]">{mine.name}</h1><div className="text-xs text-slate-500">{mine.cat} · {mine.city}</div><div className="mt-1"><Badge t={BS[mine.status]}/></div></div>
+          <button onClick={()=>setTab('profile')} className="mb-1 rounded-xl border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700">Редактировать</button>
+        </div>
+        {mine.desc && <p className="mt-3 text-sm text-slate-600">{mine.desc}</p>}
+      </div>
+    </section>
     {ownedBusinesses.length > 1 && <div className={card + ' space-y-1'}><label className="text-xs text-slate-500">Активный бизнес</label><select className={inp} value={mine.id} onChange={(e) => setSelectedBiz(e.target.value)}>{ownedBusinesses.map((b:any) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>}
     <a href="#/nexus" className={sec + ' block text-center'}>NEXUS — связи и партнёрства ↗</a>
     {mine.status !== 'approved' && <p className="text-sm text-amber-700 bg-amber-50 rounded-xl p-3">{mine.status === 'pending' ? 'Компания на проверке: клиенты увидят её в каталоге после одобрения администратором.' : 'Компания не опубликована (' + BS[mine.status].toLowerCase() + '). Обратитесь в раздел «Поддержка» в верхней части экрана.'}</p>}
