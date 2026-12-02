@@ -71,7 +71,7 @@ async function getOwnedAndMemberBusinesses(userId:string):Promise<Business[]>{
 }
 async function loadWorkspace(businessId:string):Promise<Workspace>{
   if(!sb) throw new Error('Подключение к базе данных недоступно.')
-  const names=['bookings','services','employees','employee_services','syncore_members','syncore_invites','syncore_finance_entries','syncore_budgets','syncore_debts','syncore_payroll_periods','syncore_payroll_items','syncore_tasks','syncore_inventory_items','syncore_inventory_movements','syncore_settings']
+  const names=['bookings','services','employees','syncore_members','syncore_invites','syncore_finance_entries','syncore_budgets','syncore_debts','syncore_payroll_periods','syncore_payroll_items','syncore_tasks','syncore_inventory_items','syncore_inventory_movements','syncore_settings']
   const results=await Promise.all(names.map(n=>{
     let q=sb.from(n).select('*').eq('business_id',businessId)
     if(n==='bookings') q=q.order('starts_at',{ascending:false}).limit(500)
@@ -83,10 +83,17 @@ async function loadWorkspace(businessId:string):Promise<Workspace>{
   const failed=results.find((r:any)=>r.error)
   if(failed?.error) throw failed.error
   const rows=results.map((r:any)=>r.data||[])
+  const employeeIds=rows[2].map((employee:any)=>employee.id)
+  let employeeServices:any[]=[]
+  if(employeeIds.length){
+    const links=await sb.from('employee_services').select('employee_id,service_id').in('employee_id',employeeIds)
+    if(links.error) throw links.error
+    employeeServices=links.data||[]
+  }
   return {
-    bookings:rows[0],services:rows[1],employees:rows[2],employeeServices:rows[3],members:rows[4],invites:rows[5],
-    finance:rows[6],budgets:rows[7],debts:rows[8],periods:rows[9],payroll:rows[10],tasks:rows[11],
-    inventory:rows[12],movements:rows[13],settings:rows[14][0]||null
+    bookings:rows[0],services:rows[1],employees:rows[2],employeeServices,members:rows[3],invites:rows[4],
+    finance:rows[5],budgets:rows[6],debts:rows[7],periods:rows[8],payroll:rows[9],tasks:rows[10],
+    inventory:rows[11],movements:rows[12],settings:rows[13][0]||null
   }
 }
 
