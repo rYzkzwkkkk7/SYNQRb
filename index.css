@@ -560,3 +560,10 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 :root[data-synqr-theme="light"] .synqr-business-public .synqr-business-content .text-cyan-100 {
   color:#087F8C !important;
 }
+
+:root[data-synqr-theme="dark"] .synqr-business-manager-modal .text-\\[\\#10234A\\] {
+  color:#F4F8FF !important;
+}
+:root[data-synqr-theme="dark"] .synqr-business-manager-modal .text-amber-700 {
+  color:#FFE7B0 !important;
+}
