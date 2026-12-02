@@ -8,6 +8,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const b = db.biz.find((x: any) => x.slug === slug)
   const [svc, setSvc] = useState<any>(null), [emp, setEmp] = useState(''), [date, setDate] = useState(todayInZone(b?.timezone || 'Europe/Moscow')), [time, setTime] = useState(''), [res, setRes] = useState('')
   const [rv, setRv] = useState({ rating: 5, text: '' }), [rm, setRm] = useState('')
+  const [section, setSection] = useState('services')
   useEffect(() => { trackView(slug, src === 'qr' ? 'qr' : 'link') }, [slug])
   useEffect(() => { setDate(todayInZone(b?.timezone || 'Europe/Moscow')); setTime('') }, [b?.id, b?.timezone])
   if (!b || (b.status !== 'approved' && b.owner !== user?.id && user?.role !== 'ADMIN')) return <Empty t="Бизнес не найден или ещё не опубликован." />
@@ -32,7 +33,6 @@ export default function Biz({ db, save, user, slug, src }: any) {
     save((d: any) => { d.reviews.push({ id: uid(), bizId: b.id, bookingId: canReview.id, clientId: user.id, clientName: user.name, rating: rv.rating, text: rv.text.trim(), date: todayInZone(b.timezone || 'Europe/Moscow') }) })
     setRv({ rating: 5, text: '' }); setRm('Готово! Отзыв опубликован.')
   }
-  const [section, setSection] = useState('services')
   const share = async () => {
     try {
       if (navigator.share) await navigator.share({ title: b.name + ' · SYNQR', text: b.desc || 'Профиль бизнеса SYNQR', url: link })
