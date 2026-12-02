@@ -6,7 +6,7 @@ import { ImageUpload } from './Upload'
 
 export default function Cab({ db, save, user }: any) {
   const ownedBusinesses = db.biz.filter((b: any) => b.owner === user.id)
-  const [selectedBiz, setSelectedBiz] = useState('')
+  const [selectedBiz, setSelectedBiz] = useState(''), [businessPickerOpen, setBusinessPickerOpen] = useState(false)
   const mine = ownedBusinesses.find((b: any) => b.id === selectedBiz) || ownedBusinesses[0]
   const [tab, setTab] = useState('dash'), [sectionOpen, setSectionOpen] = useState(false), [msg, setMsg] = useState(''), [sel, setSel] = useState(''), [view, setView] = useState('list'), [eid, setEid] = useState('')
   const [f, setF] = useState<any>(mine || { name: '', cat: db.cats[0], desc: '', addr: '', phone: '', city: '', ownerName: user.name, img: '', timezone: 'Europe/Moscow' })
@@ -92,7 +92,7 @@ export default function Cab({ db, save, user }: any) {
         {mine.desc && <p className="mt-3 text-sm text-slate-600">{mine.desc}</p>}
       </div>
     </section>
-    {ownedBusinesses.length > 1 && <div className={card + ' space-y-1'}><label className="text-xs text-slate-500">Активный бизнес</label><select className={inp} value={mine.id} onChange={(e) => setSelectedBiz(e.target.value)}>{ownedBusinesses.map((b:any) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>}
+    {ownedBusinesses.length > 1 && <button type="button" className={sec + ' w-full'} onClick={()=>setBusinessPickerOpen(true)}>Сменить бизнес · {mine.name}</button>}
     <a href="#/nexus" className={sec + ' block text-center'}>NEXUS — связи и партнёрства ↗</a>
     {mine.status !== 'approved' && <p className="text-sm text-amber-700 bg-amber-50 rounded-xl p-3">{mine.status === 'pending' ? 'Компания на проверке: клиенты увидят её в каталоге после одобрения администратором.' : 'Компания не опубликована (' + BS[mine.status].toLowerCase() + '). Обратитесь в раздел «Поддержка» в верхней части экрана.'}</p>}
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 synqr-cab-section-menu">{tabs.map(([k, l]) => <button key={k} type="button" onClick={() => { if (k === 'support') { go('support'); return } setTab(k); setSectionOpen(true); setMsg('') }} className="synqr-cab-section-item"><span>{({dash:'▦',profile:'⚙',svc:'✦',sched:'◷',team:'♙',bk:'▣',qr:'▥',plan:'◇',support:'◖'} as any)[k]}</span><b>{l}</b><i>›</i></button>)}</div>
@@ -150,5 +150,10 @@ export default function Cab({ db, save, user }: any) {
         </div>
       </section>
     </div>}
+    {businessPickerOpen && <div className="synqr-dialog-backdrop" onClick={()=>setBusinessPickerOpen(false)}><section className="synqr-dialog" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
+      <h3>Выбрать бизнес</h3>
+      <label className="text-sm font-semibold">Активная компания<select className={inp+' mt-2'} value={mine.id} onChange={e=>{setSelectedBiz(e.target.value);setBusinessPickerOpen(false)}}>{ownedBusinesses.map((b:any)=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+      <button className={sec+' w-full'} onClick={()=>setBusinessPickerOpen(false)}>Закрыть</button>
+    </section></div>}
   </>
 }
