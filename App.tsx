@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { sb, useDB, run } from './store'
-import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Glyph, Coin, Qubi } from './ui'
+import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Coin, Qubi } from './ui'
 
 const Promo = lazy(() => import('./Promo'))
 const Wallet = lazy(() => import('./Wallet'))
@@ -11,6 +11,8 @@ const Me = lazy(() => import('./Me'))
 const Admin = lazy(() => import('./Admin'))
 const Nexus = lazy(() => import('./Nexus'))
 const PublicMemberProfile = lazy(() => import('./Nexus').then((m) => ({ default: m.PublicMemberProfile })))
+const SupportCenterPage = lazy(() => import('./Support').then((m) => ({ default: m.SupportCenter })))
+const SupportDeskPage = lazy(() => import('./Support').then((m) => ({ default: m.SupportDesk })))
 
 const useRoute = () => {
   const [h, setH] = useState(location.hash || '#/')
@@ -167,6 +169,9 @@ export default function App() {
   if (!st.ready) page = <Empty t="Загрузка…" />
   else if (activeBlock && ['cab', 'me', 'admin', 'wallet', 'qr', 'nexus'].includes(r[0])) page = <div className={card}>Аккаунт заблокирован. {activeBlock.reason || 'Доступ к действиям ограничен.'} {activeBlock.until ? 'Блокировка действует до ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'}</div>
   else if (r[0] === 'u') page = <PublicMemberProfile syname={r[1]} />
+  else if (r[0] === 'support') page = !user
+    ? <div className={card + ' space-y-3'}><h1 className="text-xl font-black">Поддержка SYNQR</h1><p className="text-sm text-slate-500">Войдите в аккаунт, чтобы создать обращение и вести переписку с командой SYNQR.</p><a href="#/auth" className={pri + ' inline-flex'}>Войти или зарегистрироваться</a></div>
+    : ['ADMIN', 'OWNER'].includes(user.role) ? <SupportDeskPage user={user} /> : <SupportCenterPage user={user} />
   else if (r[0] === 'nexus') page = !user ? need('X') : <Nexus db={db} user={user} />
   else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
@@ -189,7 +194,10 @@ export default function App() {
       {activeBlock && <div className="bg-red-100 text-red-800 text-sm px-4 py-2"><b>Аккаунт заблокирован.</b> {activeBlock.reason || 'Доступ к действиям временно ограничен.'} {activeBlock.until ? 'До ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'} Обратитесь в поддержку.</div>}
       {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
       <header className="synqr-topbar px-4 md:px-8 py-4 flex items-center gap-4 md:gap-8">
-        <a href="#/" className="flex items-center gap-2 shrink-0"><Glyph h={36} /><span className="text-[22px] font-black tracking-tight text-ink">SYNQR</span></a>
+        <a href="#/" aria-label="SYNQR — главная" className="flex items-center shrink-0 text-[22px] font-black tracking-tight">
+          <span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span>
+        </a>
+        <a href="#/support" className={'shrink-0 inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white px-3 py-2 text-xs md:text-sm font-semibold text-ink hover:border-brand/40 ' + (r[0] === 'support' ? 'border-brand/40 text-brand' : '')}><Ico n="message-circle" s={17}/><span>Поддержка</span></a>
         <nav className="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
           <a className="synqr-toplink" href="#/">Обзор</a><a className="synqr-toplink" href="#/catalog">Каталог</a><a className="synqr-toplink" href="#/promo">Акции</a><a className="synqr-toplink" href="#/qr">QR & Smart Link</a>{user && <a className="synqr-toplink" href="#/nexus">NEXUS</a>}
         </nav>
