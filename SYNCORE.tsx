@@ -13,11 +13,13 @@ type Business = {
   open_time: string | null
   close_time: string | null
   days: number[] | null
+  break_start: string | null
+  break_end: string | null
 }
 type ModuleId = 'overview'|'team'|'schedule'|'payroll'|'expenses'|'finance'|'inventory'|'tasks'|'analytics'|'settings'
 type Workspace = {
   bookings:any[]; services:any[]; employees:any[]; employeeServices:any[]; members:any[]; invites:any[]
-  hours:any[]; finance:any[]; debts:any[]; periods:any[]; payroll:any[]; tasks:any[]; inventory:any[]; movements:any[]; settings:any
+  finance:any[]; debts:any[]; periods:any[]; payroll:any[]; tasks:any[]; inventory:any[]; movements:any[]; settings:any
 }
 const modules:{id:ModuleId;title:string;code:string;desc:string;permission:string}[] = [
   {id:'overview',title:'Обзор',code:'OVERVIEW',desc:'Показатели и ближайшие события',permission:'business.view'},
@@ -31,7 +33,7 @@ const modules:{id:ModuleId;title:string;code:string;desc:string;permission:strin
   {id:'analytics',title:'Аналитика',code:'ANALYTICS',desc:'Отчёты и динамика бизнеса',permission:'analytics.view'},
   {id:'settings',title:'Настройки',code:'SETTINGS',desc:'Параметры и права системы',permission:'business.view'}
 ]
-const emptyWorkspace:Workspace={bookings:[],services:[],employees:[],employeeServices:[],members:[],invites:[],hours:[],finance:[],debts:[],periods:[],payroll:[],tasks:[],inventory:[],movements:[],settings:null}
+const emptyWorkspace:Workspace={bookings:[],services:[],employees:[],employeeServices:[],members:[],invites:[],finance:[],debts:[],periods:[],payroll:[],tasks:[],inventory:[],movements:[],settings:null}
 const roleNames:Record<string,string>={manager:'Управляющий',accountant:'Бухгалтер',scheduler:'Администратор расписания',specialist:'Специалист'}
 const dayNames=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 const rub=(v:any)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(Number(v)||0)
@@ -57,7 +59,7 @@ function SectionTitle({code,title,desc,action}:any){return <div className="flex 
 async function getOwnedAndMemberBusinesses(userId:string):Promise<Business[]>{
   if(!sb) throw new Error('Подключение к базе данных недоступно.')
   const [owned,members]=await Promise.all([
-    sb.from('businesses').select('id,owner_id,name,city,status,image_url,timezone,open_time,close_time,days').eq('owner_id',userId).order('created_at',{ascending:true}),
+    sb.from('businesses').select('id,owner_id,name,city,status,image_url,timezone,open_time,close_time,days,break_start,break_end').eq('owner_id',userId).order('created_at',{ascending:true}),
     sb.from('syncore_members').select('business_id').eq('user_id',userId).eq('status','active')
   ])
   if(owned.error) throw owned.error
@@ -69,13 +71,12 @@ async function getOwnedAndMemberBusinesses(userId:string):Promise<Business[]>{
 }
 async function loadWorkspace(businessId:string):Promise<Workspace>{
   if(!sb) throw new Error('Подключение к базе данных недоступно.')
-  const names=['bookings','services','employees','employee_services','syncore_members','syncore_invites','working_hours','syncore_finance_entries','syncore_debts','syncore_payroll_periods','syncore_payroll_items','syncore_tasks','syncore_inventory_items','syncore_inventory_movements','syncore_settings']
+  const names=['bookings','services','employees','employee_services','syncore_members','syncore_invites','syncore_finance_entries','syncore_debts','syncore_payroll_periods','syncore_payroll_items','syncore_tasks','syncore_inventory_items','syncore_inventory_movements','syncore_settings']
   const results=await Promise.all(names.map(n=>{
     let q=sb.from(n).select('*').eq('business_id',businessId)
     if(n==='bookings') q=q.order('starts_at',{ascending:false}).limit(500)
     else if(n==='syncore_finance_entries') q=q.order('occurred_on',{ascending:false}).limit(100)
     else if(n==='syncore_tasks'||n==='syncore_inventory_movements'||n==='syncore_invites'||n==='syncore_members'||n==='syncore_debts'||n==='syncore_payroll_periods'||n==='syncore_payroll_items') q=q.order('created_at',{ascending:false}).limit(100)
-    else if(n==='working_hours') q=q.order('weekday',{ascending:true})
     else if(n==='employees'||n==='services'||n==='syncore_inventory_items') q=q.order('name',{ascending:true})
     return q
   }))
@@ -84,8 +85,8 @@ async function loadWorkspace(businessId:string):Promise<Workspace>{
   const rows=results.map((r:any)=>r.data||[])
   return {
     bookings:rows[0],services:rows[1],employees:rows[2],employeeServices:rows[3],members:rows[4],invites:rows[5],
-    hours:rows[6],finance:rows[7],debts:rows[8],periods:rows[9],payroll:rows[10],tasks:rows[11],
-    inventory:rows[12],movements:rows[13],settings:rows[14][0]||null
+    finance:rows[6],debts:rows[7],periods:rows[8],payroll:rows[9],tasks:rows[10],
+    inventory:rows[11],movements:rows[12],settings:rows[13][0]||null
   }
 }
 
@@ -137,6 +138,9 @@ export default function SYNCORE({user}:{user:any}){
   const [scheduleDay,setScheduleDay]=useState('1')
   const [scheduleOpen,setScheduleOpen]=useState('09:00')
   const [scheduleClose,setScheduleClose]=useState('18:00')
+  const [scheduleDays,setScheduleDays]=useState<number[]>([1,2,3,4,5,6])
+  const [scheduleBreakStart,setScheduleBreakStart]=useState('')
+  const [scheduleBreakEnd,setScheduleBreakEnd]=useState('')
   const [currency,setCurrency]=useState('RUB')
   const [weekStart,setWeekStart]=useState('1')
 
@@ -157,7 +161,7 @@ export default function SYNCORE({user}:{user:any}){
       if(error) throw error
       if(!allowed){setPhase('denied');return}
       const fresh=await loadWorkspace(business.id)
-      setActiveBusiness(business);setData(fresh);setActiveModule('overview');setPhase('workspace')
+      setActiveBusiness(business);setData(fresh);setScheduleOpen(business.open_time||'09:00');setScheduleClose(business.close_time||'18:00');setScheduleDays(business.days||[1,2,3,4,5,6]);setScheduleBreakStart(business.break_start||'');setScheduleBreakEnd(business.break_end||'');setActiveModule('overview');setPhase('workspace')
       if(fresh.settings){setCurrency(fresh.settings.currency||'RUB');setWeekStart(String(fresh.settings.week_starts_on??1))}
     }catch(e:any){setMessage(e?.message||'Не удалось загрузить данные бизнеса.');setPhase('error')}
   }
@@ -275,9 +279,26 @@ export default function SYNCORE({user}:{user:any}){
     if(base+commission+bonus<deduction)return setMessage('Удержание не может превышать сумму начислений.')
     await insert('syncore_payroll_items',{business_id:activeBusiness!.id,period_id:selectedPeriod.id,employee_id:payEmployee,base_amount:base,commission_amount:commission,bonus_amount:bonus,deduction_amount:deduction,calculated_amount:base+commission+bonus-deduction})
   }
-  const addSchedule=async()=>{
-    if(scheduleClose<=scheduleOpen)return setMessage('Время закрытия должно быть позже открытия.')
-    await insert('working_hours',{business_id:activeBusiness!.id,employee_id:scheduleEmployee||null,weekday:Number(scheduleDay),opens:scheduleOpen,closes:scheduleClose})
+  const saveBusinessSchedule=async()=>{
+    if(!scheduleDays.length)return setMessage('Выберите хотя бы один рабочий день.')
+    setBusy(true);setMessage('')
+    try{
+      const {error}=await sb!.rpc('syncore_update_business_hours',{p_business_id:activeBusiness!.id,p_open_time:scheduleOpen,p_close_time:scheduleClose,p_days:scheduleDays,p_break_start:scheduleBreakStart||null,p_break_end:scheduleBreakEnd||null})
+      if(error)throw error
+      setActiveBusiness({...activeBusiness!,open_time:scheduleOpen,close_time:scheduleClose,days:scheduleDays,break_start:scheduleBreakStart||null,break_end:scheduleBreakEnd||null})
+      await refresh(activeBusiness!.id);setMessage('График бизнеса обновлён.')
+    }catch(e:any){setMessage(e?.message||'Не удалось сохранить график.')}
+    finally{setBusy(false)}
+  }
+  const saveEmployeeSchedule=async()=>{
+    if(!scheduleEmployee)return setMessage('Выберите специалиста.')
+    setBusy(true);setMessage('')
+    try{
+      const {error}=await sb!.rpc('syncore_update_employee_hours',{p_business_id:activeBusiness!.id,p_employee_id:scheduleEmployee,p_open_time:scheduleOpen||null,p_close_time:scheduleClose||null})
+      if(error)throw error
+      await refresh(activeBusiness!.id);setMessage('График специалиста обновлён.')
+    }catch(e:any){setMessage(e?.message||'Не удалось сохранить график специалиста.')}
+    finally{setBusy(false)}
   }
   const saveSettings=async()=>{
     await notify(async()=>sb!.from('syncore_settings').upsert({business_id:activeBusiness!.id,currency,week_starts_on:Number(weekStart),updated_by:user.id}), 'Настройки сохранены.')
@@ -331,10 +352,11 @@ export default function SYNCORE({user}:{user:any}){
         </section>}
 
         {activeModule==='schedule'&&<section className="space-y-4">
-          <SectionTitle code="SCHEDULE" title="Расписание" desc={'Рабочие интервалы в часовом поясе '+timezone+'. Данные сохраняются в общей системе SYNQR.'}/>
-          <article className={cardClass}><h3 className="font-extrabold">Добавить рабочий интервал</h3><div className="mt-3 grid sm:grid-cols-2 gap-3"><SelectField label="Специалист" value={scheduleEmployee} onChange={setScheduleEmployee} options={[{value:'',label:'График всего бизнеса'},...data.employees.map((e:any)=>({value:e.id,label:e.name}))]}/><SelectField label="День недели" value={scheduleDay} onChange={setScheduleDay} options={dayNames.map((d,i)=>({value:String((i+1)%7),label:d}))}/><Field label="Начало" value={scheduleOpen} onChange={setScheduleOpen} type="time"/><Field label="Окончание" value={scheduleClose} onChange={setScheduleClose} type="time"/></div><button disabled={busy||!can('schedule.manage')} className={primaryClass+' mt-3'} onClick={addSchedule}>Сохранить график</button></article>
-          <article className={cardClass}><h3 className="font-extrabold">Рабочие интервалы</h3>{data.hours.length?data.hours.map((h:any)=><div key={h.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--sc-panel2)] p-3"><div><strong className="text-sm">{h.employee_id?(data.employees.find((e:any)=>e.id===h.employee_id)?.name||'Специалист'):'Весь бизнес'}</strong><p className="text-xs syn-core-muted">{dayNames[(Number(h.weekday)+6)%7]||'День'} · {String(h.opens).slice(0,5)}–{String(h.closes).slice(0,5)}</p></div><button disabled={!can('schedule.manage')} className={secondaryClass} onClick={()=>remove('working_hours',h.id)}>Удалить</button></div>):<Empty>Пока нет отдельных интервалов. Можно добавить график бизнеса или каждого специалиста.</Empty>}</article>
-          <p className="syn-core-muted text-xs">Изменения затрагивают общую таблицу рабочего времени SYNQR. Перед изменением графика проверьте будущие записи. Текущие записи не переносятся автоматически.</p>
+          <SectionTitle code="SCHEDULE" title="Расписание" desc={'Используется действующий график SYNQR. Часовой пояс: '+timezone+'. Изменения влияют на доступные интервалы записи.'}/>
+          <article className={cardClass}><h3 className="font-extrabold">График бизнеса</h3><div className="mt-3"><span className="mb-2 block text-xs font-semibold syn-core-muted">Рабочие дни</span><div className="flex flex-wrap gap-2">{[{value:1,label:'Пн'},{value:2,label:'Вт'},{value:3,label:'Ср'},{value:4,label:'Чт'},{value:5,label:'Пт'},{value:6,label:'Сб'},{value:0,label:'Вс'}].map(d=><label key={d.value} className={'flex items-center gap-2 rounded-xl border px-3 py-2 text-sm '+(scheduleDays.includes(d.value)?'border-[#155EEF] bg-[#155EEF]/15':'border-[var(--sc-border)]')}><input type="checkbox" checked={scheduleDays.includes(d.value)} onChange={()=>setScheduleDays(prev=>prev.includes(d.value)?prev.filter(x=>x!==d.value):[...prev,d.value])}/>{d.label}</label>)}</div></div><div className="mt-3 grid sm:grid-cols-2 gap-3"><Field label="Открытие" value={scheduleOpen} onChange={setScheduleOpen} type="time"/><Field label="Закрытие" value={scheduleClose} onChange={setScheduleClose} type="time"/><Field label="Начало перерыва" value={scheduleBreakStart} onChange={setScheduleBreakStart} type="time"/><Field label="Конец перерыва" value={scheduleBreakEnd} onChange={setScheduleBreakEnd} type="time"/></div><button disabled={busy||!can('schedule.manage')} className={primaryClass+' mt-3'} onClick={saveBusinessSchedule}>Сохранить график бизнеса</button></article>
+          <article className={cardClass}><h3 className="font-extrabold">Индивидуальный график</h3><div className="mt-3"><SelectField label="Специалист" value={scheduleEmployee} onChange={(v:string)=>{setScheduleEmployee(v);const e=data.employees.find((x:any)=>x.id===v);setScheduleOpen(e?.open_time||'');setScheduleClose(e?.close_time||'')}} options={[{value:'',label:'Выберите специалиста'},...data.employees.map((e:any)=>({value:e.id,label:e.name}))]}/></div>{scheduleEmployee&&<><p className="mt-2 text-xs syn-core-muted">Оставьте оба поля пустыми, чтобы специалист использовал общий график бизнеса.</p><div className="mt-3 grid sm:grid-cols-2 gap-3"><Field label="Начало работы" value={scheduleOpen} onChange={setScheduleOpen} type="time"/><Field label="Окончание работы" value={scheduleClose} onChange={setScheduleClose} type="time"/></div><button disabled={busy||!can('schedule.manage')} className={primaryClass+' mt-3'} onClick={saveEmployeeSchedule}>Сохранить график специалиста</button></>}</article>
+          <article className={cardClass}><h3 className="font-extrabold">Текущий график команды</h3>{data.employees.length?data.employees.map((e:any)=><div key={e.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--sc-panel2)] p-3"><div><strong>{e.name}</strong><p className="text-xs syn-core-muted">{e.is_active?'Активен':'Неактивен'} · {e.open_time&&e.close_time?'Индивидуальный график':'Общий график бизнеса'}</p></div><strong className="text-sm">{e.open_time||activeBusiness.open_time||'09:00'}–{e.close_time||activeBusiness.close_time||'18:00'}</strong></div>):<Empty>Специалисты ещё не добавлены.</Empty>}</article>
+          <p className="syn-core-muted text-xs">Расписание сохраняется в исходных полях businesses и employees, которые уже использует система онлайн-записи. Сервер не позволит сохранить график, конфликтующий с будущими pending/confirmed записями.</p>
         </section>}
 
         {activeModule==='payroll'&&<section className="space-y-4">
