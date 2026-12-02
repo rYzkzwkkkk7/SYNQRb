@@ -6,7 +6,8 @@ import { card, pri, dng, Field, Empty, Msg, ST, fmtD, logA } from './ui'
 export default function Admin({ db, save, user, sub, onSwitch }: any) {
   const has = (p: string) => p === 'owner_only' ? user?.role === 'OWNER' : user?.role === 'OWNER' || (db.perms || []).some((x: any) => x.user_id === user?.id && x.perm === p)
   const can = (p: string) => p === 'moderate_business' ? has('moderate_business') || has('manage_businesses') : has(p)
-  const [tab, setTab] = useState('st')
+  const [tab, setTab] = useState('')
+  const [dialogOpen, setDialogOpen] = useState(false)
   const [nc, setNc] = useState('')
   const [m, setM] = useState('')
   const pend = db.biz.filter((b: any) => b.status === 'pending').length
@@ -40,9 +41,13 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
   useEffect(() => {
     if (sub) {
       setTab('usr')
+      setDialogOpen(true)
       return
     }
-    if (!tabs.some(([k]) => k === tab)) setTab(tabs[0]?.[0] || 'none')
+    if (tab && !tabs.some(([k]) => k === tab)) {
+      setTab('')
+      setDialogOpen(false)
+    }
   }, [sub, tab, tabKey])
   const addCat = () => {
     const n = nc.trim()
@@ -72,13 +77,19 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
     <section className="rounded-[26px] border border-blue-100 bg-white p-3 md:p-4 shadow-sm">
       <h2 className="px-2 pb-2 text-sm font-bold text-slate-500">РАЗДЕЛЫ УПРАВЛЕНИЯ</h2>
       <div className="grid gap-2 md:grid-cols-2">
-        {tabs.map(([k,label])=><button key={k} onClick={()=>{setTab(k);setM('')}} className={'flex items-center gap-3 rounded-2xl border px-3 py-3 text-left transition '+(tab===k?'border-blue-300 bg-blue-50 shadow-sm':'border-slate-100 bg-white hover:border-blue-200 hover:bg-slate-50')}>
+        {tabs.map(([k,label])=><button key={k} onClick={()=>{setTab(k);setDialogOpen(true);setM('')}} className={'flex items-center gap-3 rounded-2xl border px-3 py-3 text-left transition '+(tab===k?'border-blue-300 bg-blue-50 shadow-sm':'border-slate-100 bg-white hover:border-blue-200 hover:bg-slate-50')}>
           <span className={'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl '+(tab===k?'bg-blue-600 text-white':'bg-blue-50 text-blue-600')}><span className="text-lg">{navIcons[k]==='shield'?'✓':navIcons[k]==='bag'?'▣':navIcons[k]==='users'?'♙':navIcons[k]==='crown'?'♛':navIcons[k]==='calendar'?'▦':navIcons[k]==='history'?'◷':navIcons[k]==='headphones'?'◖':navIcons[k]==='gift'?'◇':navIcons[k]==='wallet'?'₴':navIcons[k]==='percent'?'%':navIcons[k]==='grid'?'▦':'•'}</span></span>
           <span className="min-w-0 flex-1"><b className="block text-sm">{label}</b><span className="block text-xs text-slate-500">{({st:'Общая статистика платформы',mod:'Проверка новых компаний',biz:'Управление карточками бизнеса',verify:'Заявки на подтверждение',usr:'Аккаунты и права доступа',tf:'Тарифы и лимиты',pc:'Промокоды платформы',rw:'Бонусная система',pm:'Продвижение и акции',fb:'Обращения пользователей',cat:'Категории услуг',bk:'Контроль записей',log:'Журнал действий',accounts:'Тестовые роли владельца'} as any)[k]}</span></span><span className="text-xl text-blue-500">›</span>
         </button>)}
       </div>
     </section>
-    <div className="min-h-24 space-y-3">
+    {dialogOpen && <div className="synqr-admin-modal-backdrop" onClick={() => { if (sub) location.hash = '#/admin'; else { setDialogOpen(false); setTab('') } }}>
+      <section className="synqr-admin-modal" role="dialog" aria-modal="true" aria-labelledby="synqr-admin-dialog-title" onClick={e => e.stopPropagation()}>
+        <header className="synqr-admin-modal-header">
+          <div><small>SYNQR · CONTROL CENTER</small><h2 id="synqr-admin-dialog-title">{allTabs.find(([k]) => k === tab)?.[1]?.replace(/ \(\d+\)/g, '') || 'Раздел управления'}</h2></div>
+          <button type="button" aria-label="Закрыть окно" onClick={() => { if (sub) location.hash = '#/admin'; else { setDialogOpen(false); setTab('') } }}>✕</button>
+        </header>
+        <div className="synqr-admin-modal-content space-y-3">
     {tab === 'st' && <Overview db={db} can={can} />}
     {tab === 'mod' && <Moderation db={db} can={can} />}
     {tab === 'biz' && <Businesses db={db} can={can} />}
@@ -98,7 +109,10 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
     {tab === 'log' && (db.log.length ? db.log.map((l:any)=><div key={l.id} className={card+' text-sm'}>{l.text}<div className="text-xs text-slate-400">{l.date}</div></div>) : <Empty t="Журнал пуст: действия администратора появятся здесь."/>)}
     {tab === 'accounts' && user?.role === 'OWNER' && <div className={card+' space-y-4'}><div><h2 className="text-lg font-bold">Тестовые аккаунты</h2><p className="text-sm text-slate-500 mt-1">Переключение открывает настоящую сессию отдельного пользователя. Все действия в тестовом режиме сохраняются от имени выбранного аккаунта и подчиняются обычным ограничениям.</p></div><div className="grid gap-3 md:grid-cols-3"><div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Клиент</b><p className="text-sm text-slate-500">Обычный профиль клиента: каталог, избранное, NEXUS и тестирование записей.</p><button className={pri+' w-full'} onClick={()=>onSwitch('CLIENT')}>Войти как клиент</button></div><div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Предприниматель</b><p className="text-sm text-slate-500">Обычный бизнес-аккаунт на тарифе FREE с отдельной тестовой карточкой, услугой и специалистом.</p><button className={pri+' w-full'} onClick={()=>onSwitch('BUSINESS')}>Войти как предприниматель</button></div><div className="rounded-2xl border border-brand/30 bg-brand/5 p-4 space-y-2"><b>Владелец / Администратор</b><p className="text-sm text-slate-500">Твой основной аккаунт. Только он сохраняет права владельца и доступ ко всем функциям админ-панели.</p><span className="inline-flex rounded-full bg-white px-3 py-2 text-xs font-semibold text-brand">Текущий аккаунт</span></div></div><p className="text-xs text-slate-500">В тестовом режиме можно переключаться между клиентом и бизнесом, а также возвращаться в админ-панель из верхней панели.</p></div>}
     <Msg t={m}/>
-    </div>
+
+        </div>
+      </section>
+    </div>}
     <a href="#/" className="block rounded-2xl border border-blue-100 bg-white py-3 text-center text-sm font-semibold text-blue-700">← Назад в приложение</a>
   </div>
 
