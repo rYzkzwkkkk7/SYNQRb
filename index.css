@@ -287,8 +287,9 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
   gap: 14px;
 }
 .synqr-dialog h3 { font-size: 20px; font-weight: 850; color: var(--synqr-text); }
-.synqr-dialog textarea,
-.synqr-dialog input { color: var(--synqr-text); background: var(--synqr-surface-raised); border-color: var(--synqr-border); }
+ .synqr-dialog textarea,
+.synqr-dialog input,
+.synqr-dialog select { color: var(--synqr-text); background: var(--synqr-surface-raised); border-color: var(--synqr-border); }
 .synqr-business-manager-backdrop { z-index: 85; }
 .synqr-business-manager-modal {
   width: min(100%, 1120px);
