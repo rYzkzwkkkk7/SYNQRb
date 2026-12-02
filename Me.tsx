@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { sb, run } from './store'
 import { ImageUpload } from './Upload'
-import { card, pri, sec, dng, Field, Pill, Badge, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots } from './ui'
+import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots } from './ui'
 import { todayInZone } from './time.js'
 
 const panel = 'rounded-[26px] border border-[#1E3C70] bg-[linear-gradient(145deg,#0C1C3C,#071329)] text-white shadow-[0_14px_36px_-20px_rgba(0,100,255,.55)]'
@@ -15,7 +15,6 @@ export default function Me({ db, save, user }: any) {
   const [syModal, setSyModal] = useState(false)
   const [syname, setSyname] = useState('')
   const [syDraft, setSyDraft] = useState('')
-  const [member, setMember] = useState<any>(null)
   const [bio, setBio] = useState('')
   const [displayName, setDisplayName] = useState(user.name || '')
   const [avatar, setAvatar] = useState('')
@@ -39,7 +38,6 @@ export default function Me({ db, save, user }: any) {
     if (!sb) return
     const { data, error } = await sb.from('member_profiles').select('*').eq('user_id', user.id).maybeSingle()
     if (error) { setM(error.message); return }
-    setMember(data)
     setSyname(data?.syname || '')
     setBio(data?.bio || '')
     setDisplayName(data?.display_name || user.name || '')
@@ -83,7 +81,7 @@ export default function Me({ db, save, user }: any) {
 
   return <div className="mx-auto max-w-5xl space-y-4 text-white">
     <div className="flex items-center justify-between"><div><div className="text-xs tracking-[.25em] text-cyan-300 font-bold">SYNQR · PERSONAL SPACE</div><h1 className="text-2xl font-black">Мой профиль</h1></div><button onClick={() => setSettings(!settings)} aria-label="Настройки" className="h-11 w-11 rounded-full border border-blue-400/50 bg-[#10264C] text-cyan-200 text-xl">⚙</button></div>
-    {settings && <section className={panel+' p-4 space-y-3'}><div className="flex justify-between"><b>Настройки профиля</b><button onClick={()=>setSettings(false)} className="text-cyan-300">Закрыть</button></div><Field l="Имя и фамилия" value={f.name} onChange={(e:any)=>setF({...f,name:e.target.value})}/><Field l="Телефон" value={f.phone} onChange={(e:any)=>setF({...f,phone:e.target.value})}/><Field l="Город" value={f.city} onChange={(e:any)=>setF({...f,city:e.target.value})}/><button className={blue+' w-full'} onClick={savePersonal}>Сохранить</button><Msg t={m}/></section>}
+    {settings && <section className={panel+' p-4 space-y-4'}><div className="flex justify-between"><b>Настройки профиля</b><button onClick={()=>setSettings(false)} className="text-cyan-300">Закрыть</button></div><ImageUpload label="Аватар профиля — загрузить, заменить или обрезать" kind="member-avatar" user={user} current={avatar} onDone={setAvatar} round/><ImageUpload label="Баннер профиля — загрузить, заменить или обрезать" kind="member-cover" user={user} current={cover} onDone={setCover} ratio={3} out={1200}/><Field l="Имя и фамилия" value={f.name} onChange={(e:any)=>setF({...f,name:e.target.value})}/><Field l="Телефон" value={f.phone} onChange={(e:any)=>setF({...f,phone:e.target.value})}/><Field l="Город" value={f.city} onChange={(e:any)=>setF({...f,city:e.target.value})}/><label className="block text-sm text-slate-300">Отображаемое имя<input className={field+' mt-1'} value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label><label className="block text-sm text-slate-300">О себе<textarea className={field+' mt-1'} rows={3} maxLength={240} value={bio} onChange={e=>setBio(e.target.value)}/></label><label className="block text-sm text-slate-300">Видимость профиля<select className={field+' mt-1'} value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Публичный</option><option value="private">Приватный</option></select></label><div className="flex flex-wrap gap-2"><button className={blue} onClick={savePersonal}>Сохранить данные</button>{syname && <button className={blue} onClick={()=>{setSyDraft(syname);saveSyname()}}>Сохранить публичный профиль</button>}</div><Msg t={m}/></section>}
     <section className={panel+' overflow-hidden'}>
       <div className="relative h-36 sm:h-48 bg-[radial-gradient(circle_at_70%_20%,#155EEF,#071329_65%)]">
         {cover && <img src={cover} className="w-full h-full object-cover opacity-80"/>}
