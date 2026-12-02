@@ -8,7 +8,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const b = db.biz.find((x: any) => x.slug === slug)
   const [svc, setSvc] = useState<any>(null), [emp, setEmp] = useState(''), [date, setDate] = useState(todayInZone(b?.timezone || 'Europe/Moscow')), [time, setTime] = useState(''), [res, setRes] = useState('')
   const [rv, setRv] = useState({ rating: 5, text: '' }), [rm, setRm] = useState('')
-  const [section, setSection] = useState('services')
+  const [section, setSection] = useState('services'), [bookingOpen, setBookingOpen] = useState(false)
   const [hideBusy, setHideBusy] = useState(false)
   const [ownerFrozenRemote, setOwnerFrozenRemote] = useState(false), [ownerStatusReady, setOwnerStatusReady] = useState(false)
   useEffect(() => { trackView(slug, src === 'qr' ? 'qr' : 'link') }, [slug])
@@ -38,7 +38,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
 
   const canReview = user && db.bookings.find((x: any) => x.bizId === b.id && x.clientId === user.id && x.status === 'done' && !db.reviews.some((r: any) => r.bookingId === x.id))
   const toggleFav = () => user ? save((d: any) => { const a = d.fav[user.id] || []; d.fav[user.id] = fav ? a.filter((i: string) => i !== b.id) : [...a, b.id] }) : go('auth')
-  const pick = (s: any) => { setSvc(s); setTime(''); setRes(''); setEmp('') }
+  const pick = (s: any) => { setSvc(s); setTime(''); setRes(''); setEmp(''); setBookingOpen(true) }
   const book = () => {
     if (bookingPaused) return setRes(ownerFrozen ? 'Бизнес заморожен. Онлайн-запись временно недоступна.' : 'Проверяем статус бизнеса. Повторите попытку через секунду.')
     if (!user) return go('auth')
@@ -84,7 +84,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
           <a href={address ? 'https://maps.google.com/?q='+encodeURIComponent(address) : '#'} target="_blank" rel="noreferrer" className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">⌖</span>Адрес</a>
           <button onClick={share} className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">↗</span>Поделиться</button>
         </div>
-        <button onClick={()=>{setSection('services');document.getElementById('booking-area')?.scrollIntoView({behavior:'smooth'})}} disabled={bookingPaused} className="w-full rounded-2xl bg-gradient-to-r from-[#064BFF] to-[#00AEEF] py-4 font-black text-white shadow-[0_12px_30px_-14px_#008BFF] disabled:opacity-40">▦ Записаться</button>
+        <button onClick={()=>setBookingOpen(true)} disabled={bookingPaused} className="w-full rounded-2xl bg-gradient-to-r from-[#064BFF] to-[#00AEEF] py-4 font-black text-white shadow-[0_12px_30px_-14px_#008BFF] disabled:opacity-40">▦ Записаться</button>
       </div>
     </section>
     <div className="flex gap-2 overflow-x-auto rounded-2xl border border-blue-900 bg-[#061633] p-2">
@@ -93,17 +93,28 @@ export default function Biz({ db, save, user, slug, src }: any) {
     {section==='services' && <section className="space-y-3">
       <h2 className="font-bold">Услуги</h2>
       {b.services.filter((s:any)=>s.active).length===0 && <div className="rounded-2xl bg-[#0B1E42] p-4 text-sm text-slate-400">Услуги пока не добавлены.</div>}
-      {b.services.filter((s:any)=>s.active).map((s:any)=><button key={s.id} onClick={()=>{pick(s);document.getElementById('booking-area')?.scrollIntoView({behavior:'smooth'})}} className={'flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left '+(svc?.id===s.id?'border-cyan-400 bg-blue-900/60':'border-blue-900 bg-[#081A39]')}><span><b>{s.name}</b><span className="mt-1 block text-xs text-slate-400">{s.min} мин{s.desc?' · '+s.desc:''}</span></span><b className="whitespace-nowrap text-cyan-200">{rub(s.price)}</b></button>)}
+      {b.services.filter((s:any)=>s.active).map((s:any)=><button key={s.id} onClick={()=>pick(s)} className={'flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left '+(svc?.id===s.id?'border-cyan-400 bg-blue-900/60':'border-blue-900 bg-[#081A39]')}><span><b>{s.name}</b><span className="mt-1 block text-xs text-slate-400">{s.min} мин{s.desc?' · '+s.desc:''}</span></span><b className="whitespace-nowrap text-cyan-200">{rub(s.price)}</b></button>)}
       <PromoList db={db} bizId={b.id} />
     </section>}
     {section==='team' && <section className="grid grid-cols-2 gap-3">{b.employees.filter((e:any)=>e.active).map((e:any)=><div key={e.id} className="rounded-2xl border border-blue-900 bg-[#081A39] p-3 text-center"><div className="mx-auto mb-2 h-20 w-20 overflow-hidden rounded-full bg-blue-900">{e.photo&&<img src={e.photo} className="h-full w-full object-cover"/>}</div><b>{e.name}</b><div className="text-xs text-slate-400">Специалист</div></div>)}{!b.employees.some((e:any)=>e.active)&&<p className="text-sm text-slate-400">Информация о команде появится позже.</p>}</section>}
     {section==='reviews' && <section className="space-y-3"><h2 className="font-bold">Отзывы</h2>{revs.length===0&&<p className="text-sm text-slate-400">Отзывов пока нет.</p>}{revs.map((x:any)=><div key={x.id} className="rounded-2xl border border-blue-900 bg-[#081A39] p-4 text-sm"><b>{x.clientName}</b> <Stars n={x.rating}/><div className="text-xs text-slate-500">{fmtD(x.date)}</div><p className="mt-2 text-slate-200">{x.text}</p></div>)}{canReview&&<div className="space-y-2 rounded-2xl border border-blue-900 bg-[#081A39] p-4"><div className="flex gap-1">{[1,2,3,4,5].map(n=><Pill key={n} on={rv.rating===n} onClick={()=>setRv({...rv,rating:n})}>{n}★</Pill>)}</div><Area l="Ваш отзыв" value={rv.text} onChange={(e:any)=>setRv({...rv,text:e.target.value})}/><Msg t={rm}/><button className={pri} onClick={sendReview}>Отправить отзыв</button></div>}</section>}
     {section==='gallery' && <section className="grid grid-cols-2 gap-2">{gallery.map((src:string,i:number)=><img key={i} src={src} className="aspect-square w-full rounded-2xl object-cover"/>)}{!gallery.length&&<p className="text-sm text-slate-400">Фотографии пока не добавлены.</p>}</section>}
-    <section id="booking-area" className="space-y-3 rounded-[26px] border border-blue-800 bg-[#071832] p-4">
-      <h2 className="text-lg font-black">Онлайн-запись</h2>
-      {svc ? <><div className="font-semibold text-cyan-200">{svc.name}</div>{emps.length>0&&<div className="flex flex-wrap gap-2">{emps.map((e:any)=><Pill key={e.id} on={curEmp?.id===e.id} onClick={()=>{setEmp(e.id);setTime('')}}>{e.name}</Pill>)}</div>}<Field l="Дата (время бизнеса)" type="date" min={todayInZone(b.timezone||'Europe/Moscow')} value={date} onChange={(e:any)=>{setDate(e.target.value);setTime('')}}/>{slots.length===0?<p className="text-sm text-slate-400">На эту дату нет свободного времени.</p>:<div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===time} onClick={()=>setTime(t)}>{t}</Pill>)}</div>}<button disabled={ownerFrozen} className={pri+' w-full disabled:opacity-40'} onClick={book}>{ownerFrozen?'Запись недоступна':!ownerStatusReady?'Проверка статуса…':user?'Подтвердить запись':'Войти и записаться'}</button><button className={sec+' w-full'} onClick={()=>setSvc(null)}>Выбрать другую услугу</button></>:<p className="text-sm text-slate-400">Выберите услугу выше, чтобы увидеть свободное время.</p>}
-      <Msg t={res}/>
-    </section>
+    {bookingOpen && <div className="synqr-booking-modal-backdrop" onClick={()=>setBookingOpen(false)}>
+      <section className="synqr-booking-modal" role="dialog" aria-modal="true" aria-labelledby="synqr-booking-title" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR · BOOKING</small><h2 id="synqr-booking-title">Онлайн-запись</h2><p>{b.name}</p></div><button type="button" aria-label="Закрыть окно" onClick={()=>setBookingOpen(false)}>✕</button></header>
+        {ownerFrozen && <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 text-sm">❄ Бизнес временно не принимает записи.</div>}
+        {!svc ? <div className="space-y-2"><h3 className="font-bold">Выберите услугу</h3>{b.services.filter((x:any)=>x.active).map((x:any)=><button key={x.id} onClick={()=>pick(x)} className="synqr-booking-service"><span><b>{x.name}</b><small>{x.min} мин{x.desc?' · '+x.desc:''}</small></span><strong>{rub(x.price)}</strong></button>)}{!b.services.some((x:any)=>x.active)&&<p className="text-sm opacity-70">Услуги пока не добавлены.</p>}</div>
+        : <div className="space-y-3">
+          <div className="synqr-booking-selected"><b>{svc.name}</b><span>{svc.min} мин · {rub(svc.price)}</span></div>
+          {emps.length>0&&<div><label className="mb-2 block text-sm font-semibold">Специалист</label><div className="flex flex-wrap gap-2">{emps.map((e:any)=><Pill key={e.id} on={curEmp?.id===e.id} onClick={()=>{setEmp(e.id);setTime('')}}>{e.name}</Pill>)}</div></div>}
+          <Field l="Дата (время бизнеса)" type="date" min={todayInZone(b.timezone||'Europe/Moscow')} value={date} onChange={(e:any)=>{setDate(e.target.value);setTime('')}}/>
+          <div><label className="mb-2 block text-sm font-semibold">Свободное время</label>{slots.length===0?<p className="text-sm opacity-70">На эту дату нет свободного времени.</p>:<div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===time} onClick={()=>setTime(t)}>{t}</Pill>)}</div>}</div>
+          <button disabled={ownerFrozen||!ownerStatusReady} className={pri+' w-full disabled:opacity-40'} onClick={book}>{ownerFrozen?'Запись недоступна':!ownerStatusReady?'Проверка статуса…':user?'Подтвердить запись':'Войти и записаться'}</button>
+          <button className={sec+' w-full'} onClick={()=>{setSvc(null);setTime('');setRes('')}}>Выбрать другую услугу</button>
+        </div>}
+        <Msg t={res}/>
+      </section>
+    </div>}
     <section className="rounded-[26px] border border-blue-900 bg-[#071832] p-4 text-sm"><div>📍 {address || 'Адрес не указан'}</div><div className="mt-1">☎ {b.phone || 'Телефон не указан'}</div><div className="mt-1">◷ {b.days.map((d:number)=>WD[d]).join(', ')}: {b.open}–{b.close} · {b.timezone||'Europe/Moscow'}</div>{b.breakS&&b.breakE&&<div className="text-xs text-slate-400">Перерыв {b.breakS}–{b.breakE}</div>}</section>
     <QR link={link} id={'qr-'+b.id} name={'synqr-'+b.slug}/>
   </div>
