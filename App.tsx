@@ -41,6 +41,8 @@ export default function App() {
   const [q, setQ] = useState('')
   const [toast, setToast] = useState<number | null>(null)
   const [testMode, setTestMode] = useState('')
+  const [systemNotice, setSystemNotice] = useState('')
+  const showSystemNotice = (message: any) => setSystemNotice(String(message))
   const ownerSessionRef = useRef<any>(null)
   const r = useRoute()
 
@@ -49,20 +51,20 @@ export default function App() {
     let ownerSession = ownerSessionRef.current
     if (user?.role === 'OWNER') {
       const { data: current } = await sb.auth.getSession()
-      if (!current.session) return alert('Не удалось получить сессию владельца. Войдите заново.')
+      if (!current.session) return showSystemNotice('Не удалось получить сессию владельца. Войдите заново.')
       ownerSession = current.session
       ownerSessionRef.current = ownerSession
       try { sessionStorage.setItem('synqr_owner_return', JSON.stringify({ session: ownerSession, role })) } catch {}
     } else if (testMode && ownerSession?.access_token && ownerSession?.refresh_token) {
       const { data: restoredOwner, error: restoreError } = await sb.auth.setSession({ access_token: ownerSession.access_token, refresh_token: ownerSession.refresh_token })
-      if (restoreError) return alert('Не удалось восстановить сессию владельца: ' + restoreError.message)
+      if (restoreError) return showSystemNotice('Не удалось восстановить сессию владельца: ' + restoreError.message)
       if (restoredOwner.session) ownerSession = restoredOwner.session
     } else {
-      return alert('Переключение тестовых аккаунтов доступно только владельцу SYNQR.')
+      return showSystemNotice('Переключение тестовых аккаунтов доступно только владельцу SYNQR.')
     }
 
     const { data: ownerNow } = await sb.auth.getSession()
-    if (!ownerNow.session) return alert('Сессия владельца недоступна. Войдите заново.')
+    if (!ownerNow.session) return showSystemNotice('Сессия владельца недоступна. Войдите заново.')
     ownerSession = ownerNow.session
     ownerSessionRef.current = ownerSession
     try { sessionStorage.setItem('synqr_owner_return', JSON.stringify({ session: ownerSession, role })) } catch {}
@@ -73,7 +75,7 @@ export default function App() {
       setTestMode('')
       try { sessionStorage.removeItem('synqr_owner_return') } catch {}
       go('admin')
-      return alert(data?.error || error?.message || 'Не удалось подготовить тестовый аккаунт')
+      return showSystemNotice(data?.error || error?.message || 'Не удалось подготовить тестовый аккаунт')
     }
 
     const signed = await sb.auth.signInWithPassword({ email: data.email, password: data.password })
@@ -83,7 +85,7 @@ export default function App() {
       setTestMode('')
       try { sessionStorage.removeItem('synqr_owner_return') } catch {}
       go('admin')
-      return alert('Не удалось войти в тестовый аккаунт: ' + signed.error.message)
+      return showSystemNotice('Не удалось войти в тестовый аккаунт: ' + signed.error.message)
     }
     ownerSessionRef.current = ownerSession
     try { sessionStorage.setItem('synqr_owner_return', JSON.stringify({ session: ownerSession, role })) } catch {}
@@ -101,10 +103,10 @@ export default function App() {
       } catch {}
     }
     if (!sb || !saved?.access_token || !saved?.refresh_token) {
-      return alert('Сессия владельца не сохранена. Войдите под аккаунтом владельца заново.')
+      return showSystemNotice('Сессия владельца не сохранена. Войдите под аккаунтом владельца заново.')
     }
     const { error } = await sb.auth.setSession({ access_token: saved.access_token, refresh_token: saved.refresh_token })
-    if (error) return alert('Не удалось восстановить сессию владельца: ' + error.message)
+    if (error) return showSystemNotice('Не удалось восстановить сессию владельца: ' + error.message)
     ownerSessionRef.current = null
     try { sessionStorage.removeItem('synqr_owner_return') } catch {}
     setTestMode('')
@@ -223,6 +225,7 @@ export default function App() {
       {testMode && <div className="mx-auto max-w-6xl px-4 pt-3"><div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-3 text-sm text-amber-950"><div className="flex flex-wrap items-center justify-between gap-2"><span><b>Режим тестирования:</b> {testMode === 'CLIENT' ? 'обычный клиент' : 'обычный предприниматель'}. Вы вошли как отдельный пользователь без прав владельца.</span><span className="text-xs text-amber-800">Сессия владельца сохранена в этой вкладке</span></div><div className="flex flex-wrap gap-2"><button disabled={testMode === 'CLIENT'} className="rounded-xl border border-amber-300 bg-white px-3 py-2 font-semibold disabled:opacity-50" onClick={() => switchToTestAccount('CLIENT')}>Клиент</button><button disabled={testMode === 'BUSINESS'} className="rounded-xl border border-amber-300 bg-white px-3 py-2 font-semibold disabled:opacity-50" onClick={() => switchToTestAccount('BUSINESS')}>Бизнес</button><button className="rounded-xl bg-gradient-to-r from-brand to-[#2F86FF] px-4 py-2 font-semibold text-white shadow-sm" onClick={returnToOwner}>Админ-панель</button></div></div></div>}
       <main className={"synqr-main mx-auto space-y-6 "+(["me","u","b","syncore"].includes(r[0]) || (r[0] === 'cab' && r[1] !== 'manage')?"synqr-main--profile":"px-4 md:px-8")}><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
       {toast !== null && <div className="fixed top-3 inset-x-0 z-40 flex justify-center pop pointer-events-none"><div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-brand to-aqua text-white pl-2 pr-5 py-2 shadow-xl"><Coin s={36} /><div><div className="font-black leading-none">+{toast} SYNQRE</div><div className="text-[11px] text-white/85">Бонус начислен</div></div></div></div>}
+      {systemNotice && <div className="synqr-system-dialog-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSystemNotice('')}}><section className="synqr-system-dialog" role="alertdialog" aria-modal="true"><header><span>●</span><b>SYNQR</b><button type="button" onClick={()=>setSystemNotice('')} aria-label="Закрыть">×</button></header><p>{systemNotice}</p><button type="button" className="synqr-system-dialog-ok" onClick={()=>setSystemNotice('')}>Понятно</button></section></div>}
       {r[0] !== 'syncore' && <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30 md:hidden" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
         <div className="synqr-bottom-nav relative bg-white/95 backdrop-blur rounded-[28px] shadow-[0_10px_30px_-8px_rgba(21,94,239,.35)] border border-sky-100 flex items-end justify-between px-2 pt-3 pb-3">
           {tab('', 'home', 'Главная')}
