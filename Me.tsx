@@ -86,7 +86,7 @@ export default function Me({ db, save, user }: any) {
     save((d: any) => { const y = d.bookings.find((i: any) => i.id === rs.id); if (y) { y.date = nd; y.time = nt; y.status = 'pending' } })
     setRs(null); setNt(''); setM('Запись перенесена и ожидает подтверждения.')
   }
-  const Row = ({ x, canEdit }: any) => <div className={panel + ' p-4 space-y-3'}>
+  const Row = ({ x, canEdit }: any) => <div className={panel + ' p-4 space-y-3 synqr-profile-data-card'}>
     <div className="flex justify-between gap-2"><div className="min-w-0"><a className="font-bold text-white" href={'#/b/' + biz(x.bizId)?.slug}>{biz(x.bizId)?.name || 'Бизнес'}</a><div className="text-sm text-slate-300">{x.svcName}{x.empName ? ' · ' + x.empName : ''}</div><div className="text-sm text-slate-300">{fmtD(x.date)} {x.time} · {rub(x.price)}</div></div><span className="text-xs rounded-full bg-blue-500/20 text-cyan-200 px-2 py-1 h-fit">{ST[x.status]}</span></div>
     {canEdit && <div className="flex gap-2"><button className={blue} onClick={() => { setRs(x); setNd(x.date); setNt(''); setM('') }}>Перенести</button><button className="rounded-xl bg-red-500/15 text-red-200 px-4 py-2" onClick={() => setSt(x,'cancelled')}>Отменить</button></div>}
   </div>
