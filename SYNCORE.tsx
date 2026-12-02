@@ -47,7 +47,6 @@ type Phase = 'checking' | 'choosing' | 'authorizing' | 'loading' | 'workspace' |
 type Module = 'overview' | 'team' | 'schedule'
 
 const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
-const fullDayNames = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота']
 const statusLabel = (status: string) => {
   if (status === 'approved') return 'Опубликован'
   if (status === 'pending') return 'На проверке'
