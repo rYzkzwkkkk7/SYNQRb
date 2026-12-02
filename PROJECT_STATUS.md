@@ -145,7 +145,7 @@
 - PR не слит. Слияние, применение миграции к production и деплой требуют отдельного подтверждения владельца проекта.
 
 - FINANCE расширен планированием бюджетов по категориям и периодам с сравнением план/факт через syncore_budgets.
-- PR #37: https://github.com/rYzkzwkkkk7/SYNQRb/pull/37. Head commit: 3f5a8b67bb4bba15b16afa64e928f52fa4f9d3b0. Production migration и deploy не выполнялись.
+- PR #37: https://github.com/rYzkzwkkkk7/SYNQRb/pull/37. Последний проверенный commit исходного кода: `3f5a8b67bb4bba15b16afa64e928f52fa4f9d3b0`; последующие коммиты включают SQL security hardening и обновления документации. Текущий head PR указан в GitHub; production migration и deploy не выполнялись.
 
 
 ### SYNCORE Full System — повторная проверка перед релизом (2026-12-02)
