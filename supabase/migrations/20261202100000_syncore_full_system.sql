@@ -581,7 +581,7 @@ grant select, insert, update, delete on public.syncore_debts to authenticated;
 grant select, insert, update, delete on public.syncore_payroll_periods to authenticated;
 grant select, insert, update, delete on public.syncore_payroll_items to authenticated;
 grant select, insert, update, delete on public.syncore_tasks to authenticated;
-grant select, insert, update, delete on public.syncore_inventory_items to authenticated;
+grant select, insert, update on public.syncore_inventory_items to authenticated;
 grant select, insert, update, delete on public.syncore_inventory_movements to authenticated;
 grant select, insert, update, delete on public.syncore_settings to authenticated;
 
@@ -682,10 +682,6 @@ drop policy if exists syncore_inventory_items_update on public.syncore_inventory
 create policy syncore_inventory_items_update on public.syncore_inventory_items for update to authenticated
 using (public.syncore_has_permission(business_id,'inventory.manage'))
 with check (public.syncore_has_permission(business_id,'inventory.manage'));
-drop policy if exists syncore_inventory_items_delete on public.syncore_inventory_items;
-create policy syncore_inventory_items_delete on public.syncore_inventory_items for delete to authenticated
-using (public.syncore_has_permission(business_id,'inventory.manage'));
-
 drop policy if exists syncore_inventory_movements_read on public.syncore_inventory_movements;
 create policy syncore_inventory_movements_read on public.syncore_inventory_movements for select to authenticated
 using (public.syncore_has_permission(business_id,'inventory.view'));
