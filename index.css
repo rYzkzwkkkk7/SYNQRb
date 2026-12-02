@@ -542,3 +542,21 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
   .synqr-cab-section-item { padding:11px 9px; gap:8px; }
   .synqr-cab-section-item>span { width:34px; height:34px; }
 }
+
+.synqr-business-action-label { color:var(--biz-text) !important; }
+:root[data-synqr-theme="light"] .synqr-business-public > div .text-slate-300 {
+  color:#526582 !important;
+}
+:root[data-synqr-theme="light"] .synqr-business-public [class~="bg-blue-900/40"] {
+  background:#FFFFFF !important;
+  color:#10234A !important;
+  border-color:rgba(21,94,239,.18) !important;
+}
+:root[data-synqr-theme="light"] .synqr-business-public [class~="bg-blue-900/60"] {
+  background:#EAF3FF !important;
+  color:#10234A !important;
+  border-color:rgba(21,94,239,.28) !important;
+}
+:root[data-synqr-theme="light"] .synqr-business-public .synqr-business-content .text-cyan-100 {
+  color:#087F8C !important;
+}
