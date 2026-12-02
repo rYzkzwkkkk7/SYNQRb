@@ -85,66 +85,124 @@ export default function Me({ db, save, user }: any) {
     {canEdit && <div className="flex gap-2"><button className={blue} onClick={() => { setRs(x); setNd(x.date); setNt(''); setM('') }}>Перенести</button><button className="rounded-xl bg-red-500/15 text-red-200 px-4 py-2" onClick={() => setSt(x,'cancelled')}>Отменить</button></div>}
   </div>
 
-  return <div className="mx-auto w-full max-w-5xl min-h-[70vh] rounded-[30px] bg-[#020B2B] p-3 sm:p-5 space-y-4 text-white">
-    <div className="flex items-center justify-between"><div><div className="text-xs tracking-[.25em] text-cyan-300 font-bold">SYNQR · PERSONAL SPACE</div><h1 className="text-2xl font-black">Мой профиль</h1></div><button onClick={() => setSettings(!settings)} aria-label="Настройки" className="h-11 w-11 rounded-full border border-blue-400/50 bg-[#10264C] text-cyan-200 text-xl">⚙</button></div>
-    {settings && <section className={panel+' p-4 space-y-4'}><div className="flex justify-between"><b>Настройки профиля</b><button onClick={()=>setSettings(false)} className="text-cyan-300">Закрыть</button></div><ImageUpload label="Аватар профиля — загрузить, заменить или обрезать" kind="member-avatar" user={user} current={avatar} onDone={setAvatar} round/><ImageUpload label="Баннер профиля — загрузить, заменить или обрезать" kind="member-cover" user={user} current={cover} onDone={setCover} ratio={3} out={1200}/><Field l="Имя и фамилия" value={f.name} onChange={(e:any)=>setF({...f,name:e.target.value})}/><Field l="Телефон" value={f.phone} onChange={(e:any)=>setF({...f,phone:e.target.value})}/><Field l="Город" value={f.city} onChange={(e:any)=>setF({...f,city:e.target.value})}/><label className="block text-sm text-slate-300">Отображаемое имя<input className={field+' mt-1'} value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label><label className="block text-sm text-slate-300">О себе<textarea className={field+' mt-1'} rows={3} maxLength={240} value={bio} onChange={e=>setBio(e.target.value)}/></label><label className="block text-sm text-slate-300">Видимость профиля<select className={field+' mt-1'} value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Публичный</option><option value="private">Приватный</option></select></label><div className="flex flex-wrap gap-2"><button className={blue} onClick={savePersonal}>Сохранить данные</button>{syname && <button className={blue} onClick={()=>{setSyDraft(syname);setSyModal(true)}}>Изменить публичный профиль</button>}</div><Msg t={m}/></section>}
-    <section className={panel+' overflow-hidden'}>
-      <div role="button" tabIndex={0} onClick={()=>setSettings(true)} onKeyDown={e=>e.key==='Enter'&&setSettings(true)} className="relative h-36 sm:h-48 cursor-pointer bg-[radial-gradient(circle_at_70%_20%,#155EEF,#071329_65%)]">
-        {cover && <img src={cover} className="w-full h-full object-cover opacity-80"/>}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#071329] to-transparent"/>
-        <button onClick={()=>setSettings(true)} className="absolute right-3 top-3 rounded-full border border-white/30 bg-black/30 px-3 py-2 text-xs">Изменить баннер</button>
-      </div>
-      <div className="px-4 pb-4 -mt-12 relative">
-        <div className="flex items-end gap-3">
-          <button type="button" aria-label="Изменить аватар" onClick={()=>setSettings(true)} className="h-24 w-24 rounded-full border-4 border-[#0B1933] overflow-hidden bg-[#10264C] flex items-center justify-center text-3xl font-black">{avatar ? <img src={avatar} className="w-full h-full object-cover"/> : (displayName||user.name||'S')[0]}</button>
-          <div className="pb-2 min-w-0"><h2 className="text-xl font-black truncate">{displayName || user.name}</h2><div className="text-sm text-slate-300 truncate">{user.email}</div></div>
-          <button onClick={()=>setSettings(true)} className="ml-auto mb-2 rounded-xl border border-blue-400/40 px-3 py-2 text-xs text-cyan-200">Изменить фото</button>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {syname ? <button onClick={()=>{setSyDraft(syname);setSyModal(true)}} className="rounded-full border border-cyan-400/50 bg-blue-500/15 px-4 py-2 text-sm text-cyan-200">@{syname} · Изменить</button> : <button onClick={()=>{setSyDraft('');setSyModal(true)}} className="rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-bold text-white">+ Создать SYNAME</button>}
-          <span className="text-xs text-slate-400">Ваш цифровой ID SYNQR</span>
-        </div>
-        {bio && <p className="mt-3 text-sm text-slate-300">{bio}</p>}
-      </div>
-    </section>
-    <div className="grid grid-cols-3 gap-2">
-      {[[''+all.length,'Записей'],[''+favs.length,'Подписок'],[coins.toLocaleString('ru-RU'),'SYNQRE']].map(([v,l])=><div className={panel+' p-3 text-center'} key={l}><div className="text-xl font-black">{v}</div><div className="text-xs text-slate-400">{l}</div></div>)}
+  const persistMemberPatch = async (patch: any) => {
+    if (!sb) return setM('Изменения профиля сохранятся после подключения базы данных.')
+    try {
+      const row = { user_id: user.id, syname: syname || null, display_name: displayName || user.name || '', bio: bio || '', avatar_url: avatar || null, cover_url: cover || null, visibility, ...patch, updated_at: new Date().toISOString() }
+      await run(sb.from('member_profiles').upsert(row, { onConflict: 'user_id' }))
+      setM('Изменения сохранены')
+    } catch (e: any) { setM(e.message || 'Не удалось сохранить профиль.') }
+  }
+  const saveProfileText = async () => {
+    if (editNameDraft.trim().length < 2) return setM('Имя должно содержать минимум 2 символа.')
+    const nextName = editNameDraft.trim(), nextBio = editBioDraft.trim().slice(0,240)
+    setDisplayName(nextName); setBio(nextBio); setEditProfile(false)
+    await persistMemberPatch({ display_name: nextName, bio: nextBio })
+  }
+  const roleLabel = user.role === 'OWNER' ? 'Владелец платформы' : user.role === 'ADMIN' ? 'Администратор' : user.role === 'BUSINESS' ? 'Предприниматель' : 'Пользователь'
+  const roleTone = user.role === 'OWNER' ? 'owner' : user.role === 'ADMIN' ? 'admin' : 'client'
+  const goTab = (next: string) => setTab(next)
+  return <div className="synqr-profile-page" data-theme={theme}>
+    <div className="synqr-profile-inner">
+      <header className="synqr-profile-header">
+        <button type="button" className="synqr-profile-round" aria-label="Назад" onClick={() => history.length > 1 ? history.back() : go('')}>←</button>
+        <a href="#/" className="synqr-profile-wordmark" aria-label="SYNQR"><span className="synqr-profile-s">S</span><span>SYNQR</span></a>
+        <button type="button" className="synqr-profile-round" aria-label="Настройки профиля" onClick={() => setSettings(true)}>⚙</button>
+      </header>
+
+      {tab === 'profile' && <>
+        <section className="synqr-profile-hero">
+          <button type="button" className="synqr-profile-cover" aria-label="Изменить баннер" onClick={() => setEditTarget('cover')}>
+            {cover && <img src={cover} alt="Баннер профиля" />}
+            <span className="synqr-cover-shimmer" />
+          </button>
+          <button type="button" className="synqr-profile-avatar" aria-label="Изменить аватар" onClick={() => setEditTarget('avatar')}>
+            {avatar ? <img src={avatar} alt="Аватар профиля" /> : <span className="synqr-avatar-fallback">S</span>}
+            <span className="synqr-online-dot" />
+          </button>
+          <div className="synqr-profile-identity">
+            <button type="button" className="synqr-profile-name" onClick={() => { setEditNameDraft(displayName || user.name || ''); setEditBioDraft(bio); setEditProfile(true) }}>{displayName || user.name || 'Пользователь'}</button>
+            {syname ? <button type="button" className={'synqr-profile-handle '+roleTone} onClick={() => { setSyDraft(syname); setSyModal(true) }}>@{syname}</button> : <button type="button" className="synqr-profile-handle empty" onClick={() => { setSyDraft(''); setSyModal(true) }}>+ Создать SYNAME</button>}
+            <div className="synqr-profile-online"><span /> Онлайн</div>
+            {bio ? <button type="button" className="synqr-profile-bio" onClick={() => { setEditNameDraft(displayName || user.name || ''); setEditBioDraft(bio); setEditProfile(true) }}>{bio}</button> : <button type="button" className="synqr-profile-bio muted" onClick={() => { setEditNameDraft(displayName || user.name || ''); setEditBioDraft(''); setEditProfile(true) }}>Добавить описание профиля</button>}
+            <span className={'synqr-role-pill '+roleTone}>{roleLabel}</span>
+          </div>
+        </section>
+
+        <section className="synqr-profile-stats">
+          <div><strong>{all.length}</strong><span>Записей</span></div>
+          <div><strong>{favs.length}</strong><span>Подписок</span></div>
+          <div><strong>{coins.toLocaleString('ru-RU')}</strong><span>SYNQRE</span></div>
+        </section>
+
+        <section className="synqr-profile-businesses">
+          <button type="button" className="synqr-business-heading" onClick={() => goTab('biz')}>
+            <span className="synqr-business-link-icon">↗</span>
+            <span><strong>Мои бизнесы</strong><small>{myBusinesses.length} активных бизнес{myBusinesses.length===1?'':'а'}</small></span>
+            <b>›</b>
+          </button>
+          {myBusinesses.length ? myBusinesses.slice(0,2).map((b:any) => <a key={b.id} href={'#/b/'+b.slug} className="synqr-business-card">
+            <span className="synqr-business-thumb">{b.img ? <img src={b.img} alt="" /> : <b>{b.name?.slice(0,1)}</b>}</span>
+            <span className="synqr-business-info"><strong>{b.name}</strong><small>{b.cat || 'Бизнес'}{b.city ? ' · '+b.city : ''}</small><small className="synqr-business-state"><i />{b.status==='approved'?'Опубликован':b.status==='pending'?'На проверке':'Черновик'}</small></span>
+            <span className="synqr-business-arrow">›</span>
+          </a>) : <div className="synqr-profile-empty-business">Пока нет привязанных бизнесов · <a href="#/auth/business">Создать бизнес</a></div>}
+        </section>
+
+        <section className="synqr-profile-actions-grid">
+          <button onClick={() => goTab('fav')}><b>☆</b><span>Избранное</span><small>({favs.length})</small></button>
+          <button onClick={() => goTab('bk')}><b>▣</b><span>Мои записи</span><small>({all.length})</small></button>
+          <button onClick={() => goTab('reviews')}><b>★</b><span>Отзывы</span><small>({db.reviews.filter((x:any)=>x.clientId===user.id).length})</small></button>
+          <button onClick={() => location.hash='#/nexus'}><b>✣</b><span>Связи</span><small>(NEXUS)</small></button>
+          <button onClick={() => goTab('links')}><b>▥</b><span>Активность</span><small>История</small></button>
+          <button onClick={() => goTab('nt')}><b>♟</b><span>Уведомления</span><small>({unread} новых)</small></button>
+        </section>
+        <button type="button" className="synqr-profile-nexus-link" onClick={() => location.hash='#/nexus'}><span>↗</span> NEXUS Connect <b>›</b></button>
+        <Msg t={m}/>
+      </>}
+
+      {tab !== 'profile' && <section className="synqr-profile-subpage">
+        <button className="synqr-profile-back" onClick={() => setTab('profile')}>← Вернуться в профиль</button>
+        {tab==='biz' && <div className="space-y-3"><h2>Мои бизнесы</h2>{myBusinesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className="synqr-subrow"><b>{b.name}</b><span>{b.city} · {b.cat}</span></a>)}{!myBusinesses.length&&<Empty t="Бизнесы пока не подключены."/>}</div>}
+        {tab==='links' && <div className="space-y-3"><h2>Активность и связи</h2><p>История действий и связи доступны в NEXUS.</p><button className={blue} onClick={()=>location.hash='#/nexus'}>Открыть NEXUS</button></div>}
+        {tab==='blocked' && <section className="space-y-3"><h2>Заблокированные аккаунты</h2><p>Скрытые люди и бизнесы не показываются в каталоге и не могут отправлять предложения NEXUS.</p>{(db.hiddenEntities||[]).length===0&&<p>Ты пока никого не блокировал.</p>}{(db.hiddenEntities||[]).map((x:any)=>{const person=(db.memberProfiles||[]).find((p:any)=>p.user_id===x.target_user_id);const business=db.biz.find((b:any)=>b.id===x.target_business_id);const label=person?(person.display_name||'@'+person.syname):business?.name||'Аккаунт';return <div key={x.id} className="synqr-subrow"><span><b>{label}</b><small>{person?'@'+person.syname:'Бизнес'}</small></span><button onClick={()=>unblockEntity(x.id)}>Разблокировать</button></div>})}</section>}
+        {tab==='bk' && <div className="space-y-3"><h2>Мои записи</h2>{rs&&<div className="synqr-subrow space-y-3"><b>Перенос записи</b><Field l="Новая дата" type="date" min={todayInZone(biz(rs.bizId)?.timezone||'Europe/Moscow')} value={nd} onChange={(e:any)=>{setNd(e.target.value);setNt('')}}/><div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===nt} onClick={()=>setNt(t)}>{t}</Pill>)}</div><button className={blue} onClick={doResched}>Перенести</button><button onClick={()=>setRs(null)}>Закрыть</button></div>}{act.map((x:any)=><Row key={x.id} x={x} canEdit/>)}<h3>История</h3>{hist.map((x:any)=><Row key={x.id} x={x}/>)}</div>}
+        {tab==='fav' && <div className="space-y-2"><h2>Избранное</h2>{favs.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className="synqr-subrow">{b.name} · {b.city}</a>)}{!favs.length&&<Empty t="Избранное пока пусто."/>}</div>}
+        {tab==='reviews' && <div className="space-y-3"><h2>Мои отзывы</h2>{db.reviews.filter((x:any)=>x.clientId===user.id).map((x:any)=><p key={x.id} className="synqr-subrow">{x.text}</p>)}</div>}
+        {tab==='nt' && <Notes db={db} save={save} user={user}/>}
+        <Msg t={m}/>
+      </section>}
+
+      {settings && <div className="synqr-profile-modal-backdrop" onClick={() => setSettings(false)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR PROFILE</small><h2>Настройки профиля</h2></div><button onClick={()=>setSettings(false)}>✕</button></header>
+        <div className="synqr-theme-picker"><b>Оформление</b><div><button className={theme==='dark'?'active':''} onClick={()=>setTheme('dark')}>Тёмная тема</button><button className={theme==='light'?'active':''} onClick={()=>setTheme('light')}>Светлая тема</button></div></div>
+        <ImageUpload label="Аватар профиля" kind="member-avatar" user={user} current={avatar} onDone={url=>{setAvatar(url);persistMemberPatch({avatar_url:url})}} round/>
+        <ImageUpload label="Баннер профиля" kind="member-cover" user={user} current={cover} onDone={url=>{setCover(url);persistMemberPatch({cover_url:url})}} ratio={3} out={1200}/>
+        <Field l="Имя и фамилия" value={f.name} onChange={(e:any)=>setF({...f,name:e.target.value})}/>
+        <Field l="Телефон" value={f.phone} onChange={(e:any)=>setF({...f,phone:e.target.value})}/>
+        <Field l="Город" value={f.city} onChange={(e:any)=>setF({...f,city:e.target.value})}/>
+        <label className="block text-sm">Видимость профиля<select className={field+' mt-1'} value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Публичный</option><option value="private">Приватный</option></select></label>
+        <button className={blue} onClick={savePersonal}>Сохранить личные данные</button><button className="synqr-profile-secondary" onClick={()=>{setSyDraft(syname);setSyModal(true)}}>{syname?'Изменить SYNAME':'Создать SYNAME'}</button>
+        <Msg t={m}/>
+      </section></div>}
+
+      {editTarget && <div className="synqr-profile-modal-backdrop" onClick={()=>setEditTarget(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR MEDIA</small><h2>{editTarget==='avatar'?'Аватар профиля':'Баннер профиля'}</h2></div><button onClick={()=>setEditTarget(null)}>✕</button></header>
+        <ImageUpload label={editTarget==='avatar'?'Загрузить или заменить аватар':'Загрузить или заменить баннер'} kind={editTarget==='avatar'?'member-avatar':'member-cover'} user={user} current={editTarget==='avatar'?avatar:cover} onDone={url=>{if(editTarget==='avatar'){setAvatar(url);persistMemberPatch({avatar_url:url})}else{setCover(url);persistMemberPatch({cover_url:url})}setEditTarget(null)}} round={editTarget==='avatar'} ratio={3} out={1200}/>
+      </section></div>}
+
+      {editProfile && <div className="synqr-profile-modal-backdrop" onClick={()=>setEditProfile(false)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR IDENTITY</small><h2>Данные профиля</h2></div><button onClick={()=>setEditProfile(false)}>✕</button></header>
+        <Field l="Имя профиля" value={editNameDraft} onChange={(e:any)=>setEditNameDraft(e.target.value)}/>
+        <label className="block text-sm">Описание<textarea className={field+' mt-1'} rows={4} maxLength={240} value={editBioDraft} onChange={e=>setEditBioDraft(e.target.value)}/></label>
+        <button className={blue} onClick={saveProfileText}>Сохранить</button>
+      </section></div>}
+
+      {syModal && <div className="synqr-profile-modal-backdrop" onClick={()=>setSyModal(false)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR IDENTITY</small><h2>{syname?'Изменить SYNAME':'Создать SYNAME'}</h2></div><button onClick={()=>setSyModal(false)}>✕</button></header>
+        <label className="block text-sm">Уникальное имя<input className={field+' mt-1'} value={syDraft} onChange={e=>setSyDraft(e.target.value.replace(/[^a-zA-Z0-9_]/g,''))} placeholder="например, kirill_synqr"/></label>
+        <p className="text-xs opacity-70">3–24 символа · латиница · цифры · подчёркивание</p>
+        <button className={blue+' w-full'} onClick={saveSyname}>Сохранить SYNAME</button><Msg t={m}/>
+      </section></div>}
     </div>
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-      {[['profile','Профиль'],['biz','Бизнесы'],['links','Связи'],['blocked','Блокировки'],['nexus','NEXUS']].map(([k,l])=><button key={k} onClick={()=>k==='nexus'?location.hash='#/nexus':setTab(k)} className={'rounded-2xl px-3 py-3 text-sm font-bold border '+(tab===k?'border-cyan-300 bg-blue-600/30 text-white':'border-[#294A7B] bg-[#0A1A34] text-slate-300')}>{l}</button>)}
-    </div>
-    {tab==='profile' && <div className="space-y-3">
-      <div className="flex items-center justify-between"><h2 className="font-bold">Мои возможности</h2><span className="text-xs text-cyan-300">Все возможности SYNQR</span></div>
-      <div className="grid grid-cols-2 gap-3">{[['fav','★','Избранное',favs.length],['book','▣','Мои записи',all.length],['reviews','♥','Мои отзывы',db.reviews.filter((x:any)=>x.clientId===user.id).length],['nt','♧','Уведомления',unread],['nexus','✣','Мои связи','NEXUS']].map(([k,ic,l,n])=><button key={k as string} onClick={()=>k==='nexus'?location.hash='#/nexus':setTab(k==='fav'?'fav':k==='book'?'bk':k==='reviews'?'reviews':k==='nt'?'nt':'links')} className={tile}><span className="text-2xl text-cyan-300">{ic}</span><div className="font-bold">{l}</div><div className="text-xs text-slate-400">{n}</div></button>)}</div>
-      <div className="flex items-center justify-between"><h2 className="font-bold">Мои бизнесы</h2><span className="text-xs text-cyan-300">{myBusinesses.length} активных</span></div>
-      {myBusinesses.length ? myBusinesses.map((b:any)=><a key={b.id} href="#/cab" className={panel+' p-3 flex items-center gap-3'}><div className="w-14 h-14 rounded-xl overflow-hidden bg-blue-900">{b.img&&<img src={b.img} className="w-full h-full object-cover"/>}</div><div className="min-w-0 flex-1"><b>{b.name}</b><div className="text-xs text-slate-400">{b.cat} · {b.city}</div><div className="text-xs text-emerald-300">{b.status==='approved'?'Опубликован':b.status==='pending'?'На проверке':'Не опубликован'}</div></div><span className="text-cyan-300">›</span></a>) : <div className={panel+' p-4 text-sm text-slate-400'}>У вас пока нет бизнесов. <a className="text-cyan-300" href="#/auth/business">Создать бизнес</a></div>}
-      <div className="flex items-center justify-between"><h2 className="font-bold">Активность</h2><button onClick={()=>setTab('bk')} className="text-xs text-cyan-300">Все записи ›</button></div>
-      {all.slice(0,3).map((x:any)=><Row key={x.id} x={x}/>)}
-    </div>}
-    {tab==='biz' && <div className="space-y-3">{myBusinesses.map((b:any)=><a key={b.id} href="#/cab" className={panel+' p-4 block'}><b>{b.name}</b><div className="text-xs text-slate-400">{b.city} · {b.cat}</div></a>)}{!myBusinesses.length&&<Empty t="Бизнесы пока не подключены."/>}</div>}
-    {tab==='links' && <div className={panel+' p-4 space-y-3'}><h2 className="font-bold">Мои связи</h2><p className="text-sm text-slate-300">Сохранённые бизнесы и отношения доступны в NEXUS.</p><button className={blue} onClick={()=>location.hash='#/nexus'}>Открыть NEXUS и карту связей</button></div>}
-    {tab==='blocked' && <section className={panel+' p-4 space-y-3'}>
-      <div><h2 className="font-bold">Заблокированные аккаунты</h2><p className="mt-1 text-sm text-slate-300">Скрытые люди и бизнесы не показываются в каталоге и не могут отправлять тебе предложения NEXUS.</p></div>
-      {(db.hiddenEntities || []).length === 0 && <p className="text-sm text-slate-400">Ты пока никого не блокировал.</p>}
-      {(db.hiddenEntities || []).map((x: any) => {
-        const person = (db.memberProfiles || []).find((p: any) => p.user_id === x.target_user_id)
-        const business = db.biz.find((b: any) => b.id === x.target_business_id)
-        const label = person ? (person.display_name || '@'+person.syname) : business?.name || 'Аккаунт'
-        return <div key={x.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#294A7B] bg-[#0A1A34] p-3">
-          <div className="min-w-0"><b className="block truncate">{label}</b><span className="text-xs text-slate-400">{person ? '@'+person.syname : 'Бизнес'}</span></div>
-          <button className="shrink-0 rounded-lg border border-cyan-400/40 px-3 py-2 text-xs font-semibold text-cyan-200" onClick={()=>unblockEntity(x.id)}>Разблокировать</button>
-        </div>
-      })}
-      <Msg t={m}/>
-    </section>}
-    {tab==='bk' && <div className="space-y-3"><h2 className="font-bold">Предстоящие записи</h2>{rs && <div className={panel+' p-4 space-y-3'}><b>Перенос записи</b><Field l="Новая дата" type="date" min={todayInZone(biz(rs.bizId)?.timezone || 'Europe/Moscow')} value={nd} onChange={(e:any)=>{setNd(e.target.value);setNt('')}}/><div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===nt} onClick={()=>setNt(t)}>{t}</Pill>)}</div><button className={blue} onClick={doResched}>Перенести</button><button className="text-sm text-cyan-300" onClick={()=>setRs(null)}>Закрыть</button></div>}{act.map((x:any)=><Row key={x.id} x={x} canEdit/>)}<h3 className="font-bold">История</h3>{hist.map((x:any)=><Row key={x.id} x={x}/>)}</div>}
-    {tab==='fav' && <div className="space-y-2">{favs.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className={panel+' p-4 block'}>{b.name} · {b.city}</a>)}{!favs.length&&<Empty t="Избранное пока пусто."/>}</div>}
-    {tab==='reviews' && <div className={panel+' p-4'}><h2 className="font-bold">Мои отзывы</h2>{db.reviews.filter((x:any)=>x.clientId===user.id).map((x:any)=><p key={x.id} className="mt-2 text-sm">{x.text}</p>)}</div>}
-    {tab==='nt' && <Notes db={db} save={save} user={user}/>}
-    {tab==='bk' && !all.length && <Empty t="Записей пока нет. Выберите бизнес в каталоге."/>}
-    {tab==='fav' && null}
-    {tab==='profile' && <div className={panel+' p-4 space-y-3'}><h2 className="font-bold">Персональные данные</h2><Field l="Имя" value={f.name} onChange={(e:any)=>setF({...f,name:e.target.value})}/><Field l="Телефон" value={f.phone} onChange={(e:any)=>setF({...f,phone:e.target.value})}/><Field l="Город" value={f.city} onChange={(e:any)=>setF({...f,city:e.target.value})}/><button className={blue} onClick={savePersonal}>Сохранить данные</button></div>}
-    <Msg t={m}/>
-    {syModal && <div className="fixed inset-0 z-50 bg-[#020817]/85 backdrop-blur-sm flex items-center justify-center p-4"><div className="w-full max-w-md rounded-[28px] border border-blue-400/40 bg-[#0A1A34] p-5 space-y-4 shadow-2xl"><div className="flex justify-between"><div><div className="text-xs tracking-widest text-cyan-300">SYNQR IDENTITY</div><h2 className="text-xl font-black">{syname?'Изменить SYNAME':'Создать SYNAME'}</h2></div><button onClick={()=>setSyModal(false)} className="text-slate-300">✕</button></div><label className="block text-sm text-slate-300">Уникальное имя<input className={field+' mt-1'} value={syDraft} onChange={e=>setSyDraft(e.target.value.replace(/[^a-zA-Z0-9_]/g,''))} placeholder="например, kirill_synqr"/></label><p className="text-xs text-slate-400">3–24 символа · латиница · цифры · подчёркивание</p><button className={blue+' w-full'} onClick={saveSyname}>Сохранить SYNAME</button><Msg t={m}/></div></div>}
   </div>
 }
