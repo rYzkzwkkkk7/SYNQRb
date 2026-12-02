@@ -12,6 +12,7 @@ const field = 'w-full rounded-xl border border-[#294A7B] bg-[#08172F] text-white
 export default function Me({ db, save, user }: any) {
   const [tab, setTab] = useState('profile')
   const [settings, setSettings] = useState(false)
+  const [hasSyncoreAccess, setHasSyncoreAccess] = useState(false)
   const [settingsSection, setSettingsSection] = useState<string|null>(null)
   const [syModal, setSyModal] = useState(false)
   const [syname, setSyname] = useState('')
@@ -53,6 +54,16 @@ export default function Me({ db, save, user }: any) {
     setVisibility(data?.visibility || 'public')
   }
   useEffect(() => { loadMember() }, [user.id])
+  useEffect(() => {
+    let alive = true
+    const checkSyncoreAccess = async () => {
+      if (!sb) return
+      const { data, error } = await sb.from('syncore_members').select('business_id').eq('user_id', user.id).eq('status', 'active').limit(1)
+      if (alive && !error) setHasSyncoreAccess(!!data?.length)
+    }
+    checkSyncoreAccess()
+    return () => { alive = false }
+  }, [user.id])
 
   const unblockEntity = async (id: string) => {
     if (!sb) return
@@ -111,12 +122,12 @@ export default function Me({ db, save, user }: any) {
   const goTab = (next: string) => setTab(next)
   return <div className="synqr-profile-page" data-theme={theme}>
     <div className="synqr-profile-inner">
-      <header className={"synqr-profile-header" + (myBusinesses.length > 0 ? " synqr-profile-header--syncore" : "")}>
+      <header className={"synqr-profile-header" + ((myBusinesses.length > 0 || hasSyncoreAccess) ? " synqr-profile-header--syncore" : "")}>
         <button type="button" className="synqr-profile-round" aria-label="Назад" onClick={() => history.length > 1 ? history.back() : go('')}>←</button>
         <a href="#/" className="synqr-profile-wordmark" aria-label="SYNQR"><span className="synqr-profile-s">S</span><span>SYNQR</span></a>
         <div className="synqr-profile-header-actions">
           <button type="button" className="synqr-profile-round" aria-label="Настройки профиля" onClick={() => setSettings(true)}>⚙</button>
-          {myBusinesses.length > 0 && <a href="#/syncore" className="synqr-profile-core-link"><strong>SYNCORE</strong><small>Управление бизнесом</small></a>}
+          {(myBusinesses.length > 0 || hasSyncoreAccess) && <a href="#/syncore" className="synqr-profile-core-link"><strong>SYNCORE</strong><small>Управление бизнесом</small></a>}
         </div>
       </header>
 
