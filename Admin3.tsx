@@ -9,14 +9,26 @@ const PERMS: any[] = [['moderate_business', 'Модерация бизнеса']
 const ROLE: any = { OWNER: 'Владелец', ADMIN: 'Админ', BUSINESS: 'Предприниматель', CLIENT: 'Пользователь' }
 const now = () => new Date()
 
-// Опасные действия требуют подтверждения
+// Опасные действия и ввод параметров всегда открываются в отдельном окне.
 function Danger({ label, onGo, cls = dng }: any) {
   const [a, setA] = useState(false)
-  return a ? <span className="flex gap-2"><button className={pri} onClick={() => { setA(false); onGo() }}>Подтвердить</button><button className={sec} onClick={() => setA(false)}>Отмена</button></span> : <button className={cls} onClick={() => setA(true)}>{label}</button>
+  return <>
+    <button className={cls} onClick={() => setA(true)}>{label}</button>
+    {a && <div className="synqr-dialog-backdrop" onClick={() => setA(false)}><section className="synqr-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+      <h3>{label}?</h3><p className="text-sm opacity-75">Подтверди действие. Его результат будет сохранён в журнале.</p>
+      <div className="flex gap-2"><button className={pri} onClick={() => { setA(false); onGo() }}>Подтвердить</button><button className={sec} onClick={() => setA(false)}>Отмена</button></div>
+    </section></div>}
+  </>
 }
 function ReasonAction({ label, cls = dng, onGo }: any) {
   const [o, setO] = useState(false), [r, setR] = useState('')
-  return o ? <div className="w-full space-y-2"><textarea className={inp} rows={2} placeholder="Причина (обязательно)" value={r} onChange={(e) => setR(e.target.value)} /><div className="flex gap-2"><button className={pri} onClick={() => { if (!r.trim()) return; setO(false); onGo(r.trim()); setR('') }}>Подтвердить</button><button className={sec} onClick={() => setO(false)}>Отмена</button></div></div> : <button className={cls} onClick={() => setO(true)}>{label}</button>
+  return <>
+    <button className={cls} onClick={() => setO(true)}>{label}</button>
+    {o && <div className="synqr-dialog-backdrop" onClick={() => setO(false)}><section className="synqr-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+      <h3>{label}</h3><textarea className={inp} rows={3} maxLength={500} placeholder="Причина (обязательно)" value={r} onChange={(e) => setR(e.target.value)} />
+      <div className="flex gap-2"><button className={pri} disabled={!r.trim()} onClick={() => { if (!r.trim()) return; setO(false); onGo(r.trim()); setR('') }}>Подтвердить</button><button className={sec} onClick={() => setO(false)}>Отмена</button></div>
+    </section></div>}
+  </>
 }
 const Switch = ({ on, onClick }: any) => <button role="switch" aria-checked={on} onClick={onClick} className={'w-12 h-7 rounded-full transition relative ' + (on ? 'bg-brand' : 'bg-slate-300')}><span className={'absolute top-0.5 w-6 h-6 rounded-full bg-white transition-all ' + (on ? 'left-[22px]' : 'left-0.5')} /></button>
 const Search = ({ v, on, ph }: any) => <label className="flex items-center gap-2 rounded-full bg-white/80 border border-sky-200 px-4 py-2.5 text-slate-400"><Ico n="search" s={18} /><input className="flex-1 min-w-0 bg-transparent outline-none text-sm text-ink" placeholder={ph} value={v} onChange={(e) => on(e.target.value)} /></label>
@@ -90,7 +102,7 @@ export function Moderation({ db, can }: any) {
 
 function FreezeForm({ onGo }: any) {
   const [o, setO] = useState(false), [r, setR] = useState(''), [d, setD] = useState('7')
-  return o ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-[28px] border border-blue-300/50 bg-white p-5 shadow-2xl space-y-3">
+  return o ? <div className="synqr-dialog-backdrop"><div className="synqr-dialog space-y-3">
     <div className="font-bold text-blue-950">❄ Заморозка аккаунта</div>
     <textarea className={inp} rows={3} maxLength={500} placeholder="Причина заморозки (обязательно)" value={r} onChange={(e) => setR(e.target.value)} />
     <label className="block text-xs font-semibold text-slate-600">Срок заморозки в днях (пусто — бессрочно)
