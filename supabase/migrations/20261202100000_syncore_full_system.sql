@@ -50,6 +50,23 @@ create table if not exists public.syncore_finance_entries (
 );
 create index if not exists syncore_finance_business_date_idx on public.syncore_finance_entries(business_id,occurred_on desc);
 
+create table if not exists public.syncore_budgets (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  kind text not null check (kind in ('income','expense')),
+  category text not null,
+  planned_amount numeric(14,2) not null check (planned_amount > 0),
+  starts_on date not null,
+  ends_on date not null,
+  note text,
+  created_by uuid not null references public.profiles(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (ends_on >= starts_on)
+);
+create index if not exists syncore_budgets_business_period_idx
+  on public.syncore_budgets(business_id,starts_on,ends_on);
+
 create table if not exists public.syncore_debts (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
@@ -566,6 +583,7 @@ for each row execute function public.syncore_validate_payroll_item();
 alter table public.syncore_members enable row level security;
 alter table public.syncore_invites enable row level security;
 alter table public.syncore_finance_entries enable row level security;
+alter table public.syncore_budgets enable row level security;
 alter table public.syncore_debts enable row level security;
 alter table public.syncore_payroll_periods enable row level security;
 alter table public.syncore_payroll_items enable row level security;
@@ -577,6 +595,7 @@ alter table public.syncore_settings enable row level security;
 grant select, insert, update, delete on public.syncore_members to authenticated;
 grant select, insert, update, delete on public.syncore_invites to authenticated;
 grant select, insert, update, delete on public.syncore_finance_entries to authenticated;
+grant select, insert, update, delete on public.syncore_budgets to authenticated;
 grant select, insert, update, delete on public.syncore_debts to authenticated;
 grant select, insert, update, delete on public.syncore_payroll_periods to authenticated;
 grant select, insert, update, delete on public.syncore_payroll_items to authenticated;
@@ -614,6 +633,20 @@ using (public.syncore_has_permission(business_id,'finance.manage'))
 with check (public.syncore_has_permission(business_id,'finance.manage'));
 drop policy if exists syncore_finance_delete on public.syncore_finance_entries;
 create policy syncore_finance_delete on public.syncore_finance_entries for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_budgets_read on public.syncore_budgets;
+create policy syncore_budgets_read on public.syncore_budgets for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_budgets_insert on public.syncore_budgets;
+create policy syncore_budgets_insert on public.syncore_budgets for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_budgets_update on public.syncore_budgets;
+create policy syncore_budgets_update on public.syncore_budgets for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_budgets_delete on public.syncore_budgets;
+create policy syncore_budgets_delete on public.syncore_budgets for delete to authenticated
 using (public.syncore_has_permission(business_id,'finance.manage'));
 
 drop policy if exists syncore_debts_read on public.syncore_debts;
