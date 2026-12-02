@@ -80,9 +80,9 @@ export default function Biz({ db, save, user, slug, src }: any) {
         </div>
         <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{b.desc || 'Информация о компании скоро появится.'}</p>
         <div className="grid grid-cols-3 gap-2">
-          <a href={b.phone ? 'tel:'+b.phone : '#'} className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">☎</span>Связь</a>
-          <a href={address ? 'https://maps.google.com/?q='+encodeURIComponent(address) : '#'} target="_blank" rel="noreferrer" className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">⌖</span>Адрес</a>
-          <button onClick={share} className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">↗</span>Поделиться</button>
+          <a href={b.phone ? 'tel:'+b.phone : '#'} className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs synqr-business-action-label"><span className="block text-xl text-cyan-300">☎</span>Связь</a>
+          <a href={address ? 'https://maps.google.com/?q='+encodeURIComponent(address) : '#'} target="_blank" rel="noreferrer" className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs synqr-business-action-label"><span className="block text-xl text-cyan-300">⌖</span>Адрес</a>
+          <button onClick={share} className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs synqr-business-action-label"><span className="block text-xl text-cyan-300">↗</span>Поделиться</button>
         </div>
         <button onClick={()=>setBookingOpen(true)} disabled={bookingPaused} className="w-full rounded-2xl bg-gradient-to-r from-[#064BFF] to-[#00AEEF] py-4 font-black text-white shadow-[0_12px_30px_-14px_#008BFF] disabled:opacity-40">▦ Записаться</button>
       </div>
