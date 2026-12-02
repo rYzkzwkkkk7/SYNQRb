@@ -10,8 +10,10 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const [rv, setRv] = useState({ rating: 5, text: '' }), [rm, setRm] = useState('')
   const [section, setSection] = useState('services')
   const [hideBusy, setHideBusy] = useState(false)
+  const [ownerFrozenRemote, setOwnerFrozenRemote] = useState(false)
   useEffect(() => { trackView(slug, src === 'qr' ? 'qr' : 'link') }, [slug])
   useEffect(() => { setDate(todayInZone(b?.timezone || 'Europe/Moscow')); setTime('') }, [b?.id, b?.timezone])
+  useEffect(() => { if (!sb || !b?.owner) return; sb.from('account_public_status').select('is_frozen,frozen_until').eq('user_id', b.owner).maybeSingle().then(({data}: any) => setOwnerFrozenRemote(!!data?.is_frozen && (!data.frozen_until || new Date(data.frozen_until) > new Date()))) }, [b?.owner])
   if (!b || (b.status !== 'approved' && b.owner !== user?.id && user?.role !== 'ADMIN')) return <Empty t="Бизнес не найден или ещё не опубликован." />
   const link = location.origin + location.pathname + '#/b/' + b.slug
   const emps = svc ? b.employees.filter((e: any) => e.active && e.svc.includes(svc.id)) : []
@@ -21,7 +23,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const fav = (db.fav[user?.id] || []).includes(b.id)
   const hidden = (db.hiddenEntities || []).find((x: any) => x.target_business_id === b.id)
   const ownerProfile = (db.memberProfiles || []).find((x: any) => x.user_id === b.owner)
-  const ownerFrozen = !!ownerProfile?.is_frozen && (!ownerProfile.frozen_until || new Date(ownerProfile.frozen_until) > new Date())
+  const ownerFrozen = ownerFrozenRemote || (!!ownerProfile?.is_frozen && (!ownerProfile.frozen_until || new Date(ownerProfile.frozen_until) > new Date()))
   const toggleHide = async () => {
     if (!user || !sb) return go('auth')
     setHideBusy(true)
