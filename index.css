@@ -574,3 +574,9 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
   color:#EAF2FF !important;
   border-color:rgba(67,132,220,.28) !important;
 }
+
+:root[data-synqr-theme="light"] .synqr-business-public [class~="bg-[#0A2250]"],
+:root[data-synqr-theme="light"] .synqr-business-public [class~="bg-blue-900"] {
+  background:#EAF3FF !important;
+  color:#155EEF !important;
+}
