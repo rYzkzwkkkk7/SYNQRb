@@ -156,3 +156,19 @@
 - CI run `46926600066` успешно завершился на кодовом commit `3f5a8b67bb4bba15b16afa64e928f52fa4f9d3b0`: 15 unit tests, TypeScript, Vite build, dependency audit и Wrangler dry-run. Три последующих коммита до head `2a7f0e370fbc3ecfb660ba856e5c0d043c91a47d` меняли только `PROJECT_STATUS.md` и SQL-миграцию; CI на текущем head пока не найден.
 - Runtime RLS tests с двумя разными бизнесами/аккаунтами и визуальный browser E2E на Android/desktop в светлой и тёмной темах не выполнены. Тестовой Supabase branch нет; платная инфраструктура не создавалась.
 - PR #37 остаётся открытым, не слитым. Production migration и Cloudflare deploy не выполнялись. Перед релизом обязательны актуальный CI, runtime RLS и ручная визуальная проверка; слияние, production migration и deploy требуют отдельного подтверждения владельца.
+
+
+## SYNCORE Full System — production release (2026-12-03)
+- PR #37 merged into `main`: https://github.com/rYzkzwkkkk7/SYNQRb/pull/37.
+- Production merge commit: `128e7937ae10900fbc89e60d80328dc90f7e449d`.
+- Migration `20261202100000_syncore_full_system.sql` applied to Supabase project `bcneflgeixaplpogdsme`; recorded migration version `20261202171054`.
+- Created 11 SYNCORE tables. RLS is enabled on all 11; 37 policies and 12 SYNCORE functions are present.
+- SQL migration was rehearsed inside a transaction and rolled back before production application. One invalid dollar-quote delimiter was corrected in commit `aa1d634a2b0a489b6e00a38f6e8e28b0d94fdc9e`.
+- Owner RLS smoke test returned one accessible SYNCORE settings row for the tested business owner. Full two-business / owner-vs-member authorization tests remain outstanding.
+- GitHub Actions Build check run `46932392306`: success. Dependency audit, TypeScript, unit tests, Vite build and Worker dry-run passed.
+- Cloudflare deploy run `46932392292`: success. Production route: https://synqr.ru/#/syncore.
+- Source backup created before release: `backup/pre-syncore-release-2026-12-03`; post-release source backup: `backup/post-syncore-release-main-2026-12-03`. These are Git source backups, not Supabase database backups.
+- Supabase organization is on Free plan; downloadable database backups are not available. The migration is additive and did not drop existing tables or business records.
+- Post-migration advisors show performance warnings for auth function re-evaluation in some RLS policies and multiple permissive policies on existing SYNQR tables. Existing warnings for SECURITY DEFINER RPC exposure and disabled leaked-password protection remain; intended SYNCORE RPCs are permission-checked, but require further runtime role testing.
+- Not yet verified end-to-end: Android/desktop visual review in both themes, invitations/acceptance/revocation, two-account isolation, schedule conflict scenarios and all module write flows.
+- SYNCORE finance is manual management accounting only. No bank integrations, payment processing, escrow, refunds, salary transfers or tax accounting are enabled.
