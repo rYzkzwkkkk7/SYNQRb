@@ -28,7 +28,7 @@ export function Overview({ db, can }: any) {
   if (can('block_users') || can('manage_synqre') || can('manage_codes')) S.unshift(['Пользователей', db.users.length])
   if (can('verify')) S.push(['Заявок на галочку', c(db.verifs, (v) => v.status === 'pending')])
   if (can('view_complaints')) S.push(['Новых обращений', c(db.feedback, (x) => x.status === 'new')])
-  if (can('block_users')) S.push(['Блокировок', c(db.blocks, (b) => !b.lifted_at && (!b.until || new Date(b.until) > now()))])
+  if (can('block_users')) S.push(['Заморозок', c(db.blocks, (b) => !b.lifted_at && (!b.until || new Date(b.until) > now()))])
   return <>
     <div className="grid grid-cols-2 gap-3">{S.map(([l, v]) => <div key={l} className={card + ' !py-3'}><div className="text-2xl font-black text-brand">{v}</div><div className="text-xs text-slate-500">{l}</div></div>)}</div>
     <h2 className="font-bold">Последние действия</h2>
@@ -63,7 +63,7 @@ export function Businesses({ db, can }: any) {
   const ok = can('manage_businesses') || can('moderate_business')
   return <>
     <Search v={q} on={setQ} ph="Поиск по названию, городу, владельцу" />
-    <div className="flex gap-2 overflow-x-auto">{[['all', 'Все'], ['approved', 'Опубликованные'], ['pending', 'На проверке'], ['suspended', 'Заблокированные'], ['rejected', 'Отклонённые']].map(([k, n]) => <Pill key={k} on={f === k} onClick={() => setF(k)}>{n}</Pill>)}</div>
+    <div className="flex gap-2 overflow-x-auto">{[['all', 'Все'], ['approved', 'Опубликованные'], ['pending', 'На проверке'], ['suspended', 'Замороженные'], ['rejected', 'Отклонённые']].map(([k, n]) => <Pill key={k} on={f === k} onClick={() => setF(k)}>{n}</Pill>)}</div>
     <Msg t={m} />
     {l.length === 0 && <Empty t="Ничего не найдено." />}
     {l.map((b: any) => <div key={b.id} className={card + ' space-y-2'}>
@@ -132,7 +132,7 @@ export function Users({ db, user, can, sub }: any) {
     <Search v={q} on={setQ} ph="Поиск по имени, ID, почте или SYNAME" />
     <div className="flex gap-2 overflow-x-auto">{[['all', 'Все (' + db.users.length + ')'], ['admins', 'Администраторы (' + adminCount + ')'], ['active', 'Активные'], ['blocked', 'Заблокированные'], ['staff', 'Вся администрация']].map(([k, n]) => <Pill key={k} on={f === k} onClick={() => setF(k)}>{n}</Pill>)}</div>
     {l.length === 0 && <Empty t="Ничего не найдено." />}
-    {l.slice(0, 60).map((u: any) => <a key={u.id} href={'#/admin/users/' + u.id} className={card + ' !py-3 flex items-center gap-3'}><span className="w-11 h-11 rounded-full bg-gradient-to-br from-brand to-aqua text-white font-black flex items-center justify-center shrink-0">{(u.name || '?')[0].toUpperCase()}</span><div className="min-w-0 flex-1"><b className="truncate block">{u.name}</b><div className="text-xs text-slate-500 truncate">{u.email}</div></div>{blockOf(u.id) ? <span className="text-[11px] px-2 py-1 rounded-full bg-red-100 text-red-600">Заблокирован</span> : <Badge t={ROLE[u.role]} />}<Ico n="chevron" s={18} /></a>)}
+    {l.slice(0, 60).map((u: any) => <a key={u.id} href={'#/admin/users/' + u.id} className={card + ' !py-3 flex items-center gap-3'}><span className="w-11 h-11 rounded-full bg-gradient-to-br from-brand to-aqua text-white font-black flex items-center justify-center shrink-0">{(u.name || '?')[0].toUpperCase()}</span><div className="min-w-0 flex-1"><b className="truncate block">{u.name}</b><div className="text-xs text-slate-500 truncate">{u.email}</div></div>{blockOf(u.id) ? <span className="text-[11px] px-2 py-1 rounded-full bg-red-100 text-red-600">❄ Заморожен</span> : <Badge t={ROLE[u.role]} />}<Ico n="chevron" s={18} /></a>)}
     <p className="text-xs text-slate-500">Показано {Math.min(60, l.length)} из {l.length}</p>
   </>
 }
