@@ -199,7 +199,7 @@ language sql
 stable
 security invoker
 set search_path = public, pg_temp
-as $
+as $$
   select exists(select 1 from public.businesses b where b.id = p_business_id and b.owner_id = auth.uid());
 $$;
 
