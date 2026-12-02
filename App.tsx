@@ -203,7 +203,7 @@ export default function App() {
   if (activeBlock) return <FrozenScreen reason={activeBlock.reason} until={activeBlock.until} />
 
   return (
-    <div className="synqr-shell min-h-screen w-full pb-28 md:pb-10">
+    <div className={"synqr-shell min-h-screen w-full " + (r[0] === "syncore" ? "pb-0" : "pb-28 md:pb-10")}>
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
       {activeBlock && <div className="bg-red-100 text-red-800 text-sm px-4 py-2"><b>Аккаунт заблокирован.</b> {activeBlock.reason || 'Доступ к действиям временно ограничен.'} {activeBlock.until ? 'До ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'} Обратитесь в поддержку.</div>}
       {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
