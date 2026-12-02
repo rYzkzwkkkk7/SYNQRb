@@ -41,7 +41,7 @@ export default function Me({ db, save, user }: any) {
     setSyname(data?.syname || '')
     setBio(data?.bio || '')
     setDisplayName(data?.display_name || user.name || '')
-    setAvatar(data?.avatar_url || '')
+    setAvatar(data?.avatar_url || p.avatar || '')
     setCover(data?.cover_url || '')
     setVisibility(data?.visibility || 'public')
   }
@@ -109,7 +109,7 @@ export default function Me({ db, save, user }: any) {
     </div>
     {tab==='profile' && <div className="space-y-3">
       <div className="flex items-center justify-between"><h2 className="font-bold">Мои возможности</h2><span className="text-xs text-cyan-300">Все возможности SYNQR</span></div>
-      <div className="grid grid-cols-2 gap-3">{[['fav','★','Избранное',favs.length],['book','▣','Мои записи',all.length],['reviews','♥','Мои отзывы',db.reviews.filter((x:any)=>x.clientId===user.id).length],['nexus','✣','Мои связи','NEXUS']].map(([k,ic,l,n])=><button key={k as string} onClick={()=>k==='nexus'?location.hash='#/nexus':setTab(k==='fav'?'fav':k==='book'?'bk':k==='reviews'?'reviews':'links')} className={tile}><span className="text-2xl text-cyan-300">{ic}</span><div className="font-bold">{l}</div><div className="text-xs text-slate-400">{n}</div></button>)}</div>
+      <div className="grid grid-cols-2 gap-3">{[['fav','★','Избранное',favs.length],['book','▣','Мои записи',all.length],['reviews','♥','Мои отзывы',db.reviews.filter((x:any)=>x.clientId===user.id).length],['nt','♧','Уведомления',unread],['nexus','✣','Мои связи','NEXUS']].map(([k,ic,l,n])=><button key={k as string} onClick={()=>k==='nexus'?location.hash='#/nexus':setTab(k==='fav'?'fav':k==='book'?'bk':k==='reviews'?'reviews':k==='nt'?'nt':'links')} className={tile}><span className="text-2xl text-cyan-300">{ic}</span><div className="font-bold">{l}</div><div className="text-xs text-slate-400">{n}</div></button>)}</div>
       <div className="flex items-center justify-between"><h2 className="font-bold">Мои бизнесы</h2><span className="text-xs text-cyan-300">{myBusinesses.length} активных</span></div>
       {myBusinesses.length ? myBusinesses.map((b:any)=><a key={b.id} href="#/cab" className={panel+' p-3 flex items-center gap-3'}><div className="w-14 h-14 rounded-xl overflow-hidden bg-blue-900">{b.img&&<img src={b.img} className="w-full h-full object-cover"/>}</div><div className="min-w-0 flex-1"><b>{b.name}</b><div className="text-xs text-slate-400">{b.cat} · {b.city}</div><div className="text-xs text-emerald-300">{b.status==='approved'?'Опубликован':b.status==='pending'?'На проверке':'Не опубликован'}</div></div><span className="text-cyan-300">›</span></a>) : <div className={panel+' p-4 text-sm text-slate-400'}>У вас пока нет бизнесов. <a className="text-cyan-300" href="#/auth/business">Создать бизнес</a></div>}
       <div className="flex items-center justify-between"><h2 className="font-bold">Активность</h2><button onClick={()=>setTab('bk')} className="text-xs text-cyan-300">Все записи ›</button></div>
