@@ -160,7 +160,7 @@ export default function App() {
   useEffect(() => {
     if (!user || !st.ready) { seenLedger.current = null; return }
     const rows = db.ledger.filter((x: any) => x.userId === user.id)
-    const currentIds = new Set(rows.map((x: any) => String(x.id)))
+    const currentIds = new Set<string>(rows.map((x: any) => String(x.id)))
     if (!seenLedger.current || seenLedger.current.userId !== user.id) {
       seenLedger.current = { userId: user.id, ids: currentIds }
       return
