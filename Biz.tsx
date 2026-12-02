@@ -72,7 +72,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {rt.n>0 && <span className="text-amber-300">★ <b>{rt.avg.toFixed(1)}</b> <span className="text-slate-400">({rt.n} отзывов)</span></span>}
           <button onClick={toggleFav} className="rounded-full border border-blue-700 bg-blue-900/40 px-3 py-1 text-xs text-cyan-100">{fav ? '★ В избранном' : '☆ В избранное'}</button>
-          <button disabled={hideBusy} onClick={toggleHide} className="rounded-full border border-blue-700 bg-blue-900/40 px-3 py-1 text-xs text-cyan-100">{hideBusy ? 'Сохраняем…' : hidden ? 'Показать бизнес' : 'Скрыть бизнес'}</button>
+          {user && user.id !== b.owner && <button disabled={hideBusy} onClick={toggleHide} className="rounded-full border border-blue-700 bg-blue-900/40 px-3 py-1 text-xs text-cyan-100">{hideBusy ? 'Сохраняем…' : hidden ? 'Показать бизнес' : 'Скрыть бизнес'}</button>}
           <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">● Принимает записи</span>
           {b.verified && <span className="rounded-full bg-blue-500/20 px-3 py-1 text-xs text-cyan-200">✓ Проверен SYNQR</span>}
         </div>
