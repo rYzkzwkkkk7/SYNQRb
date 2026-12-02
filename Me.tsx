@@ -12,6 +12,7 @@ const field = 'w-full rounded-xl border border-[#294A7B] bg-[#08172F] text-white
 export default function Me({ db, save, user }: any) {
   const [tab, setTab] = useState('profile')
   const [settings, setSettings] = useState(false)
+  const [settingsSection, setSettingsSection] = useState<string|null>(null)
   const [syModal, setSyModal] = useState(false)
   const [syname, setSyname] = useState('')
   const [syDraft, setSyDraft] = useState('')
@@ -183,15 +184,33 @@ export default function Me({ db, save, user }: any) {
 
       {settings && <div className="synqr-profile-modal-backdrop" onClick={() => setSettings(false)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
         <header><div><small>SYNQR PROFILE</small><h2>Настройки профиля</h2></div><button onClick={()=>setSettings(false)}>✕</button></header>
-        <div className="synqr-theme-picker"><b>Оформление</b><div><button className={theme==='dark'?'active':''} onClick={()=>setTheme('dark')}>Тёмная тема</button><button className={theme==='light'?'active':''} onClick={()=>setTheme('light')}>Светлая тема</button></div></div>
-        <ImageUpload label="Аватар профиля" kind="member-avatar" user={user} current={avatar} onDone={url=>{setAvatar(url);persistMemberPatch({avatar_url:url})}} round/>
-        <ImageUpload label="Баннер профиля" kind="member-cover" user={user} current={cover} onDone={url=>{setCover(url);persistMemberPatch({cover_url:url})}} ratio={3} out={1200}/>
+        <div className="synqr-profile-settings-list">
+          <button onClick={()=>{setSettings(false);setSettingsSection('theme')}}><span>◐</span><b>Оформление</b><small>Светлая или тёмная тема</small><i>›</i></button>
+          <button onClick={()=>{setSettings(false);setSettingsSection('avatar')}}><span>◎</span><b>Аватар</b><small>Загрузить или заменить фото</small><i>›</i></button>
+          <button onClick={()=>{setSettings(false);setSettingsSection('cover')}}><span>▰</span><b>Баннер профиля</b><small>Изменить обложку</small><i>›</i></button>
+          <button onClick={()=>{setSettings(false);setSettingsSection('personal')}}><span>♙</span><b>Личные данные</b><small>Имя, телефон, город и видимость</small><i>›</i></button>
+          <button onClick={()=>{setSettings(false);setSyDraft(syname);setSyModal(true)}}><span>@</span><b>SYNAME</b><small>{syname?'Изменить уникальный адрес':'Создать уникальный адрес'}</small><i>›</i></button>
+        </div>
+      </section></div>}
+      {settingsSection==='theme' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR APPEARANCE</small><h2>Оформление</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
+        <div className="synqr-theme-picker"><b>Тема приложения</b><div><button className={theme==='dark'?'active':''} onClick={()=>{setTheme('dark');setSettingsSection(null)}}>Тёмная тема</button><button className={theme==='light'?'active':''} onClick={()=>{setTheme('light');setSettingsSection(null)}}>Светлая тема</button></div></div>
+      </section></div>}
+      {settingsSection==='avatar' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR MEDIA</small><h2>Аватар профиля</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
+        <ImageUpload label="Загрузить или заменить аватар" kind="member-avatar" user={user} current={avatar} onDone={url=>{setAvatar(url);persistMemberPatch({avatar_url:url});setSettingsSection(null)}} round/>
+      </section></div>}
+      {settingsSection==='cover' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR MEDIA</small><h2>Баннер профиля</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
+        <ImageUpload label="Загрузить или заменить баннер" kind="member-cover" user={user} current={cover} onDone={url=>{setCover(url);persistMemberPatch({cover_url:url});setSettingsSection(null)}} ratio={3} out={1200}/>
+      </section></div>}
+      {settingsSection==='personal' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR IDENTITY</small><h2>Личные данные</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
         <Field l="Имя и фамилия" value={f.name} onChange={(e:any)=>setF({...f,name:e.target.value})}/>
         <Field l="Телефон" value={f.phone} onChange={(e:any)=>setF({...f,phone:e.target.value})}/>
         <Field l="Город" value={f.city} onChange={(e:any)=>setF({...f,city:e.target.value})}/>
         <label className="block text-sm">Видимость профиля<select className={field+' mt-1'} value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Публичный</option><option value="private">Приватный</option></select></label>
-        <button className={blue} onClick={savePersonal}>Сохранить личные данные</button><button className="synqr-profile-secondary" onClick={()=>{setSyDraft(syname);setSyModal(true)}}>{syname?'Изменить SYNAME':'Создать SYNAME'}</button>
-        <Msg t={m}/>
+        <button className={blue} onClick={async()=>{await savePersonal();setSettingsSection(null)}}>Сохранить данные</button><Msg t={m}/>
       </section></div>}
 
       {editTarget && <div className="synqr-profile-modal-backdrop" onClick={()=>setEditTarget(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
