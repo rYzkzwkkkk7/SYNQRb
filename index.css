@@ -480,3 +480,19 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 .synqr-profile-page[data-theme="light"] .synqr-profile-subpage select {
   background:#FFFFFF !important; color:#101828 !important; border-color:#C9DFFF !important;
 }
+
+.synqr-profile-settings-list { display:grid; gap:10px; }
+.synqr-profile-settings-list button {
+  display:grid; grid-template-columns:42px minmax(0,1fr) 18px; grid-template-rows:auto auto;
+  align-items:center; column-gap:12px; text-align:left; padding:13px;
+  border:1px solid var(--pf-border); border-radius:17px;
+  background:var(--pf-panel2); color:var(--pf-text); transition:transform .16s ease,border-color .16s ease;
+}
+.synqr-profile-settings-list button:active { transform:scale(.985); }
+.synqr-profile-settings-list button>span {
+  grid-row:1 / span 2; width:42px; height:42px; display:grid; place-items:center;
+  border-radius:14px; background:rgba(21,94,239,.12); color:var(--pf-blue); font-size:21px;
+}
+.synqr-profile-settings-list button>b { font-size:15px; }
+.synqr-profile-settings-list button>small { color:var(--pf-muted); font-size:12px; }
+.synqr-profile-settings-list button>i { grid-column:3; grid-row:1 / span 2; font-style:normal; color:var(--pf-blue); font-size:24px; }
