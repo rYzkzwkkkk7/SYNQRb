@@ -491,10 +491,6 @@ using (public.syncore_has_permission(business_id,'inventory.view'));
 drop policy if exists syncore_inventory_movements_insert on public.syncore_inventory_movements;
 create policy syncore_inventory_movements_insert on public.syncore_inventory_movements for insert to authenticated
 with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
-drop policy if exists syncore_inventory_movements_delete on public.syncore_inventory_movements;
-create policy syncore_inventory_movements_delete on public.syncore_inventory_movements for delete to authenticated
-using (public.syncore_has_permission(business_id,'inventory.manage'));
-
 drop policy if exists syncore_settings_read on public.syncore_settings;
 create policy syncore_settings_read on public.syncore_settings for select to authenticated
 using (public.syncore_has_permission(business_id,'business.view'));
@@ -510,6 +506,10 @@ with check (public.syncore_has_permission(business_id,'settings.manage') and upd
 drop policy if exists syncore_business_read on public.businesses;
 create policy syncore_business_read on public.businesses for select to authenticated
 using (public.syncore_has_permission(id,'business.view'));
+
+drop policy if exists syncore_services_read on public.services;
+create policy syncore_services_read on public.services for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
 
 drop policy if exists syncore_employees_read on public.employees;
 create policy syncore_employees_read on public.employees for select to authenticated
