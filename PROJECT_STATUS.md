@@ -140,9 +140,9 @@
 - Финансовые показатели являются ручным управленческим учётом. Нет банковских интеграций, платежей, escrow, возвратов, перечисления зарплат или налоговых расчётов.
 - Добавлена миграция supabase/migrations/20261202100000_syncore_full_system.sql. Она пока находится только в feature-ветке и НЕ применялась к production Supabase.
 - Кнопка SYNCORE в профиле расширена на приглашённых участников с активным доступом.
-- PR ещё не создан, CI ещё не запускался. Production branch main, Cloudflare Worker и production Supabase не изменялись.
-- Перед PR нужно проверить TypeScript/build, unit tests, миграцию и политики RLS. Визуальный E2E на Android/desktop не выполнялся.
-- После CI будет создан Draft PR. Слияние, применение миграции к production и деплой требуют отдельного подтверждения владельца проекта.
+- PR #37 открыт и переведён в Ready for review. Production branch main, Cloudflare Worker и production Supabase не изменялись.
+- Автоматические проверки на точном кодовом commit 3f5a8b67bb4bba15b16afa64e928f52fa4f9d3b0 завершились успешно: npm audit, 15 unit tests, TypeScript, Vite build и Wrangler Cloudflare dry-run (run 46926600066). Миграция проверена статически, но не применялась и не исполнялась на production; runtime RLS tests ещё нужны. Визуальный E2E на Android/desktop не выполнялся.
+- PR не слит. Слияние, применение миграции к production и деплой требуют отдельного подтверждения владельца проекта.
 
 - FINANCE расширен планированием бюджетов по категориям и периодам с сравнением план/факт через syncore_budgets.
-- Draft PR #37 создан и переведён в Ready for review; слияние, production migration и deploy не выполнялись.
+- PR #37: https://github.com/rYzkzwkkkk7/SYNQRb/pull/37. Head commit: 3f5a8b67bb4bba15b16afa64e928f52fa4f9d3b0. Production migration и deploy не выполнялись.
