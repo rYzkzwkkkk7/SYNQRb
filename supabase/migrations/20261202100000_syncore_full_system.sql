@@ -336,7 +336,8 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $syncore$1begin
+as $syncore$
+begin
   if new.employee_id is not null and not exists (
     select 1 from public.employees e where e.id = new.employee_id and e.business_id = new.business_id
   ) then
@@ -355,7 +356,8 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $syncore$1begin
+as $syncore$
+begin
   if new.employee_id is not null and not exists (
     select 1 from public.employees e where e.id = new.employee_id and e.business_id = new.business_id
   ) then
@@ -379,7 +381,8 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $syncore$1begin
+as $syncore$
+begin
   if new.employee_id is not null and not exists (
     select 1 from public.employees e where e.id = new.employee_id and e.business_id = new.business_id
   ) then
@@ -410,7 +413,8 @@ returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $syncore$1begin
+as $syncore$
+begin
   if auth.uid() is null or not public.syncore_has_permission(p_business_id,'schedule.manage') then
     raise exception 'Schedule permission required' using errcode = '42501';
   end if;
@@ -1368,7 +1372,8 @@ returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $syncore$1begin
+as $syncore$
+begin
   if auth.uid() is null or not public.syncore_has_permission(p_business_id,'schedule.manage') then
     raise exception 'Schedule permission required' using errcode = '42501';
   end if;
