@@ -10,10 +10,10 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const [rv, setRv] = useState({ rating: 5, text: '' }), [rm, setRm] = useState('')
   const [section, setSection] = useState('services')
   const [hideBusy, setHideBusy] = useState(false)
-  const [ownerFrozenRemote, setOwnerFrozenRemote] = useState(false)
+  const [ownerFrozenRemote, setOwnerFrozenRemote] = useState(false), [ownerStatusReady, setOwnerStatusReady] = useState(false)
   useEffect(() => { trackView(slug, src === 'qr' ? 'qr' : 'link') }, [slug])
   useEffect(() => { setDate(todayInZone(b?.timezone || 'Europe/Moscow')); setTime('') }, [b?.id, b?.timezone])
-  useEffect(() => { if (!sb || !b?.owner) return; sb.from('account_public_status').select('is_frozen,frozen_until').eq('user_id', b.owner).maybeSingle().then(({data}: any) => setOwnerFrozenRemote(!!data?.is_frozen && (!data.frozen_until || new Date(data.frozen_until) > new Date()))) }, [b?.owner])
+  useEffect(() => { if (!sb || !b?.owner) { setOwnerStatusReady(true); return }; setOwnerStatusReady(false); sb.from('account_public_status').select('is_frozen,frozen_until').eq('user_id', b.owner).maybeSingle().then(({data}: any) => setOwnerFrozenRemote(!!data?.is_frozen && (!data.frozen_until || new Date(data.frozen_until) > new Date()))).finally(() => setOwnerStatusReady(true)) }, [b?.owner])
   if (!b || (b.status !== 'approved' && b.owner !== user?.id && user?.role !== 'ADMIN')) return <Empty t="Бизнес не найден или ещё не опубликован." />
   const link = location.origin + location.pathname + '#/b/' + b.slug
   const emps = svc ? b.employees.filter((e: any) => e.active && e.svc.includes(svc.id)) : []
@@ -24,6 +24,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const hidden = (db.hiddenEntities || []).find((x: any) => x.target_business_id === b.id)
   const ownerProfile = (db.memberProfiles || []).find((x: any) => x.user_id === b.owner)
   const ownerFrozen = ownerFrozenRemote || (!!ownerProfile?.is_frozen && (!ownerProfile.frozen_until || new Date(ownerProfile.frozen_until) > new Date()))
+  const bookingPaused = !ownerStatusReady || ownerFrozen
   const toggleHide = async () => {
     if (!user || !sb) return go('auth')
     setHideBusy(true)
@@ -39,7 +40,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const toggleFav = () => user ? save((d: any) => { const a = d.fav[user.id] || []; d.fav[user.id] = fav ? a.filter((i: string) => i !== b.id) : [...a, b.id] }) : go('auth')
   const pick = (s: any) => { setSvc(s); setTime(''); setRes(''); setEmp('') }
   const book = () => {
-    if (ownerFrozen) return setRes('Бизнес заморожен. Онлайн-запись временно недоступна.')
+    if (bookingPaused) return setRes(ownerFrozen ? 'Бизнес заморожен. Онлайн-запись временно недоступна.' : 'Проверяем статус бизнеса. Повторите попытку через секунду.')
     if (!user) return go('auth')
     if (user.role === 'ADMIN') return setRes('Администратор не может записываться.')
     if (!svc || !slots.includes(time)) return setRes('Выберите услугу, дату и свободное время.')
@@ -83,7 +84,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
           <a href={address ? 'https://maps.google.com/?q='+encodeURIComponent(address) : '#'} target="_blank" rel="noreferrer" className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">⌖</span>Адрес</a>
           <button onClick={share} className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">↗</span>Поделиться</button>
         </div>
-        <button onClick={()=>{setSection('services');document.getElementById('booking-area')?.scrollIntoView({behavior:'smooth'})}} disabled={ownerFrozen} className="w-full rounded-2xl bg-gradient-to-r from-[#064BFF] to-[#00AEEF] py-4 font-black text-white shadow-[0_12px_30px_-14px_#008BFF] disabled:opacity-40">▦ Записаться</button>
+        <button onClick={()=>{setSection('services');document.getElementById('booking-area')?.scrollIntoView({behavior:'smooth'})}} disabled={bookingPaused} className="w-full rounded-2xl bg-gradient-to-r from-[#064BFF] to-[#00AEEF] py-4 font-black text-white shadow-[0_12px_30px_-14px_#008BFF] disabled:opacity-40">▦ Записаться</button>
       </div>
     </section>
     <div className="flex gap-2 overflow-x-auto rounded-2xl border border-blue-900 bg-[#061633] p-2">
@@ -100,7 +101,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
     {section==='gallery' && <section className="grid grid-cols-2 gap-2">{gallery.map((src:string,i:number)=><img key={i} src={src} className="aspect-square w-full rounded-2xl object-cover"/>)}{!gallery.length&&<p className="text-sm text-slate-400">Фотографии пока не добавлены.</p>}</section>}
     <section id="booking-area" className="space-y-3 rounded-[26px] border border-blue-800 bg-[#071832] p-4">
       <h2 className="text-lg font-black">Онлайн-запись</h2>
-      {svc ? <><div className="font-semibold text-cyan-200">{svc.name}</div>{emps.length>0&&<div className="flex flex-wrap gap-2">{emps.map((e:any)=><Pill key={e.id} on={curEmp?.id===e.id} onClick={()=>{setEmp(e.id);setTime('')}}>{e.name}</Pill>)}</div>}<Field l="Дата (время бизнеса)" type="date" min={todayInZone(b.timezone||'Europe/Moscow')} value={date} onChange={(e:any)=>{setDate(e.target.value);setTime('')}}/>{slots.length===0?<p className="text-sm text-slate-400">На эту дату нет свободного времени.</p>:<div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===time} onClick={()=>setTime(t)}>{t}</Pill>)}</div>}<button disabled={ownerFrozen} className={pri+' w-full disabled:opacity-40'} onClick={book}>{ownerFrozen?'Запись недоступна':user?'Подтвердить запись':'Войти и записаться'}</button><button className={sec+' w-full'} onClick={()=>setSvc(null)}>Выбрать другую услугу</button></>:<p className="text-sm text-slate-400">Выберите услугу выше, чтобы увидеть свободное время.</p>}
+      {svc ? <><div className="font-semibold text-cyan-200">{svc.name}</div>{emps.length>0&&<div className="flex flex-wrap gap-2">{emps.map((e:any)=><Pill key={e.id} on={curEmp?.id===e.id} onClick={()=>{setEmp(e.id);setTime('')}}>{e.name}</Pill>)}</div>}<Field l="Дата (время бизнеса)" type="date" min={todayInZone(b.timezone||'Europe/Moscow')} value={date} onChange={(e:any)=>{setDate(e.target.value);setTime('')}}/>{slots.length===0?<p className="text-sm text-slate-400">На эту дату нет свободного времени.</p>:<div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===time} onClick={()=>setTime(t)}>{t}</Pill>)}</div>}<button disabled={ownerFrozen} className={pri+' w-full disabled:opacity-40'} onClick={book}>{ownerFrozen?'Запись недоступна':!ownerStatusReady?'Проверка статуса…':user?'Подтвердить запись':'Войти и записаться'}</button><button className={sec+' w-full'} onClick={()=>setSvc(null)}>Выбрать другую услугу</button></>:<p className="text-sm text-slate-400">Выберите услугу выше, чтобы увидеть свободное время.</p>}
       <Msg t={res}/>
     </section>
     <section className="rounded-[26px] border border-blue-900 bg-[#071832] p-4 text-sm"><div>📍 {address || 'Адрес не указан'}</div><div className="mt-1">☎ {b.phone || 'Телефон не указан'}</div><div className="mt-1">◷ {b.days.map((d:number)=>WD[d]).join(', ')}: {b.open}–{b.close} · {b.timezone||'Europe/Moscow'}</div>{b.breakS&&b.breakE&&<div className="text-xs text-slate-400">Перерыв {b.breakS}–{b.breakE}</div>}</section>
