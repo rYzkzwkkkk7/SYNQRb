@@ -184,7 +184,7 @@ export default function App() {
   else if (r[0] === 'nexus') page = !user ? need('X') : <Nexus db={db} user={user} />
   else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
-  else if (r[0] === 'cab') page = need('BUSINESS') || <Cab db={db} save={save} user={user} />
+  else if (r[0] === 'cab') page = need('BUSINESS') || (r[1] === 'manage' ? <Cab db={db} save={save} user={user} /> : <Me db={db} save={save} user={user} />)
   else if (r[0] === 'me') page = need('CLIENT') || <Me db={db} save={save} user={user} />
   else if (r[0] === 'admin') page = !user ? need('ADMIN') : !['ADMIN', 'OWNER'].includes(user.role) ? <div className={card}>Нет доступа к этому разделу.</div> : <Admin db={db} save={save} user={user} sub={r[2]} onSwitch={switchToTestAccount} />
   else if (r[0] === 'promo') page = <Promo db={db} user={user} />
@@ -205,7 +205,7 @@ export default function App() {
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
       {activeBlock && <div className="bg-red-100 text-red-800 text-sm px-4 py-2"><b>Аккаунт заблокирован.</b> {activeBlock.reason || 'Доступ к действиям временно ограничен.'} {activeBlock.until ? 'До ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'} Обратитесь в поддержку.</div>}
       {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
-      {!['me','u','b'].includes(r[0]) && <header className="synqr-topbar px-4 md:px-8 py-4 flex items-center gap-4 md:gap-8">
+      {!['me','u','b'].includes(r[0]) && !(r[0] === 'cab' && r[1] !== 'manage') && <header className="synqr-topbar px-4 md:px-8 py-4 flex items-center gap-4 md:gap-8">
         <a href="#/" aria-label="SYNQR — главная" className="flex items-center shrink-0 text-[22px] font-black tracking-tight">
           <span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span>
         </a>
@@ -219,10 +219,10 @@ export default function App() {
         {user && <button aria-label={testMode ? "Вернуться владельцу" : "Выйти"} title={testMode ? "Вернуться в админ-панель" : "Выйти"} className="text-slate-500 shrink-0" onClick={testMode ? returnToOwner : out}><Ico n={testMode ? "arrow-left" : "logout"} s={20} /></button>}
       </header>}
       {testMode && <div className="mx-auto max-w-6xl px-4 pt-3"><div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-3 text-sm text-amber-950"><div className="flex flex-wrap items-center justify-between gap-2"><span><b>Режим тестирования:</b> {testMode === 'CLIENT' ? 'обычный клиент' : 'обычный предприниматель'}. Вы вошли как отдельный пользователь без прав владельца.</span><span className="text-xs text-amber-800">Сессия владельца сохранена в этой вкладке</span></div><div className="flex flex-wrap gap-2"><button disabled={testMode === 'CLIENT'} className="rounded-xl border border-amber-300 bg-white px-3 py-2 font-semibold disabled:opacity-50" onClick={() => switchToTestAccount('CLIENT')}>Клиент</button><button disabled={testMode === 'BUSINESS'} className="rounded-xl border border-amber-300 bg-white px-3 py-2 font-semibold disabled:opacity-50" onClick={() => switchToTestAccount('BUSINESS')}>Бизнес</button><button className="rounded-xl bg-slate-900 px-4 py-2 font-semibold text-white" onClick={returnToOwner}>Админ-панель</button></div></div></div>}
-      <main className={"synqr-main mx-auto space-y-6 "+(["me","u","b"].includes(r[0])?"synqr-main--profile":"px-4 md:px-8")}><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
+      <main className={"synqr-main mx-auto space-y-6 "+(["me","u","b"].includes(r[0]) || (r[0] === 'cab' && r[1] !== 'manage')?"synqr-main--profile":"px-4 md:px-8")}><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>
       {toast !== null && <div className="fixed top-3 inset-x-0 z-40 flex justify-center pop pointer-events-none"><div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-brand to-aqua text-white pl-2 pr-5 py-2 shadow-xl"><Coin s={36} /><div><div className="font-black leading-none">+{toast} SYNQRE</div><div className="text-[11px] text-white/85">Бонус начислен</div></div></div></div>}
       <nav className="fixed bottom-0 inset-x-0 max-w-xl mx-auto px-3 z-30 md:hidden" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
-        <div className="relative bg-white/95 backdrop-blur rounded-[28px] shadow-[0_10px_30px_-8px_rgba(21,94,239,.35)] border border-sky-100 flex items-end justify-between px-2 pt-3 pb-3">
+        <div className="synqr-bottom-nav relative bg-white/95 backdrop-blur rounded-[28px] shadow-[0_10px_30px_-8px_rgba(21,94,239,.35)] border border-sky-100 flex items-end justify-between px-2 pt-3 pb-3">
           {tab('', 'home', 'Главная')}
           {tab('promo', 'percent', 'Акции')}
           <div className="flex-1 flex justify-center"><a href="#/wallet" aria-label="SYNQRE" className={'-mt-9 w-16 h-16 rounded-full bg-gradient-to-br from-brand to-aqua text-white flex items-center justify-center ring-4 ' + (r[0] === 'wallet' ? 'ring-sky-200' : 'ring-white') + ' shadow-[0_10px_24px_-6px_rgba(21,94,239,.6)]'}><Ico n="wallet" s={30} /></a></div>
