@@ -183,7 +183,7 @@ export default function App() {
     ? <div className={card + ' space-y-3'}><h1 className="text-xl font-black">Поддержка SYNQR</h1><p className="text-sm text-slate-500">Войдите в аккаунт, чтобы создать обращение и вести переписку с командой SYNQR.</p><a href="#/auth" className={pri + ' inline-flex'}>Войти или зарегистрироваться</a></div>
     : ['ADMIN', 'OWNER'].includes(user.role) ? <SupportDeskPage user={user} /> : <SupportCenterPage user={user} />
   else if (r[0] === 'nexus') page = !user ? need('X') : <Nexus db={db} user={user} />
-  else if (r[0] === 'syncore') page = !user ? need('X') : <SYNCORE user={user} />
+  else if (r[0] === 'syncore') page = <SYNCORE user={user} />
   else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
   else if (r[0] === 'cab') page = need('BUSINESS') || (r[1] === 'manage' ? <><Me db={db} save={save} user={user} /><div className="synqr-business-manager-backdrop" onClick={() => go('cab')}><section className="synqr-business-manager-modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><Cab db={db} save={save} user={user} /></section></div></> : <Me db={db} save={save} user={user} />)
@@ -263,6 +263,8 @@ function Auth({ db, save, setUser, pre }: any) {
       return setMsg('Этот аккаунт имеет статус администратора. Войдите через кнопку «Войти как администратор».')
     }
     setUser(final)
+    const pendingSyncoreInvite = typeof window !== 'undefined' ? sessionStorage.getItem('synqr_syncore_invite_token') : null
+    if (pendingSyncoreInvite) { go('syncore'); return }
     go(final.role === 'BUSINESS' ? 'cab' : isAdmin ? 'admin' : '')
   }
   const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) }, id)
