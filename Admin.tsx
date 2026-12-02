@@ -56,10 +56,29 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
     : save((d: any) => { d.cats = d.cats.filter((x: string) => x !== c); logA(d, `Удалена категория «${c}»`) })
   const bizName = (id: string) => db.biz.find((b: any) => b.id === id)?.name
 
-  return <>
-    <h1 className="text-xl font-bold">Администрирование</h1>
-    <div className="flex gap-2 overflow-x-auto">{tabs.map(([k, label]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setM('') }}>{label}</Pill>)}</div>
-    {!tabs.length && <div className={card}>У вашей учётной записи пока нет административных разрешений.</div>}
+  const navIcons: Record<string,string> = { st:'bars', mod:'shield', biz:'bag', verify:'check', usr:'users', tf:'crown', pc:'gift', rw:'wallet', pm:'percent', fb:'headphones', cat:'grid', bk:'calendar', log:'history', accounts:'user' }
+  const metrics = [
+    ['Бизнесы', db.biz.length.toLocaleString('ru-RU'), 'bag'],
+    ['Пользователи', db.users.length.toLocaleString('ru-RU'), 'users'],
+    ['Заявки', (db.verifs.filter((x:any)=>x.status==='pending').length + pend).toLocaleString('ru-RU'), 'shield']
+  ]
+  return <div className="space-y-5 text-[#10234A]">
+    <section className="rounded-[30px] border border-blue-100 bg-[linear-gradient(135deg,#FFFFFF,#EAF4FF)] p-5 md:p-7 shadow-[0_16px_40px_-24px_rgba(21,94,239,.35)]">
+      <div className="flex items-start justify-between gap-3"><div><div className="text-xs font-bold tracking-[.2em] text-blue-600">SYNQR · CONTROL CENTER</div><h1 className="mt-1 text-2xl md:text-3xl font-black">Панель администратора</h1><p className="mt-1 text-sm text-slate-500">Управление платформой SYNQR</p></div><div className="rounded-2xl bg-blue-100 p-3 text-blue-700"><span className="text-2xl">⬡</span></div></div>
+      <div className="mt-5 grid grid-cols-3 gap-2 md:gap-3">
+        {metrics.map(([label,value,ico])=><div key={label} className="rounded-2xl border border-blue-100 bg-white/90 p-3 text-center shadow-sm"><div className="mx-auto mb-1 flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><span className="text-lg">{ico==='bag'?'▣':ico==='users'?'♙':'✓'}</span></div><div className="text-lg md:text-2xl font-black">{value}</div><div className="text-[10px] md:text-xs text-slate-500">{label}</div></div>)}
+      </div>
+    </section>
+    <section className="rounded-[26px] border border-blue-100 bg-white p-3 md:p-4 shadow-sm">
+      <h2 className="px-2 pb-2 text-sm font-bold text-slate-500">РАЗДЕЛЫ УПРАВЛЕНИЯ</h2>
+      <div className="grid gap-2 md:grid-cols-2">
+        {tabs.map(([k,label])=><button key={k} onClick={()=>{setTab(k);setM('')}} className={'flex items-center gap-3 rounded-2xl border px-3 py-3 text-left transition '+(tab===k?'border-blue-300 bg-blue-50 shadow-sm':'border-slate-100 bg-white hover:border-blue-200 hover:bg-slate-50')}>
+          <span className={'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl '+(tab===k?'bg-blue-600 text-white':'bg-blue-50 text-blue-600')}><span className="text-lg">{navIcons[k]==='shield'?'✓':navIcons[k]==='bag'?'▣':navIcons[k]==='users'?'♙':navIcons[k]==='crown'?'♛':navIcons[k]==='calendar'?'▦':navIcons[k]==='history'?'◷':navIcons[k]==='headphones'?'◖':navIcons[k]==='gift'?'◇':navIcons[k]==='wallet'?'₴':navIcons[k]==='percent'?'%':navIcons[k]==='grid'?'▦':'•'}</span></span>
+          <span className="min-w-0 flex-1"><b className="block text-sm">{label}</b><span className="block text-xs text-slate-500">{({st:'Общая статистика платформы',mod:'Проверка новых компаний',biz:'Управление карточками бизнеса',verify:'Заявки на подтверждение',usr:'Аккаунты и права доступа',tf:'Тарифы и лимиты',pc:'Промокоды платформы',rw:'Бонусная система',pm:'Продвижение и акции',fb:'Обращения пользователей',cat:'Категории услуг',bk:'Контроль записей',log:'Журнал действий',accounts:'Тестовые роли владельца'} as any)[k]}</span></span><span className="text-xl text-blue-500">›</span>
+        </button>)}
+      </div>
+    </section>
+    <div className="min-h-24 space-y-3">
     {tab === 'st' && <Overview db={db} can={can} />}
     {tab === 'mod' && <Moderation db={db} can={can} />}
     {tab === 'biz' && <Businesses db={db} can={can} />}
@@ -72,23 +91,15 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
     {tab === 'pm' && <PromosMod db={db} />}
     {tab === 'fb' && <Complaints db={db} user={user} />}
     {tab === 'cat' && <>
-      <div className={card + ' space-y-2'}>
-        <Field l="Новая категория" value={nc} onChange={(e: any) => setNc(e.target.value)} />
-        <button className={pri + ' w-full'} onClick={addCat}>Добавить</button>
-      </div>
-      {db.cats.map((c: string) => <div key={c} className={card + ' flex justify-between items-center'}>{c}<button className={dng} onClick={() => delCat(c)}>Удалить</button></div>)}
+      <div className={card + ' space-y-2'}><Field l="Новая категория" value={nc} onChange={(e:any)=>setNc(e.target.value)}/><button className={pri+' w-full'} onClick={addCat}>Добавить</button></div>
+      {db.cats.map((c:string)=><div key={c} className={card+' flex justify-between items-center'}>{c}<button className={dng} onClick={()=>delCat(c)}>Удалить</button></div>)}
     </>}
-    {tab === 'bk' && (db.bookings.length ? db.bookings.slice().reverse().map((x: any) => <div key={x.id} className={card + ' text-sm'}><b>{bizName(x.bizId)}</b> · {x.svcName}<div className="text-xs text-slate-500">{fmtD(x.date)} {x.time} · {x.clientName} · {ST[x.status]}</div></div>) : <Empty t="Записей пока нет." />)}
-    {tab === 'log' && (db.log.length ? db.log.map((l: any) => <div key={l.id} className={card + ' text-sm'}>{l.text}<div className="text-xs text-slate-400">{l.date}</div></div>) : <Empty t="Журнал пуст: действия администратора появятся здесь." />)}
-    {tab === 'accounts' && user?.role === 'OWNER' && <div className={card + ' space-y-4'}>
-      <div><h2 className="text-lg font-bold">Тестовые аккаунты</h2><p className="text-sm text-slate-500 mt-1">Переключение открывает настоящую сессию отдельного пользователя. Все действия в тестовом режиме сохраняются от имени выбранного аккаунта и подчиняются обычным ограничениям.</p></div>
-      <div className="grid gap-3 md:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Клиент</b><p className="text-sm text-slate-500">Обычный профиль клиента: каталог, избранное, NEXUS и тестирование записей.</p><button className={pri + ' w-full'} onClick={() => onSwitch('CLIENT')}>Войти как клиент</button></div>
-        <div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Предприниматель</b><p className="text-sm text-slate-500">Обычный бизнес-аккаунт на тарифе FREE с отдельной тестовой карточкой, услугой и специалистом.</p><button className={pri + ' w-full'} onClick={() => onSwitch('BUSINESS')}>Войти как предприниматель</button></div>
-        <div className="rounded-2xl border border-brand/30 bg-brand/5 p-4 space-y-2"><b>Владелец / Администратор</b><p className="text-sm text-slate-500">Твой основной аккаунт. Только он сохраняет права владельца и доступ ко всем функциям админ-панели.</p><span className="inline-flex rounded-full bg-white px-3 py-2 text-xs font-semibold text-brand">Текущий аккаунт</span></div>
-      </div>
-      <p className="text-xs text-slate-500">В тестовом режиме можно переключаться между клиентом и бизнесом, а также возвращаться в админ-панель из верхней панели. Сессия владельца сохраняется только в текущей вкладке и восстанавливается после её обновления.</p>
-    </div>}
-    <Msg t={m} />
-  </>
+    {tab === 'bk' && (db.bookings.length ? db.bookings.slice().reverse().map((x:any)=><div key={x.id} className={card+' text-sm'}><b>{bizName(x.bizId)}</b> · {x.svcName}<div className="text-xs text-slate-500">{fmtD(x.date)} {x.time} · {x.clientName} · {ST[x.status]}</div></div>) : <Empty t="Записей пока нет."/>)}
+    {tab === 'log' && (db.log.length ? db.log.map((l:any)=><div key={l.id} className={card+' text-sm'}>{l.text}<div className="text-xs text-slate-400">{l.date}</div></div>) : <Empty t="Журнал пуст: действия администратора появятся здесь."/>)}
+    {tab === 'accounts' && user?.role === 'OWNER' && <div className={card+' space-y-4'}><div><h2 className="text-lg font-bold">Тестовые аккаунты</h2><p className="text-sm text-slate-500 mt-1">Переключение открывает настоящую сессию отдельного пользователя. Все действия в тестовом режиме сохраняются от имени выбранного аккаунта и подчиняются обычным ограничениям.</p></div><div className="grid gap-3 md:grid-cols-3"><div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Клиент</b><p className="text-sm text-slate-500">Обычный профиль клиента: каталог, избранное, NEXUS и тестирование записей.</p><button className={pri+' w-full'} onClick={()=>onSwitch('CLIENT')}>Войти как клиент</button></div><div className="rounded-2xl border border-slate-200 p-4 space-y-2"><b>Предприниматель</b><p className="text-sm text-slate-500">Обычный бизнес-аккаунт на тарифе FREE с отдельной тестовой карточкой, услугой и специалистом.</p><button className={pri+' w-full'} onClick={()=>onSwitch('BUSINESS')}>Войти как предприниматель</button></div><div className="rounded-2xl border border-brand/30 bg-brand/5 p-4 space-y-2"><b>Владелец / Администратор</b><p className="text-sm text-slate-500">Твой основной аккаунт. Только он сохраняет права владельца и доступ ко всем функциям админ-панели.</p><span className="inline-flex rounded-full bg-white px-3 py-2 text-xs font-semibold text-brand">Текущий аккаунт</span></div></div><p className="text-xs text-slate-500">В тестовом режиме можно переключаться между клиентом и бизнесом, а также возвращаться в админ-панель из верхней панели.</p></div>}
+    <Msg t={m}/>
+    </div>
+    <a href="#/" className="block rounded-2xl border border-blue-100 bg-white py-3 text-center text-sm font-semibold text-blue-700">← Назад в приложение</a>
+  </div>
+
 }
