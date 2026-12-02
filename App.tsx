@@ -306,8 +306,10 @@ function Auth({ db, save, setUser, pre }: any) {
       {msg && <p className={'text-sm ' + (msg.startsWith('Письмо') ? 'text-aqua' : 'text-red-600')}>{msg}</p>}
       <button className={pri + ' w-full'} onClick={submit}>{mode === 'login' ? 'Войти' : mode === 'register' ? 'Создать аккаунт' : 'Отправить письмо'}</button>
       <div className="flex justify-between text-sm text-brand">
-        {mode !== 'reset' && <button onClick={() => { setMode(mode === 'login' ? 'register' : 'choose'); setLoginKind('regular'); setMsg('') }}>{mode === 'login' ? 'Создать аккаунт' : 'Уже есть аккаунт'}</button>}
-        <button onClick={() => setMode('reset')}>Забыли пароль?</button>
+        {mode === 'reset'
+          ? <button onClick={() => { setMode('login'); setMsg('') }}>Вернуться ко входу</button>
+          : <button onClick={() => { setMode(mode === 'login' ? 'register' : 'choose'); setLoginKind('regular'); setMsg('') }}>{mode === 'login' ? 'Создать аккаунт' : 'Уже есть аккаунт'}</button>}
+        {mode !== 'reset' && <button onClick={() => setMode('reset')}>Забыли пароль?</button>}
       </div>
       {!sb && <p className="text-xs text-slate-400">Демо: biz@synqr.demo / demo123 (предприниматель), admin@synqr.demo / admin123 (админ).</p>}
     </div>
