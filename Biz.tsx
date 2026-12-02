@@ -60,7 +60,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   }
   const address = [b.city,b.addr].filter(Boolean).join(', ')
   const gallery = [b.img, ...b.employees.filter((e:any)=>e.active && e.photo).map((e:any)=>e.photo)].filter(Boolean)
-  return <div className="mx-auto w-full max-w-6xl space-y-4 rounded-[30px] bg-[#020B2B] p-3 sm:p-5 text-white">
+  return <div className="synqr-business-public mx-auto w-full max-w-6xl space-y-4 rounded-[30px] p-3 sm:p-5" data-theme={document.documentElement.dataset.synqrTheme || 'dark'}>
     <section className="overflow-hidden rounded-[26px] border border-blue-900 bg-[#061633]">
       <div className="relative h-44 sm:h-60 bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
         {b.banner && <img src={b.banner} alt={b.name+' — обложка'} className="h-full w-full object-cover"/>}
@@ -70,7 +70,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
           <div className="pb-1"><div className="text-[10px] font-bold tracking-[.2em] text-cyan-300">SYNQR BUSINESS</div><h1 className="text-xl sm:text-2xl font-black">{b.name}</h1><div className="text-xs text-slate-300">{b.cat} · {b.city}</div>{ownerFrozen && <div className="mt-1 inline-flex rounded-full border border-cyan-300/40 bg-blue-950/70 px-3 py-1 text-xs font-bold text-cyan-200">❄ Заморожен</div>}</div>
         </div>
       </div>
-      <div className="space-y-3 p-4">
+      <div className="synqr-business-content space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {rt.n>0 && <span className="text-amber-300">★ <b>{rt.avg.toFixed(1)}</b> <span className="text-slate-400">({rt.n} отзывов)</span></span>}
           <button onClick={toggleFav} className="rounded-full border border-blue-700 bg-blue-900/40 px-3 py-1 text-xs text-cyan-100">{fav ? '★ В избранном' : '☆ В избранное'}</button>
