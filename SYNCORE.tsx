@@ -334,7 +334,7 @@ export default function SYNCORE({ user }: { user: any }) {
           <div><div className="syn-core-eyebrow">TEAM MANAGEMENT</div><h2 className="mt-1 text-2xl font-extrabold">Команда</h2><p className="syn-core-muted mt-1 text-sm">Список специалистов синхронизирован с кабинетом бизнеса SYNQR.</p></div>
           <div className="grid grid-cols-2 gap-3">
             <article className="syn-core-card p-4"><div className="text-2xl font-black text-[#12B8A6]">{workspace.employees.length}</div><p className="syn-core-muted mt-1 text-xs">Всего специалистов</p></article>
-            <article className="syn-core-card p-4"><div className="text-2xl font-black text-[#12B8A6]">{workspace.members.length + 1}</div><p className="syn-core-muted mt-1 text-xs">Аккаунтов с доступом, включая владельца</p></article>
+            <article className="syn-core-card p-4"><div className="text-2xl font-black text-[#12B8A6]">{workspace.members.filter((member) => member.user_id !== user?.id).length + 1}</div><p className="syn-core-muted mt-1 text-xs">Аккаунтов с доступом, включая владельца</p></article>
           </div>
           {workspace.employees.length ? <div className="space-y-3">
             {workspace.employees.map((employee) => {
@@ -356,7 +356,7 @@ export default function SYNCORE({ user }: { user: any }) {
             <p className="syn-core-muted mt-2 text-sm">Сейчас вход в SYNCORE подтверждается по владельцу бизнеса. Профиль специалиста в расписании не означает, что у человека есть отдельный аккаунт или доступ к управлению.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <span className="rounded-full border border-[var(--sc-border)] px-3 py-1.5 text-xs">Владелец · полный доступ</span>
-              {workspace.members.map((member) => <span key={member.user_id} className="rounded-full border border-[var(--sc-border)] px-3 py-1.5 text-xs">{member.role || 'Участник'} · отдельный аккаунт</span>)}
+              {workspace.members.filter((member) => member.user_id !== user?.id).map((member) => <span key={member.user_id} className="rounded-full border border-[var(--sc-border)] px-3 py-1.5 text-xs">{member.role || 'Участник'} · отдельный аккаунт</span>)}
             </div>
             <p className="syn-core-muted mt-3 text-xs">Настройка ролей и разрешений для сотрудников будет отдельным этапом. Сейчас изменить права из этого раздела нельзя.</p>
           </article>
