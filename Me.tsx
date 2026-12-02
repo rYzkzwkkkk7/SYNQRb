@@ -114,7 +114,10 @@ export default function Me({ db, save, user }: any) {
       <header className="synqr-profile-header">
         <button type="button" className="synqr-profile-round" aria-label="Назад" onClick={() => history.length > 1 ? history.back() : go('')}>←</button>
         <a href="#/" className="synqr-profile-wordmark" aria-label="SYNQR"><span className="synqr-profile-s">S</span><span>SYNQR</span></a>
-        <button type="button" className="synqr-profile-round" aria-label="Настройки профиля" onClick={() => setSettings(true)}>⚙</button>
+        <div className="synqr-profile-header-actions">
+          <button type="button" className="synqr-profile-round" aria-label="Настройки профиля" onClick={() => setSettings(true)}>⚙</button>
+          {myBusinesses.length > 0 && <a href="#/syncore" className="synqr-profile-core-link"><strong>SYNCORE</strong><small>Управление бизнесом</small></a>}
+        </div>
       </header>
 
       {tab === 'profile' && <>
