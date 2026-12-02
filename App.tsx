@@ -197,7 +197,7 @@ export default function App() {
         <a href="#/" aria-label="SYNQR — главная" className="flex items-center shrink-0 text-[22px] font-black tracking-tight">
           <span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span>
         </a>
-        <a href="#/support" className={'shrink-0 inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white px-3 py-2 text-xs md:text-sm font-semibold text-ink hover:border-brand/40 ' + (r[0] === 'support' ? 'border-brand/40 text-brand' : '')}><Ico n="info" s={17}/><span>Поддержка</span></a>
+        <a href="#/support" aria-label="Поддержка" title="Поддержка" className={'shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-full border border-sky-100 bg-white text-ink hover:border-brand/40 hover:text-brand transition-colors ' + (r[0] === 'support' ? 'border-brand/40 text-brand' : '')}><Ico n="headphones" s={20}/></a>
         <nav className="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
           <a className="synqr-toplink" href="#/">Обзор</a><a className="synqr-toplink" href="#/catalog">Каталог</a><a className="synqr-toplink" href="#/promo">Акции</a><a className="synqr-toplink" href="#/qr">QR & Smart Link</a>{user && <a className="synqr-toplink" href="#/nexus">NEXUS</a>}
         </nav>
