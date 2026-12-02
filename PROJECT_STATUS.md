@@ -126,3 +126,20 @@
 - Управление сотрудниками и расписанием остаётся в кабинете SYNQR. Гибкая система ролей/разрешений, редактирование из SYNCORE, зарплаты, финансы и филиалы не входят в v0.2.
 - PR #36 открыт в Draft: https://github.com/rYzkzwkkkk7/SYNQRb/pull/36. GitHub Actions для PR: unit tests, TypeScript, Vite build, dependency audit и Cloudflare Worker dry-run — success (runs 46916075642 и 46916075693).
 - Визуальный browser E2E на Android/desktop не выполнялся и остаётся ручным этапом. PR не слит; production branch main остаётся на базовом commit, production deploy не запускался.
+
+
+## SYNCORE Full System — разработка в отдельной ветке (2026-12-02)
+- Ветка: feature/syncore-full-system; базовый production commit: b59bc6a3b444d02eaf527dadbb14e53425e20a62.
+- Резервная точка исходников до начала работ: backup/pre-syncore-full-build-2026-12-02. Это резервная копия кода, не backup базы Supabase.
+- Реализуется полноценное рабочее пространство с 10 модулями: OVERVIEW, TEAM, SCHEDULE, PAYROLL, EXPENSES, FINANCE, INVENTORY, TASKS, ANALYTICS, SETTINGS.
+- Добавлена отдельная модель SYNCORE-доступа: syncore_members, syncore_invites, ролевые наборы и индивидуальные разрешения. Новые сотрудники не добавляются в legacy business_members и не наследуют его широкие права.
+- Приглашения создаются владельцем, имеют срок 7 дней, принимаются только авторизованным аккаунтом с совпадающим email; в БД сохраняется хеш случайного токена.
+- Финансы, долги, зарплатные периоды/начисления, задачи, складские позиции и движения имеют отдельные таблицы с RLS.
+- Расписание не дублирует календарь: используются существующие businesses.open_time/close_time/days/break_* и employees.open_time/close_time через scoped RPC. RPC отклоняет изменения, которые конфликтуют с будущими pending/confirmed записями.
+- Складские движения обновляют остатки триггером; удаление строк журнала движений закрыто RLS.
+- Финансовые показатели являются ручным управленческим учётом. Нет банковских интеграций, платежей, escrow, возвратов, перечисления зарплат или налоговых расчётов.
+- Добавлена миграция supabase/migrations/20261202100000_syncore_full_system.sql. Она пока находится только в feature-ветке и НЕ применялась к production Supabase.
+- Кнопка SYNCORE в профиле расширена на приглашённых участников с активным доступом.
+- PR ещё не создан, CI ещё не запускался. Production branch main, Cloudflare Worker и production Supabase не изменялись.
+- Перед PR нужно проверить TypeScript/build, unit tests, миграцию и политики RLS. Визуальный E2E на Android/desktop не выполнялся.
+- После CI будет создан Draft PR. Слияние, применение миграции к production и деплой требуют отдельного подтверждения владельца проекта.
