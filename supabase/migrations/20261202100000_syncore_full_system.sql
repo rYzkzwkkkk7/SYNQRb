@@ -336,8 +336,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
-begin
+as $syncore$1begin
   if new.employee_id is not null and not exists (
     select 1 from public.employees e where e.id = new.employee_id and e.business_id = new.business_id
   ) then
@@ -345,7 +344,7 @@ begin
   end if;
   return new;
 end;
-$;
+$syncore$;
 drop trigger if exists syncore_member_validate on public.syncore_members;
 create trigger syncore_member_validate
 before insert or update on public.syncore_members
@@ -356,8 +355,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
-begin
+as $syncore$1begin
   if new.employee_id is not null and not exists (
     select 1 from public.employees e where e.id = new.employee_id and e.business_id = new.business_id
   ) then
@@ -370,7 +368,7 @@ begin
   end if;
   return new;
 end;
-$;
+$syncore$;
 drop trigger if exists syncore_finance_entry_validate on public.syncore_finance_entries;
 create trigger syncore_finance_entry_validate
 before insert or update on public.syncore_finance_entries
@@ -381,8 +379,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
-begin
+as $syncore$1begin
   if new.employee_id is not null and not exists (
     select 1 from public.employees e where e.id = new.employee_id and e.business_id = new.business_id
   ) then
@@ -395,7 +392,7 @@ begin
   end if;
   return new;
 end;
-$;
+$syncore$;
 drop trigger if exists syncore_task_validate on public.syncore_tasks;
 create trigger syncore_task_validate
 before insert or update on public.syncore_tasks
@@ -413,8 +410,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
-begin
+as $syncore$1begin
   if auth.uid() is null or not public.syncore_has_permission(p_business_id,'schedule.manage') then
     raise exception 'Schedule permission required' using errcode = '42501';
   end if;
@@ -1360,7 +1356,7 @@ revoke all on function public.syncore_revoke_invite(uuid) from public, anon;
   where id=p_business_id;
   if not found then raise exception 'Business not found' using errcode = 'P0002'; end if;
 end;
-$;
+$syncore$;
 
 create or replace function public.syncore_update_employee_hours(
   p_business_id uuid,
@@ -1372,8 +1368,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
-begin
+as $syncore$1begin
   if auth.uid() is null or not public.syncore_has_permission(p_business_id,'schedule.manage') then
     raise exception 'Schedule permission required' using errcode = '42501';
   end if;
@@ -1865,7 +1860,7 @@ revoke all on function public.syncore_revoke_invite(uuid) from public, anon;
   where id=p_employee_id and business_id=p_business_id;
   if not found then raise exception 'Employee not found in this business' using errcode = 'P0002'; end if;
 end;
-$;
+$syncore$;
 
 create or replace function public.syncore_validate_payroll_item()
 returns trigger
