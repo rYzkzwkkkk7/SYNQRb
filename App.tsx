@@ -128,6 +128,7 @@ export default function App() {
     const id = localStorage.getItem('synqr_session')
     setUser(db.users.find((u: any) => u.id === id) || null)
   }, [])
+  useEffect(() => { try { document.documentElement.dataset.synqrTheme = localStorage.getItem('synqr_profile_theme') === 'light' ? 'light' : 'dark' } catch { document.documentElement.dataset.synqrTheme = 'dark' } }, [])
   useEffect(() => {
     const w = (window as any).Telegram?.WebApp
     if (!w?.initData) return
