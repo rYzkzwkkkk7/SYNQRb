@@ -113,10 +113,10 @@ export function FeedbackForm({ db, save, user }: any) {
 // ---------- Бренд: QUBI, SYNQRE, логотип, иконки ----------
 const QUBI_CLEAN_CACHE: Record<string, string> = {}
 export const Qubi = ({ pose = 'wave', h = 80, className = '' }: any) => {
-  const [src, setSrc] = useState(IMG[pose])
+  const [src, setSrc] = useState(IMG[pose]), [ready, setReady] = useState(false)
   useEffect(() => {
     let alive = true
-    if (QUBI_CLEAN_CACHE[pose]) { setSrc(QUBI_CLEAN_CACHE[pose]); return }
+    if (QUBI_CLEAN_CACHE[pose]) { setSrc(QUBI_CLEAN_CACHE[pose]); setReady(true); return }
     const source = IMG[pose]
     if (!source || typeof document === 'undefined') return
     const img = new Image()
@@ -139,17 +139,17 @@ export const Qubi = ({ pose = 'wave', h = 80, className = '' }: any) => {
           ctx.putImageData(frame, 0, 0)
           QUBI_CLEAN_CACHE[pose] = canvas.toDataURL('image/webp', .96)
         } else QUBI_CLEAN_CACHE[pose] = source
-        if (alive) setSrc(QUBI_CLEAN_CACHE[pose])
+        if (alive) { setSrc(QUBI_CLEAN_CACHE[pose]); setReady(true) }
       } catch {
         QUBI_CLEAN_CACHE[pose] = source
-        if (alive) setSrc(source)
+        if (alive) { setSrc(source); setReady(true) }
       }
     }
     img.onerror = () => { if (alive) setSrc(source) }
     img.src = source
     return () => { alive = false }
   }, [pose])
-  return <img src={src} alt="QUBI" style={{ height: h }} className={'object-contain select-none ' + className} draggable={false} />
+  return <img src={src} alt="QUBI" style={{ height: h, opacity: ready ? 1 : 0, transition: 'opacity .12s ease' }} className={'object-contain select-none ' + className} draggable={false} />
 }
 export const Coin = ({ s = 22, big = false }: any) => <img src={big ? IMG.coin2 : IMG.coin} alt="SYNQRE" width={s} height={s} className="inline-block align-middle shrink-0" />
 export const Glyph = ({ h = 34 }: any) => <img src={IMG.logo} alt="" style={{ height: h }} />
