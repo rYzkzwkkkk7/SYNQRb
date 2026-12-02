@@ -5,7 +5,7 @@
 ## Производственная версия
 - Репозиторий: `rYzkzwkkkk7/SYNQRb`
 - Production branch: `main`
-- Production merge commit: `ae8abdab6ec8378e5b53572d0f94d837238e53f6`
+- Production merge commit: `a19b047b47b54974ff2f2595746a1632988a7c6a`
 - Cloudflare deploy run: `46873517221` — успешно завершён.
 - Worker endpoint: `https://worker.kirill5mk25.workers.dev`
 - Source restore branch: `backup/pre-redesign-2026-12-01-final`. Это резервная копия исходников, не полный backup Supabase.
