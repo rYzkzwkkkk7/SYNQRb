@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import { normalizeSupabaseUrl } from './supabase-url.js'
 import { seed, PLANS } from './ui'
 import { fromUtcToBusinessTime, wallTimeToUtc } from './time.js'
 
 const env = (import.meta as any).env
-export const sb = env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY ? createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY) : null
+const supabaseUrl = env.VITE_SUPABASE_URL ? normalizeSupabaseUrl(env.VITE_SUPABASE_URL) : ''
+export const sb = supabaseUrl && env.VITE_SUPABASE_ANON_KEY ? createClient(supabaseUrl, env.VITE_SUPABASE_ANON_KEY) : null
 
 const KEY = 'synqr_demo_v2'
 const empty = () => ({ users: [], prof: {}, biz: [], bookings: [], reviews: [], notes: [], feedback: [], log: [], cats: [], fav: {}, promotions: [], rules: [], ledger: [], perks: [], codes: [], redemptions: [], referrals: [], refCode: '', perms: [], blocks: [], verifs: [] } as any)
