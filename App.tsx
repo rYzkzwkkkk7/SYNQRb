@@ -196,6 +196,7 @@ export default function App() {
   const tab = (p: string, icon: string, label: string, dot = false) => <a href={'#/' + p} className={'relative flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold ' + (r[0] === p || (p === '' && r[0] === 'catalog') ? 'text-brand' : 'text-slate-500')}>
     <Ico n={icon} s={24} />{label}{dot && <span className="absolute top-0 right-[26%] w-2 h-2 rounded-full bg-red-500" />}
     {(r[0] === p || (p === '' && r[0] === 'catalog')) && <span className="absolute -bottom-2 h-[3px] w-9 rounded-full bg-brand" />}</a>
+  if (activeBlock && r[0] === 'support') return <div className="min-h-[100svh] bg-[#F5F8FF] p-4"><Suspense fallback={<Empty t="Загрузка поддержки…" />}><SupportCenterPage user={user} /></Suspense></div>
   if (activeBlock) return <FrozenScreen reason={activeBlock.reason} until={activeBlock.until} />
 
   return (
