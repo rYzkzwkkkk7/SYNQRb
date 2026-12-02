@@ -39,6 +39,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const toggleFav = () => user ? save((d: any) => { const a = d.fav[user.id] || []; d.fav[user.id] = fav ? a.filter((i: string) => i !== b.id) : [...a, b.id] }) : go('auth')
   const pick = (s: any) => { setSvc(s); setTime(''); setRes(''); setEmp('') }
   const book = () => {
+    if (ownerFrozen) return setRes('Бизнес заморожен. Онлайн-запись временно недоступна.')
     if (!user) return go('auth')
     if (user.role === 'ADMIN') return setRes('Администратор не может записываться.')
     if (!svc || !slots.includes(time)) return setRes('Выберите услугу, дату и свободное время.')
@@ -73,7 +74,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
           {rt.n>0 && <span className="text-amber-300">★ <b>{rt.avg.toFixed(1)}</b> <span className="text-slate-400">({rt.n} отзывов)</span></span>}
           <button onClick={toggleFav} className="rounded-full border border-blue-700 bg-blue-900/40 px-3 py-1 text-xs text-cyan-100">{fav ? '★ В избранном' : '☆ В избранное'}</button>
           {user && user.id !== b.owner && <button disabled={hideBusy} onClick={toggleHide} className="rounded-full border border-blue-700 bg-blue-900/40 px-3 py-1 text-xs text-cyan-100">{hideBusy ? 'Сохраняем…' : hidden ? 'Разблокировать бизнес' : 'Заблокировать бизнес'}</button>}
-          <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">● Принимает записи</span>
+          <span className={'rounded-full px-3 py-1 text-xs font-semibold '+(ownerFrozen?'bg-amber-500/15 text-amber-200':'bg-emerald-500/15 text-emerald-300')}>{ownerFrozen?'❄ Запись приостановлена':'● Принимает записи'}</span>
           {b.verified && <span className="rounded-full bg-blue-500/20 px-3 py-1 text-xs text-cyan-200">✓ Проверен SYNQR</span>}
         </div>
         <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{b.desc || 'Информация о компании скоро появится.'}</p>
@@ -82,7 +83,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
           <a href={address ? 'https://maps.google.com/?q='+encodeURIComponent(address) : '#'} target="_blank" rel="noreferrer" className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">⌖</span>Адрес</a>
           <button onClick={share} className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs text-white"><span className="block text-xl text-cyan-300">↗</span>Поделиться</button>
         </div>
-        <button onClick={()=>{setSection('services');document.getElementById('booking-area')?.scrollIntoView({behavior:'smooth'})}} className="w-full rounded-2xl bg-gradient-to-r from-[#064BFF] to-[#00AEEF] py-4 font-black text-white shadow-[0_12px_30px_-14px_#008BFF]">▦ Записаться</button>
+        <button onClick={()=>{setSection('services');document.getElementById('booking-area')?.scrollIntoView({behavior:'smooth'})}} disabled={ownerFrozen} className="w-full rounded-2xl bg-gradient-to-r from-[#064BFF] to-[#00AEEF] py-4 font-black text-white shadow-[0_12px_30px_-14px_#008BFF] disabled:opacity-40">▦ Записаться</button>
       </div>
     </section>
     <div className="flex gap-2 overflow-x-auto rounded-2xl border border-blue-900 bg-[#061633] p-2">
@@ -99,7 +100,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
     {section==='gallery' && <section className="grid grid-cols-2 gap-2">{gallery.map((src:string,i:number)=><img key={i} src={src} className="aspect-square w-full rounded-2xl object-cover"/>)}{!gallery.length&&<p className="text-sm text-slate-400">Фотографии пока не добавлены.</p>}</section>}
     <section id="booking-area" className="space-y-3 rounded-[26px] border border-blue-800 bg-[#071832] p-4">
       <h2 className="text-lg font-black">Онлайн-запись</h2>
-      {svc ? <><div className="font-semibold text-cyan-200">{svc.name}</div>{emps.length>0&&<div className="flex flex-wrap gap-2">{emps.map((e:any)=><Pill key={e.id} on={curEmp?.id===e.id} onClick={()=>{setEmp(e.id);setTime('')}}>{e.name}</Pill>)}</div>}<Field l="Дата (время бизнеса)" type="date" min={todayInZone(b.timezone||'Europe/Moscow')} value={date} onChange={(e:any)=>{setDate(e.target.value);setTime('')}}/>{slots.length===0?<p className="text-sm text-slate-400">На эту дату нет свободного времени.</p>:<div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===time} onClick={()=>setTime(t)}>{t}</Pill>)}</div>}<button className={pri+' w-full'} onClick={book}>{user?'Подтвердить запись':'Войти и записаться'}</button><button className={sec+' w-full'} onClick={()=>setSvc(null)}>Выбрать другую услугу</button></>:<p className="text-sm text-slate-400">Выберите услугу выше, чтобы увидеть свободное время.</p>}
+      {svc ? <><div className="font-semibold text-cyan-200">{svc.name}</div>{emps.length>0&&<div className="flex flex-wrap gap-2">{emps.map((e:any)=><Pill key={e.id} on={curEmp?.id===e.id} onClick={()=>{setEmp(e.id);setTime('')}}>{e.name}</Pill>)}</div>}<Field l="Дата (время бизнеса)" type="date" min={todayInZone(b.timezone||'Europe/Moscow')} value={date} onChange={(e:any)=>{setDate(e.target.value);setTime('')}}/>{slots.length===0?<p className="text-sm text-slate-400">На эту дату нет свободного времени.</p>:<div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===time} onClick={()=>setTime(t)}>{t}</Pill>)}</div>}<button disabled={ownerFrozen} className={pri+' w-full disabled:opacity-40'} onClick={book}>{ownerFrozen?'Запись недоступна':user?'Подтвердить запись':'Войти и записаться'}</button><button className={sec+' w-full'} onClick={()=>setSvc(null)}>Выбрать другую услугу</button></>:<p className="text-sm text-slate-400">Выберите услугу выше, чтобы увидеть свободное время.</p>}
       <Msg t={res}/>
     </section>
     <section className="rounded-[26px] border border-blue-900 bg-[#071832] p-4 text-sm"><div>📍 {address || 'Адрес не указан'}</div><div className="mt-1">☎ {b.phone || 'Телефон не указан'}</div><div className="mt-1">◷ {b.days.map((d:number)=>WD[d]).join(', ')}: {b.open}–{b.close} · {b.timezone||'Europe/Moscow'}</div>{b.breakS&&b.breakE&&<div className="text-xs text-slate-400">Перерыв {b.breakS}–{b.breakE}</div>}</section>
