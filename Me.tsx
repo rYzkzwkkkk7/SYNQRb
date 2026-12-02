@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { card, pri, sec, dng, Field, Pill, Badge, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go } from './ui'
 import { todayInZone } from './time.js'
-import { SupportCenter } from './Support'
 
 export default function Me({ db, save, user }: any) {
   const [tab, setTab] = useState('bk'), [rs, setRs] = useState<any>(null), [nd, setNd] = useState(today()), [nt, setNt] = useState(''), [m, setM] = useState('')
@@ -31,7 +30,7 @@ export default function Me({ db, save, user }: any) {
   return <>
     <a href="#/nexus" className={sec + ' block text-center'}>Открыть NEXUS — моя сеть связей ↗</a>
     <div className={card + ' flex gap-3 items-center'}>{f.avatar ? <img src={f.avatar} className="w-14 h-14 rounded-full object-cover" /> : <div className="w-14 h-14 rounded-full bg-brand text-white font-black text-xl flex items-center justify-center">{(f.name || '?')[0]}</div>}<div><b>{p.name || user.name}</b><div className="text-sm text-slate-500">{user.email}</div></div></div>
-    <div className="flex gap-2 overflow-x-auto">{[['bk', 'Записи'], ['fav', 'Избранное'], ['nt', 'Уведомления' + (unread ? ' (' + unread + ')' : '')], ['set', 'Настройки'], ['fb', 'Обратная связь']].map(([k, l]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setM('') }}>{l}</Pill>)}</div>
+    <div className="flex gap-2 overflow-x-auto">{[['bk', 'Записи'], ['fav', 'Избранное'], ['nt', 'Уведомления' + (unread ? ' (' + unread + ')' : '')], ['set', 'Настройки']].map(([k, l]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setM('') }}>{l}</Pill>)}</div>
     {tab === 'bk' && <>
       <Msg t={m} />
       {rs && <div className={card + ' space-y-3'}><b>Перенос записи: {rs.svcName}</b><Field l="Новая дата" type="date" min={todayInZone(biz(rs.bizId)?.timezone || 'Europe/Moscow')} value={nd} onChange={(e: any) => { setNd(e.target.value); setNt('') }} />{slots.length ? <div className="flex flex-wrap gap-2">{slots.map((t) => <Pill key={t} on={t === nt} onClick={() => setNt(t)}>{t}</Pill>)}</div> : <p className="text-sm text-slate-500">Нет свободного времени на эту дату.</p>}<div className="flex gap-2"><button className={pri} onClick={doResched}>Перенести</button><button className={sec} onClick={() => setRs(null)}>Закрыть</button></div></div>}
@@ -41,6 +40,5 @@ export default function Me({ db, save, user }: any) {
     {tab === 'fav' && (favs.length ? favs.map((b: any) => <a key={b.id} href={'#/b/' + b.slug} className={card + ' block'}>{b.name} <span className="text-xs text-slate-500">{b.city}</span></a>) : <Empty t="Добавляйте бизнесы в избранное на их страницах." />)}
     {tab === 'nt' && <Notes db={db} save={save} user={user} />}
     {tab === 'set' && <div className={card + ' space-y-3'}><Field l="Имя и фамилия" value={f.name} onChange={(e: any) => setF({ ...f, name: e.target.value })} /><Field l="Телефон" value={f.phone} onChange={(e: any) => setF({ ...f, phone: e.target.value })} /><Field l="Город" value={f.city} onChange={(e: any) => setF({ ...f, city: e.target.value })} /><Field l="Ссылка на аватар (необязательно)" value={f.avatar} onChange={(e: any) => setF({ ...f, avatar: e.target.value })} /><Msg t={m} /><button className={pri + ' w-full'} onClick={saveProf}>Сохранить</button></div>}
-    {tab === 'fb' && <SupportCenter user={user} />}
   </>
 }
