@@ -159,7 +159,7 @@ language sql
 stable
 security definer
 set search_path = public, pg_temp
-as $$
+as $syncore$
   select exists (
     select 1 from public.businesses b
     where b.id = p_business_id and b.owner_id = auth.uid()
@@ -168,9 +168,13 @@ as $$
     where m.business_id = p_business_id
       and m.user_id = auth.uid()
       and m.status = 'active'
-      and (p_permission = any(m.permissions) or '*' = any(m.permissions))
+      and (
+        p_permission = any(m.permissions)
+        or '*' = any(m.permissions)
+        or (right(p_permission,5) = '.view' and replace(p_permission,'.view','.manage') = any(m.permissions))
+      )
   );
-$$;
+$syncore$;
 
 create or replace function public.syncore_is_owner(p_business_id uuid)
 returns boolean
