@@ -5,7 +5,7 @@ export function normalizeSupabaseUrl(value) {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw new Error('VITE_SUPABASE_URL must use HTTP or HTTPS')
   }
-  if (url.pathname === '/' || /^\\/rest\\/v1\\/?$/i.test(url.pathname)) {
+  if (url.pathname === '/' || /^[/]rest[/]v1[/]?$/i.test(url.pathname)) {
     return url.origin
   }
   throw new Error('VITE_SUPABASE_URL must be the Supabase project URL, without an API path')
