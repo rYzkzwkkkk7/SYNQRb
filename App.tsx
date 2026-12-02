@@ -184,7 +184,7 @@ export default function App() {
   else if (r[0] === 'nexus') page = !user ? need('X') : <Nexus db={db} user={user} />
   else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
-  else if (r[0] === 'cab') page = need('BUSINESS') || (r[1] === 'manage' ? <Cab db={db} save={save} user={user} /> : <Me db={db} save={save} user={user} />)
+  else if (r[0] === 'cab') page = need('BUSINESS') || (r[1] === 'manage' ? <><Me db={db} save={save} user={user} /><div className="synqr-business-manager-backdrop" onClick={() => go('cab')}><section className="synqr-business-manager-modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><Cab db={db} save={save} user={user} /></section></div></> : <Me db={db} save={save} user={user} />)
   else if (r[0] === 'me') page = need('CLIENT') || <Me db={db} save={save} user={user} />
   else if (r[0] === 'admin') page = !user ? need('ADMIN') : !['ADMIN', 'OWNER'].includes(user.role) ? <div className={card}>Нет доступа к этому разделу.</div> : <Admin db={db} save={save} user={user} sub={r[2]} onSwitch={switchToTestAccount} />
   else if (r[0] === 'promo') page = <Promo db={db} user={user} />
