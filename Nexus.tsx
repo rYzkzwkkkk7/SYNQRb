@@ -348,11 +348,12 @@ export default function Nexus({ db, user }: any) {
 }
 
 
-export function PublicMemberProfile({ syname }: any) {
+export function PublicMemberProfile({ syname, user, db }: any) {
   const [profile, setProfile] = useState<any>(null)
   const [businesses, setBusinesses] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [blockBusy, setBlockBusy] = useState(false)
   useEffect(() => {
     let live = true
     const load = async () => {
@@ -370,6 +371,16 @@ export function PublicMemberProfile({ syname }: any) {
     load()
     return () => { live = false }
   }, [syname])
+  const hidden = (db?.hiddenEntities || []).find((x: any) => x.target_user_id === profile?.user_id)
+  const toggleBlock = async () => {
+    if (!user || !profile || user.id === profile.user_id || !sb) return
+    setBlockBusy(true)
+    try {
+      if (hidden) await run(sb.from('user_hidden_entities').delete().eq('id', hidden.id))
+      else await run(sb.from('user_hidden_entities').insert({ owner_id: user.id, target_user_id: profile.user_id }))
+    } catch (e: any) { setError(e.message || 'Не удалось изменить блокировку.') }
+    finally { setBlockBusy(false) }
+  }
   if (loading) return <div className={card}>Загружаем профиль…</div>
   if (!profile) return <div className={card + ' space-y-2'}><h1 className="text-xl font-black">Профиль недоступен</h1><p className="text-sm text-slate-500">{error}</p><a className={pri + ' inline-flex'} href="#/">На главную</a></div>
   return <div className="space-y-4">
@@ -378,9 +389,11 @@ export function PublicMemberProfile({ syname }: any) {
       <div className="absolute inset-0 bg-gradient-to-t from-[#071A48]/80 to-transparent"/>
       <div className="relative min-h-44 flex items-end gap-3 p-5 text-white">
         <div className="w-20 h-20 rounded-3xl overflow-hidden border-2 border-white/80 bg-white/15 flex items-center justify-center text-3xl font-black">{profile.avatar_url ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover"/> : profile.display_name?.slice(0,1)?.toUpperCase()}</div>
-        <div className="pb-1"><div className="text-xs tracking-widest text-white/70">SYNQR MEMBER</div><h1 className="text-2xl font-black">{profile.display_name}</h1><div className="text-sm text-white/80">@{profile.syname}</div></div>
+        <div className="pb-1"><div className="text-xs tracking-widest text-white/70">SYNQR MEMBER</div><h1 className="text-2xl font-black">{profile.display_name}</h1><div className="text-sm text-white/80">@{profile.syname}</div>{profile.is_frozen && (!profile.frozen_until || new Date(profile.frozen_until)>new Date()) && <div className="mt-1 inline-flex rounded-full border border-cyan-300/40 bg-blue-950/70 px-3 py-1 text-xs font-bold text-cyan-200">❄ Заморожен</div>}</div>
       </div>
     </div>
+    {user && user.id !== profile.user_id && <button disabled={blockBusy} onClick={toggleBlock} className="rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 disabled:opacity-50">{blockBusy ? 'Сохраняем…' : hidden ? 'Разблокировать профиль' : 'Заблокировать профиль'}</button>}
+    {error && <p className="text-xs text-slate-500">{error}</p>}
     {profile.bio && <div className={card + ' whitespace-pre-wrap text-sm'}>{profile.bio}</div>}
     <div className="flex items-center justify-between"><h2 className="text-lg font-black">Бизнесы</h2><Badge t={businesses.length + ' опубликовано'}/></div>
     {businesses.length ? businesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className={card+' flex items-center gap-3'}>{b.image_url ? <img src={b.image_url} alt="" className="w-14 h-14 rounded-2xl object-cover"/> : <div className="w-14 h-14 rounded-2xl bg-sky-100 text-brand flex items-center justify-center text-xl font-black">{b.name?.slice(0,1)}</div>}<div className="min-w-0 flex-1"><b>{b.name}</b><p className="text-xs text-slate-500">{b.city}</p><p className="text-xs text-slate-500 line-clamp-1">{b.description}</p></div><span className="text-brand">↗</span></a>) : <Empty t="У этого участника пока нет опубликованных бизнесов."/>}

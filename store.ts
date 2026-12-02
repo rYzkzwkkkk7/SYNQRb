@@ -9,7 +9,7 @@ const supabaseUrl = env.VITE_SUPABASE_URL ? normalizeSupabaseUrl(env.VITE_SUPABA
 export const sb = supabaseUrl && env.VITE_SUPABASE_ANON_KEY ? createClient(supabaseUrl, env.VITE_SUPABASE_ANON_KEY) : null
 
 const KEY = 'synqr_demo_v2'
-const empty = () => ({ users: [], prof: {}, biz: [], bookings: [], reviews: [], notes: [], feedback: [], log: [], cats: [], fav: {}, promotions: [], rules: [], ledger: [], perks: [], codes: [], redemptions: [], referrals: [], refCode: '', perms: [], blocks: [], verifs: [] } as any)
+const empty = () => ({ users: [], prof: {}, biz: [], bookings: [], reviews: [], notes: [], feedback: [], log: [], cats: [], fav: {}, promotions: [], rules: [], ledger: [], perks: [], codes: [], redemptions: [], referrals: [], refCode: '', perms: [], blocks: [], verifs: [], memberProfiles: [], hiddenEntities: [] } as any)
 let CATS: any[] = []
 let RELOAD: any = null
 const catId = (n: string) => CATS.find((c) => c.name === n)?.id ?? null
@@ -78,8 +78,8 @@ async function sync(prev: any, next: any, me: string) {
 async function load() {
   const t = (n: string, o?: string) => { const q = sb!.from(n).select('*'); return o ? q.order(o) : q }
   const ses = await sb!.auth.getSession(), meId = ses.data.session?.user.id
-  const [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz]: any[] = await Promise.all([t('business_categories', 'id'), t('businesses', 'created_at'), t('services'), t('employees'), t('employee_services'), t('subscriptions'), t('bookings'), t('reviews', 'created_at'), t('favorites'), t('notifications', 'created_at'), t('feedback', 'created_at'), t('admin_logs', 'created_at'), t('profiles'), t('subscription_plans'), t('promotions', 'created_at'), t('synqre_rules'), t('synqre_ledger', 'created_at'), t('synqre_perks'), t('promo_codes', 'created_at'), t('promo_redemptions', 'created_at'), t('referrals'), t('admin_permissions'), t('user_blocks'), t('verification_requests'), t('public_busy_slots')])
-  const bad = [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz].find((x) => x.error); if (bad) throw bad.error
+  const [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz, mp, he]: any[] = await Promise.all([t('business_categories', 'id'), t('businesses', 'created_at'), t('services'), t('employees'), t('employee_services'), t('subscriptions'), t('bookings'), t('reviews', 'created_at'), t('favorites'), t('notifications', 'created_at'), t('feedback', 'created_at'), t('admin_logs', 'created_at'), t('profiles'), t('subscription_plans'), t('promotions', 'created_at'), t('synqre_rules'), t('synqre_ledger', 'created_at'), t('synqre_perks'), t('promo_codes', 'created_at'), t('promo_redemptions', 'created_at'), t('referrals'), t('admin_permissions'), t('user_blocks'), t('verification_requests'), t('public_busy_slots'), t('member_profiles'), meId ? t('user_hidden_entities', 'created_at') : Promise.resolve({ data: [], error: null })])
+  const bad = [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz, mp, he].find((x) => x.error); if (bad) throw bad.error
   CATS = c.data
   const d = empty(), today = new Date().toISOString().slice(0, 10)
   d.cats = c.data.map((x: any) => x.name)
@@ -91,6 +91,8 @@ async function load() {
   d.perms = ap.data || []
   d.blocks = ub.data || []
   d.verifs = vr.data || []
+  d.memberProfiles = mp.data || []
+  d.hiddenEntities = he.data || []
   d.biz = b.data.map((r: any) => {
     const s = sub.data.find((x: any) => x.business_id === r.id)
     return { id: r.id, slug: r.slug, owner: r.owner_id, name: r.name, cat: c.data.find((x: any) => x.id === r.category_id)?.name || '', desc: r.description || '', addr: r.address || '', phone: r.phone || '', img: r.image_url || '', status: st2app(r.status), city: r.city || '', ownerName: r.owner_name || '', open: r.open_time || '09:00', close: r.close_time || '18:00', days: r.days || [1, 2, 3, 4, 5, 6], breakS: r.break_start || '', breakE: r.break_end || '', created: (r.created_at || '').slice(0, 10), plan: !s?.current_period_end || new Date(s.current_period_end) > new Date() ? (s?.plan || 'FREE') : 'FREE', planStart: s?.plan_start || today, planEnd: (s?.current_period_end || '').slice(0, 10), boostUntil: r.boost_until || '', promoUntil: r.promo_until || '', designUntil: r.design_until || '', extraPromos: r.extra_promos || 0, verified: !!r.verified, banner: r.banner_url || '', timezone: r.timezone || 'Europe/Moscow', planLog: s?.plan_log || [],

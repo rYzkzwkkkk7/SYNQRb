@@ -47,6 +47,12 @@ export default function Me({ db, save, user }: any) {
   }
   useEffect(() => { loadMember() }, [user.id])
 
+  const unblockEntity = async (id: string) => {
+    if (!sb) return
+    try { await run(sb.from('user_hidden_entities').delete().eq('id', id)); setM('Блокировка снята.') }
+    catch (e: any) { setM(e.message || 'Не удалось снять блокировку.') }
+  }
+
   const savePersonal = async () => {
     if (f.name.trim().length < 2) return setM('Введите имя')
     save((d: any) => { d.prof[user.id] = { ...f, name: f.name.trim() }; const u = d.users.find((i: any) => i.id === user.id); if (u) u.name = f.name.trim() })
@@ -105,7 +111,7 @@ export default function Me({ db, save, user }: any) {
       {[[''+all.length,'Записей'],[''+favs.length,'Подписок'],[coins.toLocaleString('ru-RU'),'SYNQRE']].map(([v,l])=><div className={panel+' p-3 text-center'} key={l}><div className="text-xl font-black">{v}</div><div className="text-xs text-slate-400">{l}</div></div>)}
     </div>
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-      {[['profile','Профиль'],['biz','Бизнесы'],['links','Связи'],['nexus','NEXUS']].map(([k,l])=><button key={k} onClick={()=>k==='nexus'?location.hash='#/nexus':setTab(k)} className={'rounded-2xl px-3 py-3 text-sm font-bold border '+(tab===k?'border-cyan-300 bg-blue-600/30 text-white':'border-[#294A7B] bg-[#0A1A34] text-slate-300')}>{l}</button>)}
+      {[['profile','Профиль'],['biz','Бизнесы'],['links','Связи'],['blocked','Блокировки'],['nexus','NEXUS']].map(([k,l])=><button key={k} onClick={()=>k==='nexus'?location.hash='#/nexus':setTab(k)} className={'rounded-2xl px-3 py-3 text-sm font-bold border '+(tab===k?'border-cyan-300 bg-blue-600/30 text-white':'border-[#294A7B] bg-[#0A1A34] text-slate-300')}>{l}</button>)}
     </div>
     {tab==='profile' && <div className="space-y-3">
       <div className="flex items-center justify-between"><h2 className="font-bold">Мои возможности</h2><span className="text-xs text-cyan-300">Все возможности SYNQR</span></div>
@@ -117,6 +123,20 @@ export default function Me({ db, save, user }: any) {
     </div>}
     {tab==='biz' && <div className="space-y-3">{myBusinesses.map((b:any)=><a key={b.id} href="#/cab" className={panel+' p-4 block'}><b>{b.name}</b><div className="text-xs text-slate-400">{b.city} · {b.cat}</div></a>)}{!myBusinesses.length&&<Empty t="Бизнесы пока не подключены."/>}</div>}
     {tab==='links' && <div className={panel+' p-4 space-y-3'}><h2 className="font-bold">Мои связи</h2><p className="text-sm text-slate-300">Сохранённые бизнесы и отношения доступны в NEXUS.</p><button className={blue} onClick={()=>location.hash='#/nexus'}>Открыть NEXUS и карту связей</button></div>}
+    {tab==='blocked' && <section className={panel+' p-4 space-y-3'}>
+      <div><h2 className="font-bold">Заблокированные аккаунты</h2><p className="mt-1 text-sm text-slate-300">Скрытые люди и бизнесы не показываются в каталоге и не могут отправлять тебе предложения NEXUS.</p></div>
+      {(db.hiddenEntities || []).length === 0 && <p className="text-sm text-slate-400">Ты пока никого не блокировал.</p>}
+      {(db.hiddenEntities || []).map((x: any) => {
+        const person = (db.memberProfiles || []).find((p: any) => p.user_id === x.target_user_id)
+        const business = db.biz.find((b: any) => b.id === x.target_business_id)
+        const label = person ? (person.display_name || '@'+person.syname) : business?.name || 'Аккаунт'
+        return <div key={x.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#294A7B] bg-[#0A1A34] p-3">
+          <div className="min-w-0"><b className="block truncate">{label}</b><span className="text-xs text-slate-400">{person ? '@'+person.syname : 'Бизнес'}</span></div>
+          <button className="shrink-0 rounded-lg border border-cyan-400/40 px-3 py-2 text-xs font-semibold text-cyan-200" onClick={()=>unblockEntity(x.id)}>Разблокировать</button>
+        </div>
+      })}
+      <Msg t={m}/>
+    </section>}
     {tab==='bk' && <div className="space-y-3"><h2 className="font-bold">Предстоящие записи</h2>{rs && <div className={panel+' p-4 space-y-3'}><b>Перенос записи</b><Field l="Новая дата" type="date" min={todayInZone(biz(rs.bizId)?.timezone || 'Europe/Moscow')} value={nd} onChange={(e:any)=>{setNd(e.target.value);setNt('')}}/><div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===nt} onClick={()=>setNt(t)}>{t}</Pill>)}</div><button className={blue} onClick={doResched}>Перенести</button><button className="text-sm text-cyan-300" onClick={()=>setRs(null)}>Закрыть</button></div>}{act.map((x:any)=><Row key={x.id} x={x} canEdit/>)}<h3 className="font-bold">История</h3>{hist.map((x:any)=><Row key={x.id} x={x}/>)}</div>}
     {tab==='fav' && <div className="space-y-2">{favs.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className={panel+' p-4 block'}>{b.name} · {b.city}</a>)}{!favs.length&&<Empty t="Избранное пока пусто."/>}</div>}
     {tab==='reviews' && <div className={panel+' p-4'}><h2 className="font-bold">Мои отзывы</h2>{db.reviews.filter((x:any)=>x.clientId===user.id).map((x:any)=><p key={x.id} className="mt-2 text-sm">{x.text}</p>)}</div>}
