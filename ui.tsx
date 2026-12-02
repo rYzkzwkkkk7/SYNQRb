@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { IMG } from './assets'
 import { removeEdgeWhiteMatte } from './image-matte.js'
 import { QRCodeCanvas } from 'qrcode.react'
@@ -30,7 +30,60 @@ export const pri = btn + ' bg-gradient-to-r from-brand to-[#2F86FF] text-white s
 export const sec = btn + ' bg-white/80 border border-sky-200 text-ink'
 export const dng = btn + ' bg-red-50 text-red-600'
 export const inp = 'w-full rounded-2xl border border-sky-100 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30'
-export const Field = ({ l, ...p }: any) => <label className="block"><span className="text-xs text-slate-500">{l}</span><input className={inp} {...p} /></label>
+function WheelColumn({ label, values, value, onChange }: any) {
+  const touchY = useRef<number | null>(null)
+  const index = Math.max(0, values.indexOf(value))
+  const move = (delta: number) => onChange(values[(index + delta + values.length) % values.length])
+  return <div className="synqr-wheel-column">
+    <div className="synqr-wheel-label">{label}</div>
+    <div className="synqr-wheel-window" onWheel={e => { if (Math.abs(e.deltaY) > 2) { e.preventDefault(); move(e.deltaY > 0 ? 1 : -1) } }} onTouchStart={e => { touchY.current = e.touches[0].clientY }} onTouchEnd={e => { if (touchY.current !== null) { const delta = touchY.current - e.changedTouches[0].clientY; if (Math.abs(delta) > 12) move(Math.max(-4, Math.min(4, Math.round(delta / 34) || (delta > 0 ? 1 : -1)))); touchY.current = null } }}>
+      {[-2,-1,0,1,2].map(offset => { const v = values[(index + offset + values.length) % values.length]; return <button type="button" key={String(v)} onClick={() => onChange(v)} className={'synqr-wheel-value '+(offset===0?'is-selected':'')}>{String(v).padStart(2,'0')}</button> })}
+    </div>
+  </div>
+}
+function WheelPickerField({ label, type, value, onChange, min, max, disabled }: any) {
+  const [open,setOpen]=useState(false)
+  const [stage,setStage]=useState<'date'|'time'>(type==='time'?'time':'date')
+  const [year,setYear]=useState(new Date().getFullYear())
+  const [month,setMonth]=useState(new Date().getMonth()+1)
+  const [day,setDay]=useState(new Date().getDate())
+  const [hour,setHour]=useState(9)
+  const [minute,setMinute]=useState(0)
+  const months=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь']
+  const daysInMonth=new Date(year,month,0).getDate()
+  const dateString=(y:number,m:number,d:number)=>y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')
+  const dateMin=min?.slice?.(0,10)||''
+  const dateMax=max?.slice?.(0,10)||''
+  const dateAllowed=(d:number)=>{const s=dateString(year,month,d);return (!dateMin||s>=dateMin)&&(!dateMax||s<=dateMax)}
+  const selectedDate=dateString(year,month,Math.min(day,daysInMonth))
+  const dateValid=dateAllowed(Math.min(day,daysInMonth))
+  const display=type==='time'?(value||'Выберите время'):value?type==='date'?value:value.replace('T',' '):'Выберите дату и время'
+  const openPicker=()=>{
+    const now=new Date()
+    const raw=String(value||'')
+    if(type==='time'){const parts=raw.split(':').map(Number);setHour(Number.isFinite(parts[0])?parts[0]:now.getHours());setMinute(Number.isFinite(parts[1])?parts[1]:0);setStage('time')}
+    else {const ds=raw.slice(0,10);const parts=ds?ds.split('-').map(Number):[now.getFullYear(),now.getMonth()+1,now.getDate()];setYear(parts[0]);setMonth(parts[1]);setDay(parts[2]);if(type==='datetime-local'){const tm=raw.slice(11,16).split(':').map(Number);setHour(Number.isFinite(tm[0])?tm[0]:9);setMinute(Number.isFinite(tm[1])?tm[1]:0)}setStage('date')}
+    setOpen(true)
+  }
+  const commit=()=>{
+    const d=dateString(year,month,Math.min(day,daysInMonth))
+    const result=type==='date'?d:type==='time'?String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'):d+'T'+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')
+    onChange?.({target:{value:result}});setOpen(false)
+  }
+  const setMonthSafe=(m:number)=>{setMonth(m);setDay(d=>Math.min(d,new Date(year,m,0).getDate()))}
+  const yearLabel=<div className="synqr-wheel-year"><button type="button" onClick={()=>setYear(y=>y-1)} aria-label="Предыдущий год">‹</button><b>{year}</b><button type="button" onClick={()=>setYear(y=>y+1)} aria-label="Следующий год">›</button></div>
+  const theme=document.documentElement.dataset.synqrTheme==='light'?'light':'dark'
+  return <div className="block min-w-0"><span className="mb-1.5 block text-xs font-semibold synqr-field-label">{label}</span><button type="button" disabled={disabled} onClick={openPicker} className="synqr-picker-trigger">{display}<span aria-hidden="true">⌄</span></button>
+    {open&&<div className="synqr-picker-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false)}}><section className="synqr-picker" data-theme={theme} role="dialog" aria-modal="true" aria-label="Выбор даты и времени">
+      <header className="synqr-picker-header"><span className="synqr-picker-icon">{stage==='date'?'▦':'◷'}</span><div><h3>{stage==='date'?'Выберите дату':'Выберите время'}</h3><p>{stage==='date'?'Месяц и день':'Часы и минуты'}</p></div><button type="button" onClick={()=>setOpen(false)} aria-label="Закрыть">×</button></header>
+      {stage==='date'?<>{yearLabel}<div className="synqr-wheel-grid"><WheelColumn label="Месяц" values={months.map((_,i)=>i+1)} value={month} onChange={setMonthSafe}/><WheelColumn label="День" values={Array.from({length:daysInMonth},(_,i)=>i+1).filter(dateAllowed)} value={Math.min(day,daysInMonth)} onChange={setDay}/></div></>:<div className="synqr-wheel-grid synqr-time-grid"><WheelColumn label="Часы" values={Array.from({length:24},(_,i)=>i)} value={hour} onChange={setHour}/><WheelColumn label="Минуты" values={Array.from({length:60},(_,i)=>i)} value={minute} onChange={setMinute}/></div>}
+      <div className="synqr-picker-summary"><span>✓</span><b>{type==='time'?'':String(Math.min(day,daysInMonth))+' '+months[month-1]+' · '}{type==='date'?'':String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')}</b></div>
+      <footer className="synqr-picker-actions"><button type="button" className="synqr-picker-cancel" onClick={()=>setOpen(false)}>Отмена</button>{type==='datetime-local'&&stage==='date'?<button type="button" className="synqr-picker-confirm" disabled={!dateValid} onClick={()=>setStage('time')}>Далее</button>:<button type="button" className="synqr-picker-confirm" disabled={type!=='time'&&!dateValid} onClick={commit}>Выбрать</button>}</footer>
+    </section></div>}
+  </div>
+}
+export const DateTimeField = WheelPickerField
+export const Field = ({ l, ...p }: any) => ['date','time','datetime-local'].includes(p.type) ? <WheelPickerField label={l} {...p}/> : <label className="block"><span className="text-xs text-slate-500">{l}</span><input className={inp} {...p} /></label>
 export const Area = ({ l, ...p }: any) => <label className="block"><span className="text-xs text-slate-500">{l}</span><textarea className={inp} rows={3} {...p} /></label>
 export const Pill = ({ on, ...p }: any) => <button {...p} className={'px-3 py-1.5 rounded-full text-sm whitespace-nowrap ' + (on ? 'bg-brand text-white' : 'bg-white border border-slate-200')} />
 export const Badge = ({ t }: any) => <span className="text-xs px-2 py-1 rounded-full bg-slate-100 h-fit whitespace-nowrap">{t}</span>
