@@ -401,7 +401,24 @@ create trigger syncore_task_validate
 before insert or update on public.syncore_tasks
 for each row execute function public.syncore_validate_task();
 
-create or replace function public.syncore_validate_payroll_item()
+create or replace function public.syncore_update_business_hours(
+  p_business_id uuid,
+  p_open_time text,
+  p_close_time text,
+  p_days integer[],
+  p_break_start text default null,
+  p_break_end text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+begin
+  if auth.uid() is null or not public.syncore_has_permission(p_business_id,'schedule.manage') then
+    raise exception 'Schedule permission required' using errcode = '42501';
+  end if;
+  if p_open_time !~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]
 returns trigger
 language plpgsql
 security definer
@@ -605,25 +622,1410 @@ drop policy if exists syncore_employee_services_delete on public.employee_servic
 create policy syncore_employee_services_delete on public.employee_services for delete to authenticated
 using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
 
-drop policy if exists syncore_working_hours_read on public.working_hours;
-create policy syncore_working_hours_read on public.working_hours for select to authenticated
+drop policy if exists syncore_bookings_read on public.bookings;
+create policy syncore_bookings_read on public.bookings for select to authenticated
 using (public.syncore_has_permission(business_id,'schedule.view'));
-drop policy if exists syncore_working_hours_insert on public.working_hours;
-create policy syncore_working_hours_insert on public.working_hours for insert to authenticated
-with check (
-  public.syncore_has_permission(business_id,'schedule.manage')
-  and (employee_id is null or exists(select 1 from public.employees e where e.id = working_hours.employee_id and e.business_id = working_hours.business_id))
-);
-drop policy if exists syncore_working_hours_update on public.working_hours;
-create policy syncore_working_hours_update on public.working_hours for update to authenticated
-using (public.syncore_has_permission(business_id,'schedule.manage'))
-with check (
-  public.syncore_has_permission(business_id,'schedule.manage')
-  and (employee_id is null or exists(select 1 from public.employees e where e.id = working_hours.employee_id and e.business_id = working_hours.business_id))
-);
-drop policy if exists syncore_working_hours_delete on public.working_hours;
-create policy syncore_working_hours_delete on public.working_hours for delete to authenticated
-using (public.syncore_has_permission(business_id,'schedule.manage'));
+
+revoke all on function public.syncore_has_permission(uuid,text) from public, anon;
+revoke all on function public.syncore_is_owner(uuid) from public, anon;
+revoke all on function public.syncore_apply_inventory_movement() from public, anon;
+revoke all on function public.syncore_validate_member() from public, anon;
+revoke all on function public.syncore_validate_finance_entry() from public, anon;
+revoke all on function public.syncore_validate_task() from public, anon;
+revoke all on function public.syncore_validate_payroll_item() from public, anon;
+revoke all on function public.syncore_update_business_hours(uuid,text,text,integer[],text,text) from public, anon;
+revoke all on function public.syncore_update_employee_hours(uuid,uuid,text,text) from public, anon;
+grant execute on function public.syncore_has_permission(uuid,text) to authenticated;
+grant execute on function public.syncore_is_owner(uuid) to authenticated;
+grant execute on function public.syncore_create_invite(uuid,text,text,uuid,text[]) to authenticated;
+grant execute on function public.syncore_accept_invite(text) to authenticated;
+grant execute on function public.syncore_revoke_invite(uuid) to authenticated;
+grant execute on function public.syncore_update_business_hours(uuid,text,text,integer[],text,text) to authenticated;
+grant execute on function public.syncore_update_employee_hours(uuid,uuid,text,text) to authenticated;
+
+revoke all on function public.syncore_create_invite(uuid,text,text,uuid,text[]) from public, anon;
+revoke all on function public.syncore_accept_invite(text) from public, anon;
+revoke all on function public.syncore_revoke_invite(uuid) from public, anon;
+
+     or p_close_time !~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not exists (
+    select 1 from public.syncore_payroll_periods p
+    where p.id = new.period_id and p.business_id = new.business_id
+  ) then
+    raise exception 'Payroll period does not belong to this business' using errcode = '23514';
+  end if;
+  if not exists (
+    select 1 from public.employees e
+    where e.id = new.employee_id and e.business_id = new.business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode = '23514';
+  end if;
+  new.calculated_amount := new.base_amount + new.commission_amount + new.bonus_amount - new.deduction_amount;
+  if new.calculated_amount < 0 then
+    raise exception 'Payroll total cannot be negative' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists syncore_payroll_item_validate on public.syncore_payroll_items;
+create trigger syncore_payroll_item_validate
+before insert or update on public.syncore_payroll_items
+for each row execute function public.syncore_validate_payroll_item();
+
+alter table public.syncore_members enable row level security;
+alter table public.syncore_invites enable row level security;
+alter table public.syncore_finance_entries enable row level security;
+alter table public.syncore_debts enable row level security;
+alter table public.syncore_payroll_periods enable row level security;
+alter table public.syncore_payroll_items enable row level security;
+alter table public.syncore_tasks enable row level security;
+alter table public.syncore_inventory_items enable row level security;
+alter table public.syncore_inventory_movements enable row level security;
+alter table public.syncore_settings enable row level security;
+
+grant select, insert, update, delete on public.syncore_members to authenticated;
+grant select, insert, update, delete on public.syncore_invites to authenticated;
+grant select, insert, update, delete on public.syncore_finance_entries to authenticated;
+grant select, insert, update, delete on public.syncore_debts to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_periods to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_items to authenticated;
+grant select, insert, update, delete on public.syncore_tasks to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_items to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_movements to authenticated;
+grant select, insert, update, delete on public.syncore_settings to authenticated;
+
+drop policy if exists syncore_members_read on public.syncore_members;
+create policy syncore_members_read on public.syncore_members for select to authenticated
+using (user_id = auth.uid() or public.syncore_is_owner(business_id) or public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_members_owner_update on public.syncore_members;
+create policy syncore_members_owner_update on public.syncore_members for update to authenticated
+using (public.syncore_is_owner(business_id)) with check (public.syncore_is_owner(business_id));
+drop policy if exists syncore_members_owner_delete on public.syncore_members;
+create policy syncore_members_owner_delete on public.syncore_members for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_invites_owner_read on public.syncore_invites;
+create policy syncore_invites_owner_read on public.syncore_invites for select to authenticated
+using (public.syncore_is_owner(business_id));
+drop policy if exists syncore_invites_owner_delete on public.syncore_invites;
+create policy syncore_invites_owner_delete on public.syncore_invites for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_finance_read on public.syncore_finance_entries;
+create policy syncore_finance_read on public.syncore_finance_entries for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_finance_insert on public.syncore_finance_entries;
+create policy syncore_finance_insert on public.syncore_finance_entries for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_finance_update on public.syncore_finance_entries;
+create policy syncore_finance_update on public.syncore_finance_entries for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_finance_delete on public.syncore_finance_entries;
+create policy syncore_finance_delete on public.syncore_finance_entries for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_debts_read on public.syncore_debts;
+create policy syncore_debts_read on public.syncore_debts for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_debts_insert on public.syncore_debts;
+create policy syncore_debts_insert on public.syncore_debts for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_debts_update on public.syncore_debts;
+create policy syncore_debts_update on public.syncore_debts for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_debts_delete on public.syncore_debts;
+create policy syncore_debts_delete on public.syncore_debts for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_payroll_periods_read on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_read on public.syncore_payroll_periods for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_periods_insert on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_insert on public.syncore_payroll_periods for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage') and created_by = auth.uid());
+drop policy if exists syncore_payroll_periods_update on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_update on public.syncore_payroll_periods for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_periods_delete on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_delete on public.syncore_payroll_periods for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_payroll_items_read on public.syncore_payroll_items;
+create policy syncore_payroll_items_read on public.syncore_payroll_items for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_items_insert on public.syncore_payroll_items;
+create policy syncore_payroll_items_insert on public.syncore_payroll_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_update on public.syncore_payroll_items;
+create policy syncore_payroll_items_update on public.syncore_payroll_items for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_delete on public.syncore_payroll_items;
+create policy syncore_payroll_items_delete on public.syncore_payroll_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_tasks_read on public.syncore_tasks;
+create policy syncore_tasks_read on public.syncore_tasks for select to authenticated
+using (public.syncore_has_permission(business_id,'tasks.view'));
+drop policy if exists syncore_tasks_insert on public.syncore_tasks;
+create policy syncore_tasks_insert on public.syncore_tasks for insert to authenticated
+with check (public.syncore_has_permission(business_id,'tasks.manage') and created_by = auth.uid());
+drop policy if exists syncore_tasks_update on public.syncore_tasks;
+create policy syncore_tasks_update on public.syncore_tasks for update to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'))
+with check (public.syncore_has_permission(business_id,'tasks.manage'));
+drop policy if exists syncore_tasks_delete on public.syncore_tasks;
+create policy syncore_tasks_delete on public.syncore_tasks for delete to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'));
+
+drop policy if exists syncore_inventory_items_read on public.syncore_inventory_items;
+create policy syncore_inventory_items_read on public.syncore_inventory_items for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_items_insert on public.syncore_inventory_items;
+create policy syncore_inventory_items_insert on public.syncore_inventory_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_inventory_items_update on public.syncore_inventory_items;
+create policy syncore_inventory_items_update on public.syncore_inventory_items for update to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'))
+with check (public.syncore_has_permission(business_id,'inventory.manage'));
+drop policy if exists syncore_inventory_items_delete on public.syncore_inventory_items;
+create policy syncore_inventory_items_delete on public.syncore_inventory_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'));
+
+drop policy if exists syncore_inventory_movements_read on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_read on public.syncore_inventory_movements for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_movements_insert on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_insert on public.syncore_inventory_movements for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_settings_read on public.syncore_settings;
+create policy syncore_settings_read on public.syncore_settings for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+drop policy if exists syncore_settings_insert on public.syncore_settings;
+create policy syncore_settings_insert on public.syncore_settings for insert to authenticated
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+drop policy if exists syncore_settings_update on public.syncore_settings;
+create policy syncore_settings_update on public.syncore_settings for update to authenticated
+using (public.syncore_has_permission(business_id,'settings.manage'))
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+
+-- Let explicitly invited SYNCORE users access only the relevant legacy rows.
+drop policy if exists syncore_business_read on public.businesses;
+create policy syncore_business_read on public.businesses for select to authenticated
+using (public.syncore_has_permission(id,'business.view'));
+
+drop policy if exists syncore_services_read on public.services;
+create policy syncore_services_read on public.services for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+
+drop policy if exists syncore_employees_read on public.employees;
+create policy syncore_employees_read on public.employees for select to authenticated
+using (public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_employees_insert on public.employees;
+create policy syncore_employees_insert on public.employees for insert to authenticated
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_update on public.employees;
+create policy syncore_employees_update on public.employees for update to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'))
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_delete on public.employees;
+create policy syncore_employees_delete on public.employees for delete to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'));
+
+drop policy if exists syncore_employee_services_read on public.employee_services;
+create policy syncore_employee_services_read on public.employee_services for select to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.view')));
+drop policy if exists syncore_employee_services_insert on public.employee_services;
+create policy syncore_employee_services_insert on public.employee_services for insert to authenticated
+with check (exists(select 1 from public.employees e join public.services s on s.id = employee_services.service_id and s.business_id = e.business_id where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+drop policy if exists syncore_employee_services_delete on public.employee_services;
+create policy syncore_employee_services_delete on public.employee_services for delete to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+
+drop policy if exists syncore_bookings_read on public.bookings;
+create policy syncore_bookings_read on public.bookings for select to authenticated
+using (public.syncore_has_permission(business_id,'schedule.view'));
+
+revoke all on function public.syncore_has_permission(uuid,text) from public, anon;
+revoke all on function public.syncore_is_owner(uuid) from public, anon;
+revoke all on function public.syncore_apply_inventory_movement() from public, anon;
+revoke all on function public.syncore_validate_member() from public, anon;
+revoke all on function public.syncore_validate_finance_entry() from public, anon;
+revoke all on function public.syncore_validate_task() from public, anon;
+revoke all on function public.syncore_validate_payroll_item() from public, anon;
+grant execute on function public.syncore_has_permission(uuid,text) to authenticated;
+grant execute on function public.syncore_is_owner(uuid) to authenticated;
+grant execute on function public.syncore_create_invite(uuid,text,text,uuid,text[]) to authenticated;
+grant execute on function public.syncore_accept_invite(text) to authenticated;
+grant execute on function public.syncore_revoke_invite(uuid) to authenticated;
+
+revoke all on function public.syncore_create_invite(uuid,text,text,uuid,text[]) from public, anon;
+revoke all on function public.syncore_accept_invite(text) from public, anon;
+revoke all on function public.syncore_revoke_invite(uuid) from public, anon;
+
+     or p_close_time <= p_open_time then
+    raise exception 'Invalid business opening hours' using errcode = '22023';
+  end if;
+  if coalesce(array_length(p_days,1),0) = 0 or exists(select 1 from unnest(p_days) d where d < 0 or d > 6) then
+    raise exception 'Select at least one valid working day' using errcode = '22023';
+  end if;
+  if (p_break_start is null) <> (p_break_end is null) then
+    raise exception 'Both break times must be provided together' using errcode = '22023';
+  end if;
+  if p_break_start is not null and (
+    p_break_start !~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not exists (
+    select 1 from public.syncore_payroll_periods p
+    where p.id = new.period_id and p.business_id = new.business_id
+  ) then
+    raise exception 'Payroll period does not belong to this business' using errcode = '23514';
+  end if;
+  if not exists (
+    select 1 from public.employees e
+    where e.id = new.employee_id and e.business_id = new.business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode = '23514';
+  end if;
+  new.calculated_amount := new.base_amount + new.commission_amount + new.bonus_amount - new.deduction_amount;
+  if new.calculated_amount < 0 then
+    raise exception 'Payroll total cannot be negative' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists syncore_payroll_item_validate on public.syncore_payroll_items;
+create trigger syncore_payroll_item_validate
+before insert or update on public.syncore_payroll_items
+for each row execute function public.syncore_validate_payroll_item();
+
+alter table public.syncore_members enable row level security;
+alter table public.syncore_invites enable row level security;
+alter table public.syncore_finance_entries enable row level security;
+alter table public.syncore_debts enable row level security;
+alter table public.syncore_payroll_periods enable row level security;
+alter table public.syncore_payroll_items enable row level security;
+alter table public.syncore_tasks enable row level security;
+alter table public.syncore_inventory_items enable row level security;
+alter table public.syncore_inventory_movements enable row level security;
+alter table public.syncore_settings enable row level security;
+
+grant select, insert, update, delete on public.syncore_members to authenticated;
+grant select, insert, update, delete on public.syncore_invites to authenticated;
+grant select, insert, update, delete on public.syncore_finance_entries to authenticated;
+grant select, insert, update, delete on public.syncore_debts to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_periods to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_items to authenticated;
+grant select, insert, update, delete on public.syncore_tasks to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_items to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_movements to authenticated;
+grant select, insert, update, delete on public.syncore_settings to authenticated;
+
+drop policy if exists syncore_members_read on public.syncore_members;
+create policy syncore_members_read on public.syncore_members for select to authenticated
+using (user_id = auth.uid() or public.syncore_is_owner(business_id) or public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_members_owner_update on public.syncore_members;
+create policy syncore_members_owner_update on public.syncore_members for update to authenticated
+using (public.syncore_is_owner(business_id)) with check (public.syncore_is_owner(business_id));
+drop policy if exists syncore_members_owner_delete on public.syncore_members;
+create policy syncore_members_owner_delete on public.syncore_members for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_invites_owner_read on public.syncore_invites;
+create policy syncore_invites_owner_read on public.syncore_invites for select to authenticated
+using (public.syncore_is_owner(business_id));
+drop policy if exists syncore_invites_owner_delete on public.syncore_invites;
+create policy syncore_invites_owner_delete on public.syncore_invites for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_finance_read on public.syncore_finance_entries;
+create policy syncore_finance_read on public.syncore_finance_entries for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_finance_insert on public.syncore_finance_entries;
+create policy syncore_finance_insert on public.syncore_finance_entries for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_finance_update on public.syncore_finance_entries;
+create policy syncore_finance_update on public.syncore_finance_entries for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_finance_delete on public.syncore_finance_entries;
+create policy syncore_finance_delete on public.syncore_finance_entries for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_debts_read on public.syncore_debts;
+create policy syncore_debts_read on public.syncore_debts for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_debts_insert on public.syncore_debts;
+create policy syncore_debts_insert on public.syncore_debts for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_debts_update on public.syncore_debts;
+create policy syncore_debts_update on public.syncore_debts for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_debts_delete on public.syncore_debts;
+create policy syncore_debts_delete on public.syncore_debts for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_payroll_periods_read on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_read on public.syncore_payroll_periods for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_periods_insert on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_insert on public.syncore_payroll_periods for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage') and created_by = auth.uid());
+drop policy if exists syncore_payroll_periods_update on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_update on public.syncore_payroll_periods for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_periods_delete on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_delete on public.syncore_payroll_periods for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_payroll_items_read on public.syncore_payroll_items;
+create policy syncore_payroll_items_read on public.syncore_payroll_items for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_items_insert on public.syncore_payroll_items;
+create policy syncore_payroll_items_insert on public.syncore_payroll_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_update on public.syncore_payroll_items;
+create policy syncore_payroll_items_update on public.syncore_payroll_items for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_delete on public.syncore_payroll_items;
+create policy syncore_payroll_items_delete on public.syncore_payroll_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_tasks_read on public.syncore_tasks;
+create policy syncore_tasks_read on public.syncore_tasks for select to authenticated
+using (public.syncore_has_permission(business_id,'tasks.view'));
+drop policy if exists syncore_tasks_insert on public.syncore_tasks;
+create policy syncore_tasks_insert on public.syncore_tasks for insert to authenticated
+with check (public.syncore_has_permission(business_id,'tasks.manage') and created_by = auth.uid());
+drop policy if exists syncore_tasks_update on public.syncore_tasks;
+create policy syncore_tasks_update on public.syncore_tasks for update to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'))
+with check (public.syncore_has_permission(business_id,'tasks.manage'));
+drop policy if exists syncore_tasks_delete on public.syncore_tasks;
+create policy syncore_tasks_delete on public.syncore_tasks for delete to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'));
+
+drop policy if exists syncore_inventory_items_read on public.syncore_inventory_items;
+create policy syncore_inventory_items_read on public.syncore_inventory_items for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_items_insert on public.syncore_inventory_items;
+create policy syncore_inventory_items_insert on public.syncore_inventory_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_inventory_items_update on public.syncore_inventory_items;
+create policy syncore_inventory_items_update on public.syncore_inventory_items for update to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'))
+with check (public.syncore_has_permission(business_id,'inventory.manage'));
+drop policy if exists syncore_inventory_items_delete on public.syncore_inventory_items;
+create policy syncore_inventory_items_delete on public.syncore_inventory_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'));
+
+drop policy if exists syncore_inventory_movements_read on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_read on public.syncore_inventory_movements for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_movements_insert on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_insert on public.syncore_inventory_movements for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_settings_read on public.syncore_settings;
+create policy syncore_settings_read on public.syncore_settings for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+drop policy if exists syncore_settings_insert on public.syncore_settings;
+create policy syncore_settings_insert on public.syncore_settings for insert to authenticated
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+drop policy if exists syncore_settings_update on public.syncore_settings;
+create policy syncore_settings_update on public.syncore_settings for update to authenticated
+using (public.syncore_has_permission(business_id,'settings.manage'))
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+
+-- Let explicitly invited SYNCORE users access only the relevant legacy rows.
+drop policy if exists syncore_business_read on public.businesses;
+create policy syncore_business_read on public.businesses for select to authenticated
+using (public.syncore_has_permission(id,'business.view'));
+
+drop policy if exists syncore_services_read on public.services;
+create policy syncore_services_read on public.services for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+
+drop policy if exists syncore_employees_read on public.employees;
+create policy syncore_employees_read on public.employees for select to authenticated
+using (public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_employees_insert on public.employees;
+create policy syncore_employees_insert on public.employees for insert to authenticated
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_update on public.employees;
+create policy syncore_employees_update on public.employees for update to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'))
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_delete on public.employees;
+create policy syncore_employees_delete on public.employees for delete to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'));
+
+drop policy if exists syncore_employee_services_read on public.employee_services;
+create policy syncore_employee_services_read on public.employee_services for select to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.view')));
+drop policy if exists syncore_employee_services_insert on public.employee_services;
+create policy syncore_employee_services_insert on public.employee_services for insert to authenticated
+with check (exists(select 1 from public.employees e join public.services s on s.id = employee_services.service_id and s.business_id = e.business_id where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+drop policy if exists syncore_employee_services_delete on public.employee_services;
+create policy syncore_employee_services_delete on public.employee_services for delete to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+
+drop policy if exists syncore_bookings_read on public.bookings;
+create policy syncore_bookings_read on public.bookings for select to authenticated
+using (public.syncore_has_permission(business_id,'schedule.view'));
+
+revoke all on function public.syncore_has_permission(uuid,text) from public, anon;
+revoke all on function public.syncore_is_owner(uuid) from public, anon;
+revoke all on function public.syncore_apply_inventory_movement() from public, anon;
+revoke all on function public.syncore_validate_member() from public, anon;
+revoke all on function public.syncore_validate_finance_entry() from public, anon;
+revoke all on function public.syncore_validate_task() from public, anon;
+revoke all on function public.syncore_validate_payroll_item() from public, anon;
+grant execute on function public.syncore_has_permission(uuid,text) to authenticated;
+grant execute on function public.syncore_is_owner(uuid) to authenticated;
+grant execute on function public.syncore_create_invite(uuid,text,text,uuid,text[]) to authenticated;
+grant execute on function public.syncore_accept_invite(text) to authenticated;
+grant execute on function public.syncore_revoke_invite(uuid) to authenticated;
+
+revoke all on function public.syncore_create_invite(uuid,text,text,uuid,text[]) from public, anon;
+revoke all on function public.syncore_accept_invite(text) from public, anon;
+revoke all on function public.syncore_revoke_invite(uuid) from public, anon;
+
+    or p_break_end !~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not exists (
+    select 1 from public.syncore_payroll_periods p
+    where p.id = new.period_id and p.business_id = new.business_id
+  ) then
+    raise exception 'Payroll period does not belong to this business' using errcode = '23514';
+  end if;
+  if not exists (
+    select 1 from public.employees e
+    where e.id = new.employee_id and e.business_id = new.business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode = '23514';
+  end if;
+  new.calculated_amount := new.base_amount + new.commission_amount + new.bonus_amount - new.deduction_amount;
+  if new.calculated_amount < 0 then
+    raise exception 'Payroll total cannot be negative' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists syncore_payroll_item_validate on public.syncore_payroll_items;
+create trigger syncore_payroll_item_validate
+before insert or update on public.syncore_payroll_items
+for each row execute function public.syncore_validate_payroll_item();
+
+alter table public.syncore_members enable row level security;
+alter table public.syncore_invites enable row level security;
+alter table public.syncore_finance_entries enable row level security;
+alter table public.syncore_debts enable row level security;
+alter table public.syncore_payroll_periods enable row level security;
+alter table public.syncore_payroll_items enable row level security;
+alter table public.syncore_tasks enable row level security;
+alter table public.syncore_inventory_items enable row level security;
+alter table public.syncore_inventory_movements enable row level security;
+alter table public.syncore_settings enable row level security;
+
+grant select, insert, update, delete on public.syncore_members to authenticated;
+grant select, insert, update, delete on public.syncore_invites to authenticated;
+grant select, insert, update, delete on public.syncore_finance_entries to authenticated;
+grant select, insert, update, delete on public.syncore_debts to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_periods to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_items to authenticated;
+grant select, insert, update, delete on public.syncore_tasks to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_items to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_movements to authenticated;
+grant select, insert, update, delete on public.syncore_settings to authenticated;
+
+drop policy if exists syncore_members_read on public.syncore_members;
+create policy syncore_members_read on public.syncore_members for select to authenticated
+using (user_id = auth.uid() or public.syncore_is_owner(business_id) or public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_members_owner_update on public.syncore_members;
+create policy syncore_members_owner_update on public.syncore_members for update to authenticated
+using (public.syncore_is_owner(business_id)) with check (public.syncore_is_owner(business_id));
+drop policy if exists syncore_members_owner_delete on public.syncore_members;
+create policy syncore_members_owner_delete on public.syncore_members for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_invites_owner_read on public.syncore_invites;
+create policy syncore_invites_owner_read on public.syncore_invites for select to authenticated
+using (public.syncore_is_owner(business_id));
+drop policy if exists syncore_invites_owner_delete on public.syncore_invites;
+create policy syncore_invites_owner_delete on public.syncore_invites for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_finance_read on public.syncore_finance_entries;
+create policy syncore_finance_read on public.syncore_finance_entries for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_finance_insert on public.syncore_finance_entries;
+create policy syncore_finance_insert on public.syncore_finance_entries for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_finance_update on public.syncore_finance_entries;
+create policy syncore_finance_update on public.syncore_finance_entries for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_finance_delete on public.syncore_finance_entries;
+create policy syncore_finance_delete on public.syncore_finance_entries for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_debts_read on public.syncore_debts;
+create policy syncore_debts_read on public.syncore_debts for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_debts_insert on public.syncore_debts;
+create policy syncore_debts_insert on public.syncore_debts for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_debts_update on public.syncore_debts;
+create policy syncore_debts_update on public.syncore_debts for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_debts_delete on public.syncore_debts;
+create policy syncore_debts_delete on public.syncore_debts for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_payroll_periods_read on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_read on public.syncore_payroll_periods for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_periods_insert on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_insert on public.syncore_payroll_periods for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage') and created_by = auth.uid());
+drop policy if exists syncore_payroll_periods_update on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_update on public.syncore_payroll_periods for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_periods_delete on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_delete on public.syncore_payroll_periods for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_payroll_items_read on public.syncore_payroll_items;
+create policy syncore_payroll_items_read on public.syncore_payroll_items for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_items_insert on public.syncore_payroll_items;
+create policy syncore_payroll_items_insert on public.syncore_payroll_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_update on public.syncore_payroll_items;
+create policy syncore_payroll_items_update on public.syncore_payroll_items for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_delete on public.syncore_payroll_items;
+create policy syncore_payroll_items_delete on public.syncore_payroll_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_tasks_read on public.syncore_tasks;
+create policy syncore_tasks_read on public.syncore_tasks for select to authenticated
+using (public.syncore_has_permission(business_id,'tasks.view'));
+drop policy if exists syncore_tasks_insert on public.syncore_tasks;
+create policy syncore_tasks_insert on public.syncore_tasks for insert to authenticated
+with check (public.syncore_has_permission(business_id,'tasks.manage') and created_by = auth.uid());
+drop policy if exists syncore_tasks_update on public.syncore_tasks;
+create policy syncore_tasks_update on public.syncore_tasks for update to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'))
+with check (public.syncore_has_permission(business_id,'tasks.manage'));
+drop policy if exists syncore_tasks_delete on public.syncore_tasks;
+create policy syncore_tasks_delete on public.syncore_tasks for delete to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'));
+
+drop policy if exists syncore_inventory_items_read on public.syncore_inventory_items;
+create policy syncore_inventory_items_read on public.syncore_inventory_items for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_items_insert on public.syncore_inventory_items;
+create policy syncore_inventory_items_insert on public.syncore_inventory_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_inventory_items_update on public.syncore_inventory_items;
+create policy syncore_inventory_items_update on public.syncore_inventory_items for update to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'))
+with check (public.syncore_has_permission(business_id,'inventory.manage'));
+drop policy if exists syncore_inventory_items_delete on public.syncore_inventory_items;
+create policy syncore_inventory_items_delete on public.syncore_inventory_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'));
+
+drop policy if exists syncore_inventory_movements_read on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_read on public.syncore_inventory_movements for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_movements_insert on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_insert on public.syncore_inventory_movements for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_settings_read on public.syncore_settings;
+create policy syncore_settings_read on public.syncore_settings for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+drop policy if exists syncore_settings_insert on public.syncore_settings;
+create policy syncore_settings_insert on public.syncore_settings for insert to authenticated
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+drop policy if exists syncore_settings_update on public.syncore_settings;
+create policy syncore_settings_update on public.syncore_settings for update to authenticated
+using (public.syncore_has_permission(business_id,'settings.manage'))
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+
+-- Let explicitly invited SYNCORE users access only the relevant legacy rows.
+drop policy if exists syncore_business_read on public.businesses;
+create policy syncore_business_read on public.businesses for select to authenticated
+using (public.syncore_has_permission(id,'business.view'));
+
+drop policy if exists syncore_services_read on public.services;
+create policy syncore_services_read on public.services for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+
+drop policy if exists syncore_employees_read on public.employees;
+create policy syncore_employees_read on public.employees for select to authenticated
+using (public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_employees_insert on public.employees;
+create policy syncore_employees_insert on public.employees for insert to authenticated
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_update on public.employees;
+create policy syncore_employees_update on public.employees for update to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'))
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_delete on public.employees;
+create policy syncore_employees_delete on public.employees for delete to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'));
+
+drop policy if exists syncore_employee_services_read on public.employee_services;
+create policy syncore_employee_services_read on public.employee_services for select to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.view')));
+drop policy if exists syncore_employee_services_insert on public.employee_services;
+create policy syncore_employee_services_insert on public.employee_services for insert to authenticated
+with check (exists(select 1 from public.employees e join public.services s on s.id = employee_services.service_id and s.business_id = e.business_id where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+drop policy if exists syncore_employee_services_delete on public.employee_services;
+create policy syncore_employee_services_delete on public.employee_services for delete to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+
+drop policy if exists syncore_bookings_read on public.bookings;
+create policy syncore_bookings_read on public.bookings for select to authenticated
+using (public.syncore_has_permission(business_id,'schedule.view'));
+
+revoke all on function public.syncore_has_permission(uuid,text) from public, anon;
+revoke all on function public.syncore_is_owner(uuid) from public, anon;
+revoke all on function public.syncore_apply_inventory_movement() from public, anon;
+revoke all on function public.syncore_validate_member() from public, anon;
+revoke all on function public.syncore_validate_finance_entry() from public, anon;
+revoke all on function public.syncore_validate_task() from public, anon;
+revoke all on function public.syncore_validate_payroll_item() from public, anon;
+grant execute on function public.syncore_has_permission(uuid,text) to authenticated;
+grant execute on function public.syncore_is_owner(uuid) to authenticated;
+grant execute on function public.syncore_create_invite(uuid,text,text,uuid,text[]) to authenticated;
+grant execute on function public.syncore_accept_invite(text) to authenticated;
+grant execute on function public.syncore_revoke_invite(uuid) to authenticated;
+
+revoke all on function public.syncore_create_invite(uuid,text,text,uuid,text[]) from public, anon;
+revoke all on function public.syncore_accept_invite(text) from public, anon;
+revoke all on function public.syncore_revoke_invite(uuid) from public, anon;
+
+    or p_break_start <= p_open_time or p_break_end >= p_close_time or p_break_end <= p_break_start
+  ) then
+    raise exception 'Break must be inside business opening hours' using errcode = '22023';
+  end if;
+  update public.businesses
+  set open_time=p_open_time, close_time=p_close_time, days=p_days,
+      break_start=p_break_start, break_end=p_break_end
+  where id=p_business_id;
+  if not found then raise exception 'Business not found' using errcode = 'P0002'; end if;
+end;
+$;
+
+create or replace function public.syncore_update_employee_hours(
+  p_business_id uuid,
+  p_employee_id uuid,
+  p_open_time text,
+  p_close_time text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+begin
+  if auth.uid() is null or not public.syncore_has_permission(p_business_id,'schedule.manage') then
+    raise exception 'Schedule permission required' using errcode = '42501';
+  end if;
+  if p_open_time is not null and p_open_time !~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not exists (
+    select 1 from public.syncore_payroll_periods p
+    where p.id = new.period_id and p.business_id = new.business_id
+  ) then
+    raise exception 'Payroll period does not belong to this business' using errcode = '23514';
+  end if;
+  if not exists (
+    select 1 from public.employees e
+    where e.id = new.employee_id and e.business_id = new.business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode = '23514';
+  end if;
+  new.calculated_amount := new.base_amount + new.commission_amount + new.bonus_amount - new.deduction_amount;
+  if new.calculated_amount < 0 then
+    raise exception 'Payroll total cannot be negative' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists syncore_payroll_item_validate on public.syncore_payroll_items;
+create trigger syncore_payroll_item_validate
+before insert or update on public.syncore_payroll_items
+for each row execute function public.syncore_validate_payroll_item();
+
+alter table public.syncore_members enable row level security;
+alter table public.syncore_invites enable row level security;
+alter table public.syncore_finance_entries enable row level security;
+alter table public.syncore_debts enable row level security;
+alter table public.syncore_payroll_periods enable row level security;
+alter table public.syncore_payroll_items enable row level security;
+alter table public.syncore_tasks enable row level security;
+alter table public.syncore_inventory_items enable row level security;
+alter table public.syncore_inventory_movements enable row level security;
+alter table public.syncore_settings enable row level security;
+
+grant select, insert, update, delete on public.syncore_members to authenticated;
+grant select, insert, update, delete on public.syncore_invites to authenticated;
+grant select, insert, update, delete on public.syncore_finance_entries to authenticated;
+grant select, insert, update, delete on public.syncore_debts to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_periods to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_items to authenticated;
+grant select, insert, update, delete on public.syncore_tasks to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_items to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_movements to authenticated;
+grant select, insert, update, delete on public.syncore_settings to authenticated;
+
+drop policy if exists syncore_members_read on public.syncore_members;
+create policy syncore_members_read on public.syncore_members for select to authenticated
+using (user_id = auth.uid() or public.syncore_is_owner(business_id) or public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_members_owner_update on public.syncore_members;
+create policy syncore_members_owner_update on public.syncore_members for update to authenticated
+using (public.syncore_is_owner(business_id)) with check (public.syncore_is_owner(business_id));
+drop policy if exists syncore_members_owner_delete on public.syncore_members;
+create policy syncore_members_owner_delete on public.syncore_members for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_invites_owner_read on public.syncore_invites;
+create policy syncore_invites_owner_read on public.syncore_invites for select to authenticated
+using (public.syncore_is_owner(business_id));
+drop policy if exists syncore_invites_owner_delete on public.syncore_invites;
+create policy syncore_invites_owner_delete on public.syncore_invites for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_finance_read on public.syncore_finance_entries;
+create policy syncore_finance_read on public.syncore_finance_entries for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_finance_insert on public.syncore_finance_entries;
+create policy syncore_finance_insert on public.syncore_finance_entries for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_finance_update on public.syncore_finance_entries;
+create policy syncore_finance_update on public.syncore_finance_entries for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_finance_delete on public.syncore_finance_entries;
+create policy syncore_finance_delete on public.syncore_finance_entries for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_debts_read on public.syncore_debts;
+create policy syncore_debts_read on public.syncore_debts for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_debts_insert on public.syncore_debts;
+create policy syncore_debts_insert on public.syncore_debts for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_debts_update on public.syncore_debts;
+create policy syncore_debts_update on public.syncore_debts for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_debts_delete on public.syncore_debts;
+create policy syncore_debts_delete on public.syncore_debts for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_payroll_periods_read on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_read on public.syncore_payroll_periods for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_periods_insert on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_insert on public.syncore_payroll_periods for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage') and created_by = auth.uid());
+drop policy if exists syncore_payroll_periods_update on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_update on public.syncore_payroll_periods for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_periods_delete on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_delete on public.syncore_payroll_periods for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_payroll_items_read on public.syncore_payroll_items;
+create policy syncore_payroll_items_read on public.syncore_payroll_items for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_items_insert on public.syncore_payroll_items;
+create policy syncore_payroll_items_insert on public.syncore_payroll_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_update on public.syncore_payroll_items;
+create policy syncore_payroll_items_update on public.syncore_payroll_items for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_delete on public.syncore_payroll_items;
+create policy syncore_payroll_items_delete on public.syncore_payroll_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_tasks_read on public.syncore_tasks;
+create policy syncore_tasks_read on public.syncore_tasks for select to authenticated
+using (public.syncore_has_permission(business_id,'tasks.view'));
+drop policy if exists syncore_tasks_insert on public.syncore_tasks;
+create policy syncore_tasks_insert on public.syncore_tasks for insert to authenticated
+with check (public.syncore_has_permission(business_id,'tasks.manage') and created_by = auth.uid());
+drop policy if exists syncore_tasks_update on public.syncore_tasks;
+create policy syncore_tasks_update on public.syncore_tasks for update to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'))
+with check (public.syncore_has_permission(business_id,'tasks.manage'));
+drop policy if exists syncore_tasks_delete on public.syncore_tasks;
+create policy syncore_tasks_delete on public.syncore_tasks for delete to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'));
+
+drop policy if exists syncore_inventory_items_read on public.syncore_inventory_items;
+create policy syncore_inventory_items_read on public.syncore_inventory_items for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_items_insert on public.syncore_inventory_items;
+create policy syncore_inventory_items_insert on public.syncore_inventory_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_inventory_items_update on public.syncore_inventory_items;
+create policy syncore_inventory_items_update on public.syncore_inventory_items for update to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'))
+with check (public.syncore_has_permission(business_id,'inventory.manage'));
+drop policy if exists syncore_inventory_items_delete on public.syncore_inventory_items;
+create policy syncore_inventory_items_delete on public.syncore_inventory_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'));
+
+drop policy if exists syncore_inventory_movements_read on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_read on public.syncore_inventory_movements for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_movements_insert on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_insert on public.syncore_inventory_movements for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_settings_read on public.syncore_settings;
+create policy syncore_settings_read on public.syncore_settings for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+drop policy if exists syncore_settings_insert on public.syncore_settings;
+create policy syncore_settings_insert on public.syncore_settings for insert to authenticated
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+drop policy if exists syncore_settings_update on public.syncore_settings;
+create policy syncore_settings_update on public.syncore_settings for update to authenticated
+using (public.syncore_has_permission(business_id,'settings.manage'))
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+
+-- Let explicitly invited SYNCORE users access only the relevant legacy rows.
+drop policy if exists syncore_business_read on public.businesses;
+create policy syncore_business_read on public.businesses for select to authenticated
+using (public.syncore_has_permission(id,'business.view'));
+
+drop policy if exists syncore_services_read on public.services;
+create policy syncore_services_read on public.services for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+
+drop policy if exists syncore_employees_read on public.employees;
+create policy syncore_employees_read on public.employees for select to authenticated
+using (public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_employees_insert on public.employees;
+create policy syncore_employees_insert on public.employees for insert to authenticated
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_update on public.employees;
+create policy syncore_employees_update on public.employees for update to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'))
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_delete on public.employees;
+create policy syncore_employees_delete on public.employees for delete to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'));
+
+drop policy if exists syncore_employee_services_read on public.employee_services;
+create policy syncore_employee_services_read on public.employee_services for select to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.view')));
+drop policy if exists syncore_employee_services_insert on public.employee_services;
+create policy syncore_employee_services_insert on public.employee_services for insert to authenticated
+with check (exists(select 1 from public.employees e join public.services s on s.id = employee_services.service_id and s.business_id = e.business_id where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+drop policy if exists syncore_employee_services_delete on public.employee_services;
+create policy syncore_employee_services_delete on public.employee_services for delete to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+
+drop policy if exists syncore_bookings_read on public.bookings;
+create policy syncore_bookings_read on public.bookings for select to authenticated
+using (public.syncore_has_permission(business_id,'schedule.view'));
+
+revoke all on function public.syncore_has_permission(uuid,text) from public, anon;
+revoke all on function public.syncore_is_owner(uuid) from public, anon;
+revoke all on function public.syncore_apply_inventory_movement() from public, anon;
+revoke all on function public.syncore_validate_member() from public, anon;
+revoke all on function public.syncore_validate_finance_entry() from public, anon;
+revoke all on function public.syncore_validate_task() from public, anon;
+revoke all on function public.syncore_validate_payroll_item() from public, anon;
+grant execute on function public.syncore_has_permission(uuid,text) to authenticated;
+grant execute on function public.syncore_is_owner(uuid) to authenticated;
+grant execute on function public.syncore_create_invite(uuid,text,text,uuid,text[]) to authenticated;
+grant execute on function public.syncore_accept_invite(text) to authenticated;
+grant execute on function public.syncore_revoke_invite(uuid) to authenticated;
+
+revoke all on function public.syncore_create_invite(uuid,text,text,uuid,text[]) from public, anon;
+revoke all on function public.syncore_accept_invite(text) from public, anon;
+revoke all on function public.syncore_revoke_invite(uuid) from public, anon;
+ then
+    raise exception 'Invalid employee opening time' using errcode = '22023';
+  end if;
+  if p_close_time is not null and p_close_time !~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not exists (
+    select 1 from public.syncore_payroll_periods p
+    where p.id = new.period_id and p.business_id = new.business_id
+  ) then
+    raise exception 'Payroll period does not belong to this business' using errcode = '23514';
+  end if;
+  if not exists (
+    select 1 from public.employees e
+    where e.id = new.employee_id and e.business_id = new.business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode = '23514';
+  end if;
+  new.calculated_amount := new.base_amount + new.commission_amount + new.bonus_amount - new.deduction_amount;
+  if new.calculated_amount < 0 then
+    raise exception 'Payroll total cannot be negative' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists syncore_payroll_item_validate on public.syncore_payroll_items;
+create trigger syncore_payroll_item_validate
+before insert or update on public.syncore_payroll_items
+for each row execute function public.syncore_validate_payroll_item();
+
+alter table public.syncore_members enable row level security;
+alter table public.syncore_invites enable row level security;
+alter table public.syncore_finance_entries enable row level security;
+alter table public.syncore_debts enable row level security;
+alter table public.syncore_payroll_periods enable row level security;
+alter table public.syncore_payroll_items enable row level security;
+alter table public.syncore_tasks enable row level security;
+alter table public.syncore_inventory_items enable row level security;
+alter table public.syncore_inventory_movements enable row level security;
+alter table public.syncore_settings enable row level security;
+
+grant select, insert, update, delete on public.syncore_members to authenticated;
+grant select, insert, update, delete on public.syncore_invites to authenticated;
+grant select, insert, update, delete on public.syncore_finance_entries to authenticated;
+grant select, insert, update, delete on public.syncore_debts to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_periods to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_items to authenticated;
+grant select, insert, update, delete on public.syncore_tasks to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_items to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_movements to authenticated;
+grant select, insert, update, delete on public.syncore_settings to authenticated;
+
+drop policy if exists syncore_members_read on public.syncore_members;
+create policy syncore_members_read on public.syncore_members for select to authenticated
+using (user_id = auth.uid() or public.syncore_is_owner(business_id) or public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_members_owner_update on public.syncore_members;
+create policy syncore_members_owner_update on public.syncore_members for update to authenticated
+using (public.syncore_is_owner(business_id)) with check (public.syncore_is_owner(business_id));
+drop policy if exists syncore_members_owner_delete on public.syncore_members;
+create policy syncore_members_owner_delete on public.syncore_members for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_invites_owner_read on public.syncore_invites;
+create policy syncore_invites_owner_read on public.syncore_invites for select to authenticated
+using (public.syncore_is_owner(business_id));
+drop policy if exists syncore_invites_owner_delete on public.syncore_invites;
+create policy syncore_invites_owner_delete on public.syncore_invites for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_finance_read on public.syncore_finance_entries;
+create policy syncore_finance_read on public.syncore_finance_entries for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_finance_insert on public.syncore_finance_entries;
+create policy syncore_finance_insert on public.syncore_finance_entries for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_finance_update on public.syncore_finance_entries;
+create policy syncore_finance_update on public.syncore_finance_entries for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_finance_delete on public.syncore_finance_entries;
+create policy syncore_finance_delete on public.syncore_finance_entries for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_debts_read on public.syncore_debts;
+create policy syncore_debts_read on public.syncore_debts for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_debts_insert on public.syncore_debts;
+create policy syncore_debts_insert on public.syncore_debts for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_debts_update on public.syncore_debts;
+create policy syncore_debts_update on public.syncore_debts for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_debts_delete on public.syncore_debts;
+create policy syncore_debts_delete on public.syncore_debts for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_payroll_periods_read on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_read on public.syncore_payroll_periods for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_periods_insert on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_insert on public.syncore_payroll_periods for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage') and created_by = auth.uid());
+drop policy if exists syncore_payroll_periods_update on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_update on public.syncore_payroll_periods for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_periods_delete on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_delete on public.syncore_payroll_periods for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_payroll_items_read on public.syncore_payroll_items;
+create policy syncore_payroll_items_read on public.syncore_payroll_items for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_items_insert on public.syncore_payroll_items;
+create policy syncore_payroll_items_insert on public.syncore_payroll_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_update on public.syncore_payroll_items;
+create policy syncore_payroll_items_update on public.syncore_payroll_items for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_delete on public.syncore_payroll_items;
+create policy syncore_payroll_items_delete on public.syncore_payroll_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_tasks_read on public.syncore_tasks;
+create policy syncore_tasks_read on public.syncore_tasks for select to authenticated
+using (public.syncore_has_permission(business_id,'tasks.view'));
+drop policy if exists syncore_tasks_insert on public.syncore_tasks;
+create policy syncore_tasks_insert on public.syncore_tasks for insert to authenticated
+with check (public.syncore_has_permission(business_id,'tasks.manage') and created_by = auth.uid());
+drop policy if exists syncore_tasks_update on public.syncore_tasks;
+create policy syncore_tasks_update on public.syncore_tasks for update to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'))
+with check (public.syncore_has_permission(business_id,'tasks.manage'));
+drop policy if exists syncore_tasks_delete on public.syncore_tasks;
+create policy syncore_tasks_delete on public.syncore_tasks for delete to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'));
+
+drop policy if exists syncore_inventory_items_read on public.syncore_inventory_items;
+create policy syncore_inventory_items_read on public.syncore_inventory_items for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_items_insert on public.syncore_inventory_items;
+create policy syncore_inventory_items_insert on public.syncore_inventory_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_inventory_items_update on public.syncore_inventory_items;
+create policy syncore_inventory_items_update on public.syncore_inventory_items for update to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'))
+with check (public.syncore_has_permission(business_id,'inventory.manage'));
+drop policy if exists syncore_inventory_items_delete on public.syncore_inventory_items;
+create policy syncore_inventory_items_delete on public.syncore_inventory_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'));
+
+drop policy if exists syncore_inventory_movements_read on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_read on public.syncore_inventory_movements for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_movements_insert on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_insert on public.syncore_inventory_movements for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_settings_read on public.syncore_settings;
+create policy syncore_settings_read on public.syncore_settings for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+drop policy if exists syncore_settings_insert on public.syncore_settings;
+create policy syncore_settings_insert on public.syncore_settings for insert to authenticated
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+drop policy if exists syncore_settings_update on public.syncore_settings;
+create policy syncore_settings_update on public.syncore_settings for update to authenticated
+using (public.syncore_has_permission(business_id,'settings.manage'))
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+
+-- Let explicitly invited SYNCORE users access only the relevant legacy rows.
+drop policy if exists syncore_business_read on public.businesses;
+create policy syncore_business_read on public.businesses for select to authenticated
+using (public.syncore_has_permission(id,'business.view'));
+
+drop policy if exists syncore_services_read on public.services;
+create policy syncore_services_read on public.services for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+
+drop policy if exists syncore_employees_read on public.employees;
+create policy syncore_employees_read on public.employees for select to authenticated
+using (public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_employees_insert on public.employees;
+create policy syncore_employees_insert on public.employees for insert to authenticated
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_update on public.employees;
+create policy syncore_employees_update on public.employees for update to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'))
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_delete on public.employees;
+create policy syncore_employees_delete on public.employees for delete to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'));
+
+drop policy if exists syncore_employee_services_read on public.employee_services;
+create policy syncore_employee_services_read on public.employee_services for select to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.view')));
+drop policy if exists syncore_employee_services_insert on public.employee_services;
+create policy syncore_employee_services_insert on public.employee_services for insert to authenticated
+with check (exists(select 1 from public.employees e join public.services s on s.id = employee_services.service_id and s.business_id = e.business_id where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+drop policy if exists syncore_employee_services_delete on public.employee_services;
+create policy syncore_employee_services_delete on public.employee_services for delete to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+
+drop policy if exists syncore_bookings_read on public.bookings;
+create policy syncore_bookings_read on public.bookings for select to authenticated
+using (public.syncore_has_permission(business_id,'schedule.view'));
+
+revoke all on function public.syncore_has_permission(uuid,text) from public, anon;
+revoke all on function public.syncore_is_owner(uuid) from public, anon;
+revoke all on function public.syncore_apply_inventory_movement() from public, anon;
+revoke all on function public.syncore_validate_member() from public, anon;
+revoke all on function public.syncore_validate_finance_entry() from public, anon;
+revoke all on function public.syncore_validate_task() from public, anon;
+revoke all on function public.syncore_validate_payroll_item() from public, anon;
+grant execute on function public.syncore_has_permission(uuid,text) to authenticated;
+grant execute on function public.syncore_is_owner(uuid) to authenticated;
+grant execute on function public.syncore_create_invite(uuid,text,text,uuid,text[]) to authenticated;
+grant execute on function public.syncore_accept_invite(text) to authenticated;
+grant execute on function public.syncore_revoke_invite(uuid) to authenticated;
+
+revoke all on function public.syncore_create_invite(uuid,text,text,uuid,text[]) from public, anon;
+revoke all on function public.syncore_accept_invite(text) from public, anon;
+revoke all on function public.syncore_revoke_invite(uuid) from public, anon;
+ then
+    raise exception 'Invalid employee closing time' using errcode = '22023';
+  end if;
+  if p_open_time is not null and p_close_time is not null and p_close_time <= p_open_time then
+    raise exception 'Employee closing time must be after opening time' using errcode = '22023';
+  end if;
+  update public.employees
+  set open_time=p_open_time, close_time=p_close_time
+  where id=p_employee_id and business_id=p_business_id;
+  if not found then raise exception 'Employee not found in this business' using errcode = 'P0002'; end if;
+end;
+$;
+
+create or replace function public.syncore_validate_payroll_item()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not exists (
+    select 1 from public.syncore_payroll_periods p
+    where p.id = new.period_id and p.business_id = new.business_id
+  ) then
+    raise exception 'Payroll period does not belong to this business' using errcode = '23514';
+  end if;
+  if not exists (
+    select 1 from public.employees e
+    where e.id = new.employee_id and e.business_id = new.business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode = '23514';
+  end if;
+  new.calculated_amount := new.base_amount + new.commission_amount + new.bonus_amount - new.deduction_amount;
+  if new.calculated_amount < 0 then
+    raise exception 'Payroll total cannot be negative' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists syncore_payroll_item_validate on public.syncore_payroll_items;
+create trigger syncore_payroll_item_validate
+before insert or update on public.syncore_payroll_items
+for each row execute function public.syncore_validate_payroll_item();
+
+alter table public.syncore_members enable row level security;
+alter table public.syncore_invites enable row level security;
+alter table public.syncore_finance_entries enable row level security;
+alter table public.syncore_debts enable row level security;
+alter table public.syncore_payroll_periods enable row level security;
+alter table public.syncore_payroll_items enable row level security;
+alter table public.syncore_tasks enable row level security;
+alter table public.syncore_inventory_items enable row level security;
+alter table public.syncore_inventory_movements enable row level security;
+alter table public.syncore_settings enable row level security;
+
+grant select, insert, update, delete on public.syncore_members to authenticated;
+grant select, insert, update, delete on public.syncore_invites to authenticated;
+grant select, insert, update, delete on public.syncore_finance_entries to authenticated;
+grant select, insert, update, delete on public.syncore_debts to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_periods to authenticated;
+grant select, insert, update, delete on public.syncore_payroll_items to authenticated;
+grant select, insert, update, delete on public.syncore_tasks to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_items to authenticated;
+grant select, insert, update, delete on public.syncore_inventory_movements to authenticated;
+grant select, insert, update, delete on public.syncore_settings to authenticated;
+
+drop policy if exists syncore_members_read on public.syncore_members;
+create policy syncore_members_read on public.syncore_members for select to authenticated
+using (user_id = auth.uid() or public.syncore_is_owner(business_id) or public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_members_owner_update on public.syncore_members;
+create policy syncore_members_owner_update on public.syncore_members for update to authenticated
+using (public.syncore_is_owner(business_id)) with check (public.syncore_is_owner(business_id));
+drop policy if exists syncore_members_owner_delete on public.syncore_members;
+create policy syncore_members_owner_delete on public.syncore_members for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_invites_owner_read on public.syncore_invites;
+create policy syncore_invites_owner_read on public.syncore_invites for select to authenticated
+using (public.syncore_is_owner(business_id));
+drop policy if exists syncore_invites_owner_delete on public.syncore_invites;
+create policy syncore_invites_owner_delete on public.syncore_invites for delete to authenticated
+using (public.syncore_is_owner(business_id));
+
+drop policy if exists syncore_finance_read on public.syncore_finance_entries;
+create policy syncore_finance_read on public.syncore_finance_entries for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_finance_insert on public.syncore_finance_entries;
+create policy syncore_finance_insert on public.syncore_finance_entries for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_finance_update on public.syncore_finance_entries;
+create policy syncore_finance_update on public.syncore_finance_entries for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_finance_delete on public.syncore_finance_entries;
+create policy syncore_finance_delete on public.syncore_finance_entries for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_debts_read on public.syncore_debts;
+create policy syncore_debts_read on public.syncore_debts for select to authenticated
+using (public.syncore_has_permission(business_id,'finance.view'));
+drop policy if exists syncore_debts_insert on public.syncore_debts;
+create policy syncore_debts_insert on public.syncore_debts for insert to authenticated
+with check (public.syncore_has_permission(business_id,'finance.manage') and created_by = auth.uid());
+drop policy if exists syncore_debts_update on public.syncore_debts;
+create policy syncore_debts_update on public.syncore_debts for update to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'))
+with check (public.syncore_has_permission(business_id,'finance.manage'));
+drop policy if exists syncore_debts_delete on public.syncore_debts;
+create policy syncore_debts_delete on public.syncore_debts for delete to authenticated
+using (public.syncore_has_permission(business_id,'finance.manage'));
+
+drop policy if exists syncore_payroll_periods_read on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_read on public.syncore_payroll_periods for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_periods_insert on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_insert on public.syncore_payroll_periods for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage') and created_by = auth.uid());
+drop policy if exists syncore_payroll_periods_update on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_update on public.syncore_payroll_periods for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_periods_delete on public.syncore_payroll_periods;
+create policy syncore_payroll_periods_delete on public.syncore_payroll_periods for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_payroll_items_read on public.syncore_payroll_items;
+create policy syncore_payroll_items_read on public.syncore_payroll_items for select to authenticated
+using (public.syncore_has_permission(business_id,'payroll.view'));
+drop policy if exists syncore_payroll_items_insert on public.syncore_payroll_items;
+create policy syncore_payroll_items_insert on public.syncore_payroll_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_update on public.syncore_payroll_items;
+create policy syncore_payroll_items_update on public.syncore_payroll_items for update to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'))
+with check (public.syncore_has_permission(business_id,'payroll.manage'));
+drop policy if exists syncore_payroll_items_delete on public.syncore_payroll_items;
+create policy syncore_payroll_items_delete on public.syncore_payroll_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'payroll.manage'));
+
+drop policy if exists syncore_tasks_read on public.syncore_tasks;
+create policy syncore_tasks_read on public.syncore_tasks for select to authenticated
+using (public.syncore_has_permission(business_id,'tasks.view'));
+drop policy if exists syncore_tasks_insert on public.syncore_tasks;
+create policy syncore_tasks_insert on public.syncore_tasks for insert to authenticated
+with check (public.syncore_has_permission(business_id,'tasks.manage') and created_by = auth.uid());
+drop policy if exists syncore_tasks_update on public.syncore_tasks;
+create policy syncore_tasks_update on public.syncore_tasks for update to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'))
+with check (public.syncore_has_permission(business_id,'tasks.manage'));
+drop policy if exists syncore_tasks_delete on public.syncore_tasks;
+create policy syncore_tasks_delete on public.syncore_tasks for delete to authenticated
+using (public.syncore_has_permission(business_id,'tasks.manage'));
+
+drop policy if exists syncore_inventory_items_read on public.syncore_inventory_items;
+create policy syncore_inventory_items_read on public.syncore_inventory_items for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_items_insert on public.syncore_inventory_items;
+create policy syncore_inventory_items_insert on public.syncore_inventory_items for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_inventory_items_update on public.syncore_inventory_items;
+create policy syncore_inventory_items_update on public.syncore_inventory_items for update to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'))
+with check (public.syncore_has_permission(business_id,'inventory.manage'));
+drop policy if exists syncore_inventory_items_delete on public.syncore_inventory_items;
+create policy syncore_inventory_items_delete on public.syncore_inventory_items for delete to authenticated
+using (public.syncore_has_permission(business_id,'inventory.manage'));
+
+drop policy if exists syncore_inventory_movements_read on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_read on public.syncore_inventory_movements for select to authenticated
+using (public.syncore_has_permission(business_id,'inventory.view'));
+drop policy if exists syncore_inventory_movements_insert on public.syncore_inventory_movements;
+create policy syncore_inventory_movements_insert on public.syncore_inventory_movements for insert to authenticated
+with check (public.syncore_has_permission(business_id,'inventory.manage') and created_by = auth.uid());
+drop policy if exists syncore_settings_read on public.syncore_settings;
+create policy syncore_settings_read on public.syncore_settings for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+drop policy if exists syncore_settings_insert on public.syncore_settings;
+create policy syncore_settings_insert on public.syncore_settings for insert to authenticated
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+drop policy if exists syncore_settings_update on public.syncore_settings;
+create policy syncore_settings_update on public.syncore_settings for update to authenticated
+using (public.syncore_has_permission(business_id,'settings.manage'))
+with check (public.syncore_has_permission(business_id,'settings.manage') and updated_by = auth.uid());
+
+-- Let explicitly invited SYNCORE users access only the relevant legacy rows.
+drop policy if exists syncore_business_read on public.businesses;
+create policy syncore_business_read on public.businesses for select to authenticated
+using (public.syncore_has_permission(id,'business.view'));
+
+drop policy if exists syncore_services_read on public.services;
+create policy syncore_services_read on public.services for select to authenticated
+using (public.syncore_has_permission(business_id,'business.view'));
+
+drop policy if exists syncore_employees_read on public.employees;
+create policy syncore_employees_read on public.employees for select to authenticated
+using (public.syncore_has_permission(business_id,'team.view'));
+drop policy if exists syncore_employees_insert on public.employees;
+create policy syncore_employees_insert on public.employees for insert to authenticated
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_update on public.employees;
+create policy syncore_employees_update on public.employees for update to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'))
+with check (public.syncore_has_permission(business_id,'team.manage'));
+drop policy if exists syncore_employees_delete on public.employees;
+create policy syncore_employees_delete on public.employees for delete to authenticated
+using (public.syncore_has_permission(business_id,'team.manage'));
+
+drop policy if exists syncore_employee_services_read on public.employee_services;
+create policy syncore_employee_services_read on public.employee_services for select to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.view')));
+drop policy if exists syncore_employee_services_insert on public.employee_services;
+create policy syncore_employee_services_insert on public.employee_services for insert to authenticated
+with check (exists(select 1 from public.employees e join public.services s on s.id = employee_services.service_id and s.business_id = e.business_id where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
+drop policy if exists syncore_employee_services_delete on public.employee_services;
+create policy syncore_employee_services_delete on public.employee_services for delete to authenticated
+using (exists(select 1 from public.employees e where e.id = employee_services.employee_id and public.syncore_has_permission(e.business_id,'team.manage')));
 
 drop policy if exists syncore_bookings_read on public.bookings;
 create policy syncore_bookings_read on public.bookings for select to authenticated
