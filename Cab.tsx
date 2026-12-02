@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { QRSection } from './qr'
 import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, uid, fmtD, newBiz } from './ui'
 import { todayInZone } from './time.js'
-import { SupportCenter } from './Support'
 import { ImageUpload } from './Upload'
 
 export default function Cab({ db, save, user }: any) {
@@ -75,13 +74,13 @@ export default function Cab({ db, save, user }: any) {
     </div></div>
   const sorted = bk.slice().sort((a: any, b: any) => (b.date + b.time).localeCompare(a.date + a.time))
   const days = [...new Set(bk.map((x: any) => x.date))].sort() as string[]
-  const tabs = [['dash', 'Обзор'], ['profile', 'Бизнес'], ['svc', 'Услуги'], ['sched', 'Расписание'], ['team', 'Команда'], ['bk', 'Записи'], ['qr', 'QR'], ['plan', 'Тариф'], ['fb', 'Связь']]
+  const tabs = [['dash', 'Обзор'], ['profile', 'Бизнес'], ['svc', 'Услуги'], ['sched', 'Расписание'], ['team', 'Команда'], ['bk', 'Записи'], ['qr', 'QR'], ['plan', 'Тариф'], ['support', 'Поддержка']]
   return <>
     <div className="flex justify-between items-center gap-2"><h1 className="text-xl font-bold">{mine.name}</h1><Badge t={BS[mine.status]} /></div>
     {ownedBusinesses.length > 1 && <div className={card + ' space-y-1'}><label className="text-xs text-slate-500">Активный бизнес</label><select className={inp} value={mine.id} onChange={(e) => setSelectedBiz(e.target.value)}>{ownedBusinesses.map((b:any) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>}
     <a href="#/nexus" className={sec + ' block text-center'}>NEXUS — связи и партнёрства ↗</a>
-    {mine.status !== 'approved' && <p className="text-sm text-amber-700 bg-amber-50 rounded-xl p-3">{mine.status === 'pending' ? 'Компания на проверке: клиенты увидят её в каталоге после одобрения администратором.' : 'Компания не опубликована (' + BS[mine.status].toLowerCase() + '). Обратитесь в поддержку на вкладке «Связь».'}</p>}
-    <div className="flex gap-2 overflow-x-auto">{tabs.map(([k, l]) => <Pill key={k} on={tab === k} onClick={() => { setTab(k); setMsg('') }}>{l}</Pill>)}</div>
+    {mine.status !== 'approved' && <p className="text-sm text-amber-700 bg-amber-50 rounded-xl p-3">{mine.status === 'pending' ? 'Компания на проверке: клиенты увидят её в каталоге после одобрения администратором.' : 'Компания не опубликована (' + BS[mine.status].toLowerCase() + '). Обратитесь в раздел «Поддержка» в верхней части экрана.'}</p>}
+    <div className="flex gap-2 overflow-x-auto">{tabs.map(([k, l]) => <Pill key={k} on={k === 'support' ? false : tab === k} onClick={() => { if (k === 'support') { go('support'); return } setTab(k); setMsg('') }}>{l}</Pill>)}</div>
 
     {tab === 'dash' && <>
       <div className="grid grid-cols-2 gap-3">{[['Всего записей', bk.length], ['Новые заявки', bk.filter((x: any) => x.status === 'pending').length], ['Услуг', mine.services.length], ['Тариф', mine.plan]].map(([l, v]) => <div key={l as string} className={card}><div className="text-2xl font-black text-brand">{v}</div><div className="text-xs text-slate-500">{l}</div></div>)}</div>
@@ -129,6 +128,5 @@ export default function Cab({ db, save, user }: any) {
       {Object.keys(PLANS).map((k) => <div key={k} className={card + ' text-sm ' + (k === mine.plan ? 'border-brand' : '')}><div className="flex justify-between"><b>{k}</b><b>{rub(PLANS[k].price)}/мес</b></div>Услуг: {lim(PLANS[k].svc)} · Сотрудников: {lim(PLANS[k].emp)}<br />Secure Booking (предоплата): {PLANS[k].secure ? 'в плане, платежи пока недоступны' : 'нет'}{(PLANS[k].features || []).map((f: string) => <div key={f} className="text-xs text-slate-500">• {f}</div>)}<a className={sec + ' inline-flex mt-2'} href={'https://t.me/wlooxe?text=' + encodeURIComponent('Здравствуйте! Хочу запросить тариф ' + k + ' для бизнеса «' + mine.name + '».')} target="_blank" rel="noreferrer">Запросить подключение в Telegram ↗</a></div>)}
       <h2 className="font-bold">История изменений</h2>{mine.planLog.map((l: any, i: number) => <div key={i} className="text-sm text-slate-600">{fmtD(l.d)} — {l.p} ({l.by})</div>)}
     </>}
-    {tab === 'fb' && <SupportCenter user={user} />}
   </>
 }
