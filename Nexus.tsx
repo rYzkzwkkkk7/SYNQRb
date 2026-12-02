@@ -384,16 +384,17 @@ export function PublicMemberProfile({ syname, user, db }: any) {
   if (loading) return <div className="synqr-profile-page"><div className="synqr-profile-inner">Загружаем профиль…</div></div>
   if (!profile) return <div className="synqr-profile-page"><div className="synqr-profile-inner synqr-profile-subpage"><h1>Профиль недоступен</h1><p>{error}</p><a href="#/">На главную</a></div></div>
   const frozen = profile.is_frozen && (!profile.frozen_until || new Date(profile.frozen_until)>new Date())
+  const isSelf = Boolean(user?.id && user.id === profile.user_id)
   return <div className="synqr-profile-page" data-theme={document.documentElement.dataset.synqrTheme || 'dark'}>
     <div className="synqr-profile-inner">
       <header className="synqr-profile-header"><button className="synqr-profile-round" onClick={()=>history.back()}>←</button><a href="#/" className="synqr-profile-wordmark"><span className="synqr-profile-s">S</span><span>SYNQR</span></a><span /></header>
       <section className="synqr-profile-hero">
         <div className="synqr-profile-cover">{profile.cover_url&&<img src={profile.cover_url} alt="Баннер профиля"/>}<span className="synqr-cover-shimmer"/></div>
-        <div className="synqr-profile-avatar">{profile.avatar_url?<img src={profile.avatar_url} alt="Аватар"/>:<span className="synqr-avatar-fallback">{profile.display_name?.slice(0,1)?.toUpperCase()||'S'}</span>}{!frozen&&<span className="synqr-online-dot"/>}</div>
+        <div className="synqr-profile-avatar">{profile.avatar_url?<img src={profile.avatar_url} alt="Аватар"/>:<span className="synqr-avatar-fallback">{profile.display_name?.slice(0,1)?.toUpperCase()||'S'}</span>}{!frozen&&isSelf&&<span className="synqr-online-dot"/>}</div>
         <div className="synqr-profile-identity">
           <h1 className="synqr-profile-name">{profile.display_name}</h1>
           <div className="synqr-profile-handle client">@{profile.syname}</div>
-          {frozen ? <span className="synqr-role-pill admin">❄ Заморожен</span> : <div className="synqr-profile-online"><span/>Профиль SYNQR</div>}
+          {frozen ? <span className="synqr-role-pill admin">❄ Заморожен</span> : <div className={'synqr-profile-online '+(!isSelf?'synqr-status-unknown':'')}><span/>{isSelf?'Онлайн':'Статус не определён'}</div>}
           {profile.bio&&<p className="synqr-profile-bio">{profile.bio}</p>}
           <span className="synqr-role-pill">Участник SYNQR</span>
         </div>
