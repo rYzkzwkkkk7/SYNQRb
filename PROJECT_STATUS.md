@@ -146,3 +146,13 @@
 
 - FINANCE расширен планированием бюджетов по категориям и периодам с сравнением план/факт через syncore_budgets.
 - PR #37: https://github.com/rYzkzwkkkk7/SYNQRb/pull/37. Head commit: 3f5a8b67bb4bba15b16afa64e928f52fa4f9d3b0. Production migration и deploy не выполнялись.
+
+
+### SYNCORE Full System — повторная проверка перед релизом (2026-12-02)
+- Резервная точка перед этой проверкой: `backup/pre-syncore-release-check-2026-12-02`, создана от head PR #37 `2a7f0e370fbc3ecfb660ba856e5c0d043c91a47d`. Это backup исходников, не базы данных.
+- После проверенного кода `3f5a8b67bb4bba15b16afa64e928f52fa4f9d3b0` в PR добавлены только документационные уточнения и SQL security hardening: прямой EXECUTE отозван у authenticated для пяти trigger-only функций; `syncore_is_owner` работает как SECURITY INVOKER.
+- Статический аудит миграции: 11 новых таблиц, RLS включён на всех 11, 47 политик, 5 триггеров; в миграции не обнаружены DROP TABLE/COLUMN/SCHEMA или TRUNCATE. Это статическая проверка, не выполнение миграции.
+- Проверка production Supabase: последняя применённая миграция — `20261202095054`; миграция SYNCORE `20261202100000` отсутствует, таблицы `syncore_*` в production не созданы. Supabase project `bcneflgeixaplpogdsme` активен; development branches отсутствуют.
+- CI run `46926600066` успешно завершился на кодовом commit `3f5a8b67bb4bba15b16afa64e928f52fa4f9d3b0`: 15 unit tests, TypeScript, Vite build, dependency audit и Wrangler dry-run. Три последующих коммита до head `2a7f0e370fbc3ecfb660ba856e5c0d043c91a47d` меняли только `PROJECT_STATUS.md` и SQL-миграцию; CI на текущем head пока не найден.
+- Runtime RLS tests с двумя разными бизнесами/аккаунтами и визуальный browser E2E на Android/desktop в светлой и тёмной темах не выполнены. Тестовой Supabase branch нет; платная инфраструктура не создавалась.
+- PR #37 остаётся открытым, не слитым. Production migration и Cloudflare deploy не выполнялись. Перед релизом обязательны актуальный CI, runtime RLS и ручная визуальная проверка; слияние, production migration и deploy требуют отдельного подтверждения владельца.
