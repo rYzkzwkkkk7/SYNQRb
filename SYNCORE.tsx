@@ -19,7 +19,7 @@ type Business = {
 type ModuleId = 'overview'|'team'|'schedule'|'payroll'|'expenses'|'finance'|'inventory'|'tasks'|'analytics'|'settings'
 type Workspace = {
   bookings:any[]; services:any[]; employees:any[]; employeeServices:any[]; members:any[]; invites:any[]
-  finance:any[]; debts:any[]; periods:any[]; payroll:any[]; tasks:any[]; inventory:any[]; movements:any[]; settings:any
+  finance:any[]; budgets:any[]; debts:any[]; periods:any[]; payroll:any[]; tasks:any[]; inventory:any[]; movements:any[]; settings:any
 }
 const modules:{id:ModuleId;title:string;code:string;desc:string;permission:string}[] = [
   {id:'overview',title:'Обзор',code:'OVERVIEW',desc:'Показатели и ближайшие события',permission:'business.view'},
@@ -33,7 +33,7 @@ const modules:{id:ModuleId;title:string;code:string;desc:string;permission:strin
   {id:'analytics',title:'Аналитика',code:'ANALYTICS',desc:'Отчёты и динамика бизнеса',permission:'analytics.view'},
   {id:'settings',title:'Настройки',code:'SETTINGS',desc:'Параметры и права системы',permission:'business.view'}
 ]
-const emptyWorkspace:Workspace={bookings:[],services:[],employees:[],employeeServices:[],members:[],invites:[],finance:[],debts:[],periods:[],payroll:[],tasks:[],inventory:[],movements:[],settings:null}
+const emptyWorkspace:Workspace={bookings:[],services:[],employees:[],employeeServices:[],members:[],invites:[],finance:[],budgets:[],debts:[],periods:[],payroll:[],tasks:[],inventory:[],movements:[],settings:null}
 const roleNames:Record<string,string>={manager:'Управляющий',accountant:'Бухгалтер',scheduler:'Администратор расписания',specialist:'Специалист'}
 const dayNames=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 const rub=(v:any)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(Number(v)||0)
@@ -71,7 +71,7 @@ async function getOwnedAndMemberBusinesses(userId:string):Promise<Business[]>{
 }
 async function loadWorkspace(businessId:string):Promise<Workspace>{
   if(!sb) throw new Error('Подключение к базе данных недоступно.')
-  const names=['bookings','services','employees','employee_services','syncore_members','syncore_invites','syncore_finance_entries','syncore_debts','syncore_payroll_periods','syncore_payroll_items','syncore_tasks','syncore_inventory_items','syncore_inventory_movements','syncore_settings']
+  const names=['bookings','services','employees','employee_services','syncore_members','syncore_invites','syncore_finance_entries','syncore_budgets','syncore_debts','syncore_payroll_periods','syncore_payroll_items','syncore_tasks','syncore_inventory_items','syncore_inventory_movements','syncore_settings']
   const results=await Promise.all(names.map(n=>{
     let q=sb.from(n).select('*').eq('business_id',businessId)
     if(n==='bookings') q=q.order('starts_at',{ascending:false}).limit(500)
@@ -85,8 +85,8 @@ async function loadWorkspace(businessId:string):Promise<Workspace>{
   const rows=results.map((r:any)=>r.data||[])
   return {
     bookings:rows[0],services:rows[1],employees:rows[2],employeeServices:rows[3],members:rows[4],invites:rows[5],
-    finance:rows[6],debts:rows[7],periods:rows[8],payroll:rows[9],tasks:rows[10],
-    inventory:rows[11],movements:rows[12],settings:rows[13][0]||null
+    finance:rows[6],budgets:rows[7],debts:rows[8],periods:rows[9],payroll:rows[10],tasks:rows[11],
+    inventory:rows[12],movements:rows[13],settings:rows[14][0]||null
   }
 }
 
@@ -112,6 +112,12 @@ export default function SYNCORE({user}:{user:any}){
   const [debtName,setDebtName]=useState('')
   const [debtAmount,setDebtAmount]=useState('')
   const [debtDue,setDebtDue]=useState('')
+  const [budgetKind,setBudgetKind]=useState('expense')
+  const [budgetCategory,setBudgetCategory]=useState('Аренда')
+  const [budgetAmount,setBudgetAmount]=useState('')
+  const [budgetStart,setBudgetStart]=useState(new Date().toISOString().slice(0,8)+'01')
+  const [budgetEnd,setBudgetEnd]=useState(new Date().toISOString().slice(0,10))
+  const [budgetNote,setBudgetNote]=useState('')
   const [taskTitle,setTaskTitle]=useState('')
   const [taskDescription,setTaskDescription]=useState('')
   const [taskPriority,setTaskPriority]=useState('normal')
@@ -231,6 +237,11 @@ export default function SYNCORE({user}:{user:any}){
     if(!debtName.trim()||Number(debtAmount)<=0)return setMessage('Укажите контрагента и сумму.')
     await insert('syncore_debts',{business_id:activeBusiness!.id,direction:debtDirection,counterparty:debtName.trim(),amount:Number(debtAmount),due_date:debtDue||null,created_by:user.id})
     setDebtName('');setDebtAmount('');setDebtDue('')
+  }
+  const addBudget=async()=>{
+    if(Number(budgetAmount)<=0||budgetEnd<budgetStart)return setMessage('Проверьте сумму и период бюджета.')
+    await insert('syncore_budgets',{business_id:activeBusiness!.id,kind:budgetKind,category:budgetCategory,planned_amount:Number(budgetAmount),starts_on:budgetStart,ends_on:budgetEnd,note:budgetNote||null,created_by:user.id})
+    setBudgetAmount('');setBudgetNote('')
   }
   const addEmployee=async()=>{
     if(employeeName.trim().length<2)return setMessage('Введите имя специалиста.')
@@ -380,6 +391,7 @@ export default function SYNCORE({user}:{user:any}){
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3"><Stat label="Доходы" value={money(totalIncome)} note="Внесённые операции"/><Stat label="Расходы" value={money(totalExpense)} note="Внесённые операции"/><Stat label="Результат" value={money(profit)} note="Доходы минус расходы"/><Stat label="Долги открыты" value={data.debts.filter((d:any)=>!['paid','cancelled'].includes(d.status)).length} note="К оплате или получению"/></div>
           <article className={cardClass}><h3 className="font-extrabold">Добавить операцию</h3><div className="mt-3 flex gap-2"><button className={financeKind==='income'?primaryClass:secondaryClass} onClick={()=>setFinanceKind('income')}>Доход</button><button className={financeKind==='expense'?primaryClass:secondaryClass} onClick={()=>setFinanceKind('expense')}>Расход</button></div><FinanceForm kind={financeKind} category={financeCategory} setCategory={setFinanceCategory} amount={financeAmount} setAmount={setFinanceAmount} date={financeDate} setDate={setFinanceDate} description={financeDescription} setDescription={setFinanceDescription} onAdd={()=>addFinance(financeKind)} busy={busy} canEdit={can('finance.manage')}/></article>
           <FinanceList rows={data.finance} money={money} timezone={timezone} onDelete={(id:string)=>remove('syncore_finance_entries',id)} canEdit={can('finance.manage')}/>
+          <article className={cardClass}><h3 className="font-extrabold">Планирование бюджета</h3><div className="mt-3 grid sm:grid-cols-2 gap-3"><SelectField label="Тип бюджета" value={budgetKind} onChange={setBudgetKind} options={[{value:'expense',label:'План расходов'},{value:'income',label:'План доходов'}]}/><SelectField label="Категория" value={budgetCategory} onChange={setBudgetCategory} options={['Продажи','Услуги','Материалы','Аренда','Зарплата','Реклама','Налоги','Коммунальные','Оборудование','Прочее'].map(x=>({value:x,label:x}))}/><Field label="Плановая сумма, ₽" value={budgetAmount} onChange={setBudgetAmount} type="number" min="0.01" step="0.01"/><Field label="Комментарий" value={budgetNote} onChange={setBudgetNote}/><Field label="Начало периода" value={budgetStart} onChange={setBudgetStart} type="date"/><Field label="Конец периода" value={budgetEnd} onChange={setBudgetEnd} type="date"/></div><button disabled={busy||!can('finance.manage')} className={primaryClass+' mt-3'} onClick={addBudget}>Сохранить бюджет</button>{data.budgets.length?data.budgets.map((b:any)=>{const actual=data.finance.filter((x:any)=>x.kind===b.kind&&x.category===b.category&&x.occurred_on>=b.starts_on&&x.occurred_on<=b.ends_on).reduce((a:number,x:any)=>a+Number(x.amount),0);const ratio=actual/Number(b.planned_amount);return <div key={b.id} className="mt-3 rounded-xl bg-[var(--sc-panel2)] p-3"><div className="flex flex-wrap justify-between gap-2"><div><strong>{b.kind==='income'?'Доход':'Расход'} · {b.category}</strong><p className="text-xs syn-core-muted">{b.starts_on} — {b.ends_on}</p></div><button disabled={!can('finance.manage')} className={secondaryClass} onClick={()=>remove('syncore_budgets',b.id)}>Удалить</button></div><div className="mt-2 flex justify-between text-sm"><span>Факт: {money(actual)}</span><strong>План: {money(b.planned_amount)}</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--sc-panel)]"><div className={'h-full rounded-full '+(ratio>1?'bg-amber-500':'bg-[#12B8A6]')} style={{width:Math.min(100,ratio*100)+'%'}}/></div><p className="mt-1 text-xs syn-core-muted">{Math.round(ratio*100)}% от плана {ratio>1?'· превышение':''}</p></div>}):<Empty>Бюджеты ещё не заданы.</Empty>}</article>
           <article className={cardClass}><h3 className="font-extrabold">Долги и обязательства</h3><div className="mt-3 grid sm:grid-cols-2 gap-3"><SelectField label="Направление" value={debtDirection} onChange={setDebtDirection} options={[{value:'receivable',label:'Нам должны'},{value:'payable',label:'Мы должны'}]}/><Field label="Контрагент" value={debtName} onChange={setDebtName}/><Field label="Сумма, ₽" value={debtAmount} onChange={setDebtAmount} type="number" min="1"/><Field label="Срок" value={debtDue} onChange={setDebtDue} type="date"/></div><button disabled={busy||!can('finance.manage')} className={primaryClass+' mt-3'} onClick={addDebt}>Добавить долг</button>{data.debts.length?data.debts.map((d:any)=><div key={d.id} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--sc-panel2)] p-3"><div><strong>{d.counterparty}</strong><p className="text-xs syn-core-muted">{d.direction==='receivable'?'Нам должны':'Мы должны'} · {d.due_date||'Без срока'} · {d.status}</p><p className="text-sm">{money(d.paid_amount)} из {money(d.amount)}</p></div><div className="flex gap-2"><button disabled={!can('finance.manage')} className={secondaryClass} onClick={()=>update('syncore_debts',d.id,{paid_amount:Number(d.amount),status:'paid'})}>Погашен</button><button disabled={!can('finance.manage')} className={secondaryClass} onClick={()=>remove('syncore_debts',d.id)}>Удалить</button></div></div>):<Empty>Долги не зарегистрированы.</Empty>}</article>
         </section>}
 
