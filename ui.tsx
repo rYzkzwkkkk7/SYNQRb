@@ -119,7 +119,7 @@ export const Qubi = ({ pose = 'wave', h = 80, className = '' }: any) => {
     setReady(false)
     if (QUBI_CLEAN_CACHE[pose]) { setSrc(QUBI_CLEAN_CACHE[pose]); setReady(true); return }
     const source = IMG[pose]
-    if (!source || typeof document === 'undefined') return
+    if (!source || typeof document === 'undefined') { setReady(true); return }
     const img = new Image()
     img.onload = () => {
       try {
@@ -146,7 +146,7 @@ export const Qubi = ({ pose = 'wave', h = 80, className = '' }: any) => {
         if (alive) { setSrc(source); setReady(true) }
       }
     }
-    img.onerror = () => { if (alive) setSrc(source) }
+    img.onerror = () => { if (alive) { setSrc(source); setReady(true) } }
     img.src = source
     return () => { alive = false }
   }, [pose])
