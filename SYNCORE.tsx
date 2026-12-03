@@ -72,6 +72,20 @@ async function getOwnedAndMemberBusinesses(userId:string):Promise<Business[]>{
   if(ids.length){const r=await sb.from('businesses').select('id,owner_id,name,city,status,image_url,timezone,open_time,close_time,days').in('id',ids);if(r.error)throw r.error;delegated=r.data||[]}
   return [...(owned.data||[]),...delegated] as Business[]
 }
+async function fetchAllPages(query:any):Promise<any[]>{
+  const rows:any[]=[]
+  let offset=0
+  while(true){
+    const {data,error}=await query.range(offset,offset+999)
+    if(error)throw error
+    const page=data||[]
+    rows.push(...page)
+    if(page.length<1000)break
+    offset+=1000
+  }
+  return rows
+}
+
 async function loadWorkspace(businessId:string):Promise<Workspace>{
   if(!sb) throw new Error('Подключение к базе данных недоступно.')
   const names=['bookings','services','employees','syncore_members','syncore_invites','syncore_finance_entries','syncore_budgets','syncore_debts','syncore_payroll_periods','syncore_payroll_items','syncore_tasks','syncore_inventory_items','syncore_inventory_movements','syncore_settings']
