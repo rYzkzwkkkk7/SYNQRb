@@ -472,8 +472,8 @@ export default function SYNCORE({user}:{user:any}){
           <SectionTitle code="SHIFT GRAPHS" title="Графики" desc="Таблица смен сотрудников за выбранный период. Часовой пояс бизнеса: "+timezone+"." action={<button type="button" className={secondaryClass} onClick={setCurrentShiftMonth}>Текущий месяц</button>}/>
           <article className={cardClass}>
             <div className="grid sm:grid-cols-2 gap-3">
-              <DateTimeField label="Начало периода" type="date" value={shiftRangeStart} allowYear onChange={(e:any)=>setShiftRangeStart(e.target.value)}/>
-              <DateTimeField label="Конец периода" type="date" value={shiftRangeEnd} allowYear onChange={(e:any)=>setShiftRangeEnd(e.target.value)}/>
+              <DateTimeField label="Начало периода" type="date" value={shiftRangeStart} allowYear onChange={(e:any)=>{setSelectedShiftDay(null);setShiftRangeStart(e.target.value)}}/>
+              <DateTimeField label="Конец периода" type="date" value={shiftRangeEnd} allowYear onChange={(e:any)=>{setSelectedShiftDay(null);setShiftRangeEnd(e.target.value)}}/>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs syn-core-muted">
               <span>{shiftDates.length?shiftDates.length+' дней в выбранном периоде':'Проверьте выбранный период'}</span>
@@ -491,7 +491,7 @@ export default function SYNCORE({user}:{user:any}){
                     {shiftDates.map(date=>{const parts=shiftDayParts(date);return <th key={date}><span>{parts.weekday}</span><strong>{parts.day}</strong><small>{parts.month}</small></th>})}
                   </tr></thead>
                   <tbody>{activeEmployees.map((employee:any)=><tr key={employee.id}>
-                    <th scope="row" className="employee-col"><span className="syn-core-shift-employee">{employee.photo?<img src={employee.photo} alt=""/>:employee.name.slice(0,1).toUpperCase()}</span><span className="min-w-0"><strong className="block truncate">{employee.name}</strong><small className="syn-core-muted">{employee.open_time&&employee.close_time?employee.open_time+'–'+employee.close_time:'Общий график'}</small></span></th>
+                    <th scope="row" className="employee-col"><div className="syn-core-shift-employee-wrap"><span className="syn-core-shift-employee">{employee.photo?<img src={employee.photo} alt=""/>:employee.name.slice(0,1).toUpperCase()}</span><span className="min-w-0"><strong className="block truncate">{employee.name}</strong><small className="syn-core-muted">{employee.open_time&&employee.close_time?employee.open_time+'–'+employee.close_time:'Общий график'}</small></span></div></th>
                     {shiftDates.map(date=>{const status=getShiftStatus(employee.id,date);const symbol=shiftStatusSymbol(status);return <td key={date}><button type="button" className={'syn-core-shift-cell '+(status?'is-'+status:'is-empty')} aria-label={employee.name+', '+shiftDayParts(date).long+': '+(status==='paid'?'оплачено':status==='unpaid'?'не оплачено':status==='absent'?'отсутствовал':'без смены')} onClick={()=>setSelectedShiftDay({employee,date})}><span>{symbol||'·'}</span></button></td>})}
                   </tr>)}</tbody>
                 </table>
