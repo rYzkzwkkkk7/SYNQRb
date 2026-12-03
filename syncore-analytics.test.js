@@ -2,10 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { aggregateBy, aggregateDays, toCsv } from './syncore-analytics.js'
 
-test('aggregates service and specialist revenue by label',()=>{
-  const rows=[{service:'Стрижка',employee:'Аня',amount:1200},{service:'Стрижка',employee:'Аня',amount:800},{service:'Окрашивание',employee:'Борис',amount:2500}]
-  assert.deepEqual(aggregateBy(rows,'service'),[{label:'Окрашивание',count:1,amount:2500},{label:'Стрижка',count:2,amount:2000}])
-  assert.equal(aggregateBy(rows,'employee')[0].label,'Борис')
+test('aggregates service revenue by stable service identity',()=>{
+  const rows=[{serviceKey:'s1',service:'Стрижка',amount:1200},{serviceKey:'s1',service:'Стрижка',amount:800},{serviceKey:'s2',service:'Окрашивание',amount:2500}]
+  assert.deepEqual(aggregateBy(rows,'serviceKey','service'),[{key:'s2',label:'Окрашивание',count:1,amount:2500},{key:'s1',label:'Стрижка',count:2,amount:2000}])
+})
+test('keeps specialists with identical names as separate identities',()=>{
+  const rows=[{employeeKey:'e1',employee:'Алексей',amount:1000},{employeeKey:'e2',employee:'Алексей',amount:500}]
+  assert.equal(aggregateBy(rows,'employeeKey','employee').length,2)
 })
 test('aggregates daily completed-service totals in date order',()=>{
   const rows=[{date:'2026-12-03',amount:900},{date:'2026-12-01',amount:500},{date:'2026-12-03',amount:400}]

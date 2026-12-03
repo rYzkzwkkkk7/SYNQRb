@@ -286,13 +286,13 @@ export default function SYNCORE({user}:{user:any}){
   const analyticsFinance=data.finance.filter((x:any)=>x.occurred_on>=analyticsStart&&x.occurred_on<=analyticsEnd)
   const analyticsIncome=analyticsFinance.filter((x:any)=>x.kind==='income').reduce((s:number,x:any)=>s+Number(x.amount||0),0)
   const analyticsExpense=analyticsFinance.filter((x:any)=>x.kind==='expense').reduce((s:number,x:any)=>s+Number(x.amount||0),0)
-  const analyticsNormalized=analyticsDone.map((b:any)=>({date:fromUtcToBusinessTime(b.starts_at,timezone).date,service:b.svc_name||'Услуга',employee:b.emp_name||'Без специалиста',amount:Number(b.price_rub||0)}))
-  const serviceReport=aggregateBy(analyticsNormalized,'service')
-  const employeeReport=aggregateBy(analyticsNormalized,'employee')
+  const analyticsNormalized=analyticsDone.map((b:any)=>({date:fromUtcToBusinessTime(b.starts_at,timezone).date,serviceKey:b.service_id||b.svc_name||'service-unknown',service:b.svc_name||'Услуга',employeeKey:b.employee_id||'unassigned',employee:b.emp_name||'Без специалиста',amount:Number(b.price_rub||0)}))
+  const serviceReport=aggregateBy(analyticsNormalized,'serviceKey','service')
+  const employeeReport=aggregateBy(analyticsNormalized,'employeeKey','employee')
   const dailyReport=aggregateDays(analyticsNormalized)
   const statusReport=['pending','confirmed','done','rejected','cancelled','noshow'].map(status=>({status,count:analyticsBookings.filter((b:any)=>b.status===status).length}))
   const downloadCsv=(filename:string,rows:any[][])=>{
-    const blob=new Blob(['\\uFEFF',toCsv(rows)],{type:'text/csv;charset=utf-8'})
+    const blob=new Blob(['\uFEFF',toCsv(rows)],{type:'text/csv;charset=utf-8'})
     const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)
   }
   const exportBookings=()=>downloadCsv('synqr-bookings-'+analyticsStart+'-'+analyticsEnd+'.csv',[
@@ -636,7 +636,7 @@ export default function SYNCORE({user}:{user:any}){
           </div>
           <article className={cardClass}>
             <h3 className="font-extrabold">Финансовый учёт за период</h3>
-            <div className="grid grid-cols-3 gap-2 mt-3"><Stat label="Доходы" value={money(analyticsIncome)} note="Ручные операции"/><Stat label="Расходы" value={money(analyticsExpense)} note="Ручные операции"/><Stat label="Разница" value={money(analyticsIncome-analyticsExpense)} note="Не банковский баланс"/></div>
+            <div className="grid grid-cols-3 gap-2 mt-3"><Stat label="Доходы" value={money(analyticsIncome)} note="Ручные операции бизнеса; без фильтра специалиста"/><Stat label="Расходы" value={money(analyticsExpense)} note="Ручные операции"/><Stat label="Разница" value={money(analyticsIncome-analyticsExpense)} note="Не банковский баланс"/></div>
           </article>
           <p className="syn-core-muted text-xs">Записи и финансовые операции загружаются постранично из доступных данных выбранного бизнеса. Стоимость завершённых услуг рассчитывается по цене записи и не означает, что клиент оплатил её. Доходы и расходы отражают только вручную внесённые операции. Выгрузки CSV формируются в браузере.</p>
         </section>}

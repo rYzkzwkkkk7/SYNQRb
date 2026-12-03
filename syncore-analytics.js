@@ -1,11 +1,12 @@
-export function aggregateBy(rows,key){
+export function aggregateBy(rows,key,label=key){
   const map=new Map()
   for(const row of rows){
-    const label=String(row[key]||'Не указано')
-    const item=map.get(label)||{label,count:0,amount:0}
+    const id=String(row[key]||'unknown')
+    const title=String(row[label]||'Не указано')
+    const item=map.get(id)||{key:id,label:title,count:0,amount:0}
     item.count+=1
     item.amount+=Number(row.amount)||0
-    map.set(label,item)
+    map.set(id,item)
   }
   return [...map.values()].sort((a,b)=>b.amount-a.amount||b.count-a.count||a.label.localeCompare(b.label,'ru'))
 }
