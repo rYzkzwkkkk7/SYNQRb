@@ -116,7 +116,7 @@ returns table(
 )
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $function$
   select
@@ -167,6 +167,16 @@ $function$;
 
 revoke all on function public.syncore_create_invite(uuid,text,text,uuid,text[]) from public,anon,authenticated;
 grant execute on function public.syncore_create_invite(uuid,text,text,uuid,text[]) to authenticated;
+
+-- Expose only the membership columns needed to assemble public specialist cards.
+-- RLS limits anonymous reads to active specialist memberships.
+revoke select on public.syncore_members from anon;
+grant select (business_id,user_id,employee_id,role,status) on public.syncore_members to anon;
+create policy syncore_members_public_specialist_read
+  on public.syncore_members
+  for select
+  to anon
+  using (role='specialist' and status='active' and employee_id is not null);
 
 revoke all on function public.get_public_specialist_profiles(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.get_public_specialist_profiles(uuid,uuid) to anon,authenticated;
