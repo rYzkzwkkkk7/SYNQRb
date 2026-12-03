@@ -562,7 +562,7 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
   color:#087F8C !important;
 }
 
-:root[data-synqr-theme="dark"] .synqr-business-manager-modal .text-\\[\\#10234A\\] {
+:root[data-synqr-theme="dark"] .synqr-business-manager-modal [class~="text-[#10234A]"] {
   color:#F4F8FF !important;
 }
 :root[data-synqr-theme="dark"] .synqr-business-manager-modal .text-amber-700 {
