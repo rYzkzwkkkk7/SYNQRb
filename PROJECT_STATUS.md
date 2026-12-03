@@ -272,9 +272,9 @@
 
 ### Текущий feature-пакет
 - Ветка: `feature/synqr-ai-insights-2026-12-03`.
-- Последний проверенный commit: `7f432368982b577ec368fe626d0d56263eb257a8`.
+- Последний проверенный кодовый commit: `7f432368982b577ec368fe626d0d56263eb257a8`; документация и CSS-тема обновлены в `27ca66ce3f2bc28a78410833453e37b0d5e8dabc`.
 - PR #51: https://github.com/rYzkzwkkkk7/SYNQRb/pull/51 — открыт к `main`, production merge/deploy не выполнялись.
-- PR #44 (CRM/calendar) был промежуточным; его функциональность включена в итоговый PR #51.
+- PR #44 (CRM/calendar) был промежуточным; его функциональность включена в итоговый PR #51. После финальной проверки PR #44 закрывается как superseded.
 - PR #45, #49 и #50 последовательно объединены только в feature-ветку CRM, не в `main`.
 
 ### Этапы
@@ -286,8 +286,9 @@
 6. SYNQR AI — детерминированный анализ загрузки, услуг, повторных клиентов, отмен/неявок и ручного финансового учёта.
 
 ### Проверки
-- Build check run `47088944313`: success — npm audit, 38 unit tests, TypeScript, Vite build, Wrangler Worker dry-run.
-- SYNQR Pull Request Checks run `47088944038`: success — 38 unit tests, TypeScript, Vite build.
+- Build check run `47089313079`: success — npm audit, 38 unit tests, TypeScript, Vite build, Wrangler Worker dry-run.
+- SYNQR Pull Request Checks run `47089313194`: success — 38 unit tests, TypeScript, Vite build.
+- Исправлен CSS-селектор тёмной темы кабинета; финальный build больше не выдаёт предупреждение CSS optimizer.
 - Миграции CRM, повторной записи, лояльности и коммуникаций проверены вместе внутри транзакции с `ROLLBACK`; после rollback новые таблицы и расширение pg_cron отсутствуют.
 - Проверен отказ RPC повторной записи для неавторизованного вызова.
 - Бронирование сохраняет серверные проверки рабочего графика, перерывов, активной услуги/специалиста и пересечений.
