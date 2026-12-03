@@ -5,7 +5,7 @@ import { answerBusinessQuestion, buildBusinessInsights } from './syncore-ai.js'
 
 const card='syn-core-card p-4 sm:p-5'
 const input='w-full rounded-xl border border-[var(--sc-border)] bg-[var(--sc-panel2)] px-3 py-2.5 text-sm text-[var(--sc-text)] outline-none focus:border-[#155EEF]'
-const rub=value=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(Number(value)||0)
+const rub=(value:any)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(Number(value)||0)
 const levelClass={warning:'border-amber-400/40 bg-amber-500/10',info:'border-[var(--sc-border)] bg-[var(--sc-panel2)]',success:'border-emerald-400/30 bg-emerald-500/10'}
 
 export default function SYNCOREAI({business,bookings,services,employees,finance}:any){
