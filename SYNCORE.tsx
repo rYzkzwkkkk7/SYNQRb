@@ -5,6 +5,7 @@ import { fromUtcToBusinessTime, todayInZone, wallTimeToUtc } from './time.js'
 import { addIsoDays, listShiftDates, monthRange, resolveShiftStatus, shiftDayParts, shiftStatusSymbol } from './shift-graphs.js'
 import { aggregateBy, aggregateDays, toCsv } from './syncore-analytics.js'
 import SYNCORELoyalty from './SYNCORELoyalty'
+import SYNCOREAI from './SYNCOREAI'
 
 type Business = {
   id: string
@@ -20,7 +21,7 @@ type Business = {
   break_start: string | null
   break_end: string | null
 }
-type ModuleId = 'overview'|'team'|'schedule'|'shifts'|'payroll'|'expenses'|'finance'|'inventory'|'tasks'|'analytics'|'loyalty'|'settings'
+type ModuleId = 'overview'|'team'|'schedule'|'shifts'|'payroll'|'expenses'|'finance'|'inventory'|'tasks'|'analytics'|'loyalty'|'ai'|'settings'
 type Workspace = {
   bookings:any[]; services:any[]; employees:any[]; employeeServices:any[]; members:any[]; invites:any[]
   finance:any[]; budgets:any[]; debts:any[]; periods:any[]; payroll:any[]; tasks:any[]; inventory:any[]; movements:any[]; settings:any
@@ -37,6 +38,7 @@ const modules:{id:ModuleId;title:string;code:string;desc:string;permission:strin
   {id:'tasks',title:'Задачи',code:'TASKS',desc:'Поручения и контроль работы',permission:'tasks.view'},
   {id:'analytics',title:'Аналитика',code:'ANALYTICS',desc:'Отчёты и динамика бизнеса',permission:'analytics.view'},
   {id:'loyalty',title:'Лояльность',code:'LOYALTY',desc:'Баллы и персональные предложения',permission:'loyalty.view'},
+  {id:'ai',title:'SYNQR AI',code:'AI',desc:'Загрузка, спрос и рекомендации',permission:'analytics.view'},
   {id:'settings',title:'Настройки',code:'SETTINGS',desc:'Параметры и права системы',permission:'business.view'}
 ]
 const emptyWorkspace:Workspace={bookings:[],services:[],employees:[],employeeServices:[],members:[],invites:[],finance:[],budgets:[],debts:[],periods:[],payroll:[],tasks:[],inventory:[],movements:[],settings:null}
@@ -644,6 +646,8 @@ export default function SYNCORE({user}:{user:any}){
         </section>}
 
         {activeModule==='loyalty'&&<SYNCORELoyalty business={activeBusiness} user={user} bookings={data.bookings} can={can}/>}
+
+        {activeModule==='ai'&&<SYNCOREAI business={activeBusiness} bookings={data.bookings} services={data.services} employees={data.employees} finance={data.finance}/>}
 
         {activeModule==='settings'&&<section className="space-y-4">
           <SectionTitle code="SETTINGS" title="Настройки SYNCORE" desc="Региональные параметры и доступы к системе."/>
