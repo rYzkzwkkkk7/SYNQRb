@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
-import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, Stars, rating, rub, uid, go, seed, newBiz } from './ui'
+import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, Stars, rating, rub, uid, go, seed, newBiz, BrandSelect } from './ui'
 import Biz from './Biz'
 import Cab from './Cab'
 import Me from './Me'
@@ -130,7 +130,7 @@ function Auth({ db, save, setUser, pre }: any) {
       {mode !== 'reset' && <Field l="Пароль" type="password" value={f.pass} onChange={set('pass')} />}
       {mode === 'register' && f.role === 'BUSINESS' && <>
         <Field l="Название компании" value={f.company} onChange={set('company')} />
-        <label className="block"><span className="text-xs text-slate-500">Категория</span><select className={inp} value={f.cat} onChange={set('cat')}>{db.cats.map((c: string) => <option key={c}>{c}</option>)}</select></label>
+        <label className="block"><span className="text-xs text-slate-500">Категория</span><BrandSelect className={inp} value={f.cat} onChange={set('cat')}>{db.cats.map((c: string) => <option key={c}>{c}</option>)}</BrandSelect></label>
         <Field l="Город" value={f.city} onChange={set('city')} /><Field l="Телефон" value={f.phone} onChange={set('phone')} />
         <Field l="Адрес (необязательно)" value={f.addr} onChange={set('addr')} /><Area l="Описание компании" value={f.desc} onChange={set('desc')} />
         <p className="text-xs text-slate-500">После регистрации компания получит статус «На проверке» и появится в каталоге после одобрения администратором.</p>
@@ -167,7 +167,7 @@ function Home({ db, user, all }: any) {
     </section>
     {!user && <div className="grid grid-cols-2 gap-3"><a href="#/auth/client" className={card + ' text-center font-bold text-brand'}>Я клиент</a><a href="#/auth/business" className={card + ' text-center font-bold text-brand'}>Я предприниматель</a></div>}
     <div className="flex gap-2 overflow-x-auto pb-1"><Pill on={!c} onClick={() => setC('')}>Все</Pill>{db.cats.map((x: string) => <Pill key={x} on={c === x} onClick={() => setC(x)}>{x}</Pill>)}</div>
-    {all && <div className="flex gap-2"><select className={inp} value={city} onChange={(e) => setCity(e.target.value)}><option value="">Все города</option>{cities.map((x) => <option key={x}>{x}</option>)}</select><select className={inp} value={sort} onChange={(e) => setSort(e.target.value)}><option value="pop">Популярные</option><option value="rate">По рейтингу</option><option value="name">По названию</option></select></div>}
+    {all && <div className="flex gap-2"><BrandSelect className={inp} value={city} onChange={(e) => setCity(e.target.value)}><option value="">Все города</option>{cities.map((x) => <option key={x}>{x}</option>)}</BrandSelect><BrandSelect className={inp} value={sort} onChange={(e) => setSort(e.target.value)}><option value="pop">Популярные</option><option value="rate">По рейтингу</option><option value="name">По названию</option></BrandSelect></div>}
     {filtering ? (list.length ? list.map((b: any) => <BizCard key={b.id} b={b} db={db} />) : <Empty t="Ничего не найдено. Измените запрос или фильтры." />) : <>
       <h2 className="font-bold">Популярные компании</h2>{list.slice(0, 3).map((b: any) => <BizCard key={b.id} b={b} db={db} />)}
       <h2 className="font-bold">Новые компании</h2>{ok.slice().reverse().slice(0, 3).map((b: any) => <BizCard key={b.id} b={b} db={db} />)}

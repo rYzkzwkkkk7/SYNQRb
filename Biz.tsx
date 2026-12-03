@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sb, run, trackView } from './store'
 import { PromoList } from './Promo'
-import { pri, sec, Field, Area, Pill, QR, Stars, Empty, Msg, rating, rub, go, uid, fmtD, nowStr, freeSlots, WD } from './ui'
+import { pri, sec, Field, Area, Pill, QR, Stars, Empty, Msg, rating, rub, go, uid, fmtD, nowStr, freeSlots, WD, BrandSelect } from './ui'
 import { todayInZone } from './time.js'
 
 export default function Biz({ db, save, user, slug, src }: any) {
@@ -108,7 +108,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
           <div className="synqr-booking-selected"><b>{svc.name}</b><span>{svc.min} мин · {rub(svc.price)}</span></div>
           {emps.length>0&&<div><label className="mb-2 block text-sm font-semibold">Специалист</label><div className="flex flex-wrap gap-2">{emps.map((e:any)=><Pill key={e.id} on={curEmp?.id===e.id} onClick={()=>{setEmp(e.id);setTime('')}}>{e.name}</Pill>)}</div></div>}
           <Field l="Дата (время бизнеса)" type="date" min={todayInZone(b.timezone||'Europe/Moscow')} value={date} onChange={(e:any)=>{setDate(e.target.value);setTime('')}}/>
-          <div><label className="mb-2 block text-sm font-semibold">Свободное время</label>{slots.length===0?<p className="text-sm opacity-70">На эту дату нет свободного времени.</p>:<div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===time} onClick={()=>setTime(t)}>{t}</Pill>)}</div>}</div>
+          <div>{slots.length===0?<><label className="mb-2 block text-sm font-semibold">Свободное время</label><p className="text-sm opacity-70">На эту дату нет свободного времени.</p></>:<Field l="Свободное время" type="time" value={time} allowedValues={slots} onChange={(e:any)=>setTime(e.target.value)}/>}</div>
           <button disabled={ownerFrozen||!ownerStatusReady} className={pri+' w-full disabled:opacity-40'} onClick={book}>{ownerFrozen?'Запись недоступна':!ownerStatusReady?'Проверка статуса…':user?'Подтвердить запись':'Войти и записаться'}</button>
           <button className={sec+' w-full'} onClick={()=>{setSvc(null);setTime('');setRes('')}}>Выбрать другую услугу</button>
         </div>}

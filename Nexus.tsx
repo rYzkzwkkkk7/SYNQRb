@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sb, run } from './store'
 import { ImageUpload } from './Upload'
-import { card, pri, sec, inp, Field, Area, Pill, Badge, Empty, Msg } from './ui'
+import { card, pri, sec, inp, Field, Area, Pill, Badge, Empty, Msg , BrandSelect, BrandConfirm } from './ui'
 
 const stateLabel: any = { pending: 'Ожидает ответа', accepted: 'Активна', declined: 'Отклонена' }
 const safeErr = (e: any) => e?.code === '23505' ? 'Такой SYNAME уже занят или запрос уже существует.' : e?.message || 'Не удалось выполнить действие.'
@@ -32,6 +32,7 @@ export default function Nexus({ db, user }: any) {
   const [fusionTo, setFusionTo] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<any>(null)
   const myBusinesses = db.biz.filter((b: any) => b.owner === user.id)
   const approvedBusinesses = myBusinesses.filter((b: any) => b.status === 'approved')
   const myIds = myBusinesses.map((b: any) => b.id)
@@ -182,26 +183,16 @@ export default function Nexus({ db, user }: any) {
     } catch (e: any) { setMessage(safeErr(e)) }
     finally { setBusy(false) }
   }
-  const removeStaff = async (id: string) => {
-    if (!window.confirm('Удалить участника из команды CLUSTER?')) return
-    setBusy(true); setMessage('')
-    try {
-      await run(sb!.from('business_group_staff').delete().eq('id', id))
-      setMessage('Участник удалён из команды.')
-      await load()
-    } catch (e: any) { setMessage(safeErr(e)) }
-    finally { setBusy(false) }
-  }
-  const removeGroupBusiness = async (id: string) => {
-    if (!window.confirm('Удалить бизнес из CLUSTER?')) return
-    setBusy(true); setMessage('')
-    try {
-      await run(sb!.from('business_group_members').delete().eq('id', id))
-      setMessage('Бизнес удалён из CLUSTER.')
-      await load()
-    } catch (e: any) { setMessage(safeErr(e)) }
-    finally { setBusy(false) }
-  }
+  const removeStaff = async (id: string) => setConfirmAction({message:'Удалить участника из команды CLUSTER?',confirm:async()=>{
+    setConfirmAction(null);setBusy(true);setMessage('')
+    try{await run(sb!.from('business_group_staff').delete().eq('id',id));setMessage('Участник удалён из команды.');await load()}
+    catch(e:any){setMessage(safeErr(e))}finally{setBusy(false)}
+  }})
+  const removeGroupBusiness = async (id: string) => setConfirmAction({message:'Удалить бизнес из CLUSTER?',confirm:async()=>{
+    setConfirmAction(null);setBusy(true);setMessage('')
+    try{await run(sb!.from('business_group_members').delete().eq('id',id));setMessage('Бизнес удалён из CLUSTER.');await load()}
+    catch(e:any){setMessage(safeErr(e))}finally{setBusy(false)}
+  }})
 
   const incoming = links.filter((x) => x.to_business_id && myIds.includes(x.to_business_id) && x.status === 'pending')
   const loopa = links.filter((x) => x.kind === 'loopa')
@@ -287,7 +278,7 @@ export default function Nexus({ db, user }: any) {
       <ImageUpload label="Аватар профиля" kind="nexus-avatar" user={user} current={avatarUrl} onDone={setAvatarUrl} ratio={1} out={480} round />
       <ImageUpload label="Обложка профиля" kind="nexus-cover" user={user} current={coverUrl} onDone={setCoverUrl} ratio={3.2} out={1280} />
       <Area l="О себе" value={bio} onChange={(e:any)=>setBio(e.target.value)} />
-      <label className="block text-sm"><span className="text-xs text-slate-500">Видимость профиля</span><select className={inp} value={visibility} onChange={(e)=>setVisibility(e.target.value)}><option value="public">Публичный — виден в поиске</option><option value="private">Приватный — виден только мне</option></select></label>
+      <label className="block text-sm"><span className="text-xs text-slate-500">Видимость профиля</span><BrandSelect className={inp} value={visibility} onChange={(e)=>setVisibility(e.target.value)}><option value="public">Публичный — виден в поиске</option><option value="private">Приватный — виден только мне</option></BrandSelect></label>
       <div className="rounded-xl bg-sky-50 p-3 text-sm">Твой адрес: <b>{location.origin}/#/u/{syname || 'yourname'}</b><div className="text-xs text-slate-500 mt-1">Страница открывается только при публичной видимости профиля.</div></div>
       <div className="border-t border-slate-100 pt-3 space-y-2"><b>Поиск участников</b><Field l="Имя или SYNAME" value={search} onChange={(e:any)=>setSearch(e.target.value)} placeholder="например, alex_studio" />{foundProfiles.slice(0,8).map((p:any)=><a key={p.user_id} href={'#/u/'+p.syname} className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm"><span><b>{p.display_name}</b><span className="block text-xs text-slate-500">@{p.syname}</span></span><span className="text-brand">Открыть ↗</span></a>)}</div>
       <button className={pri+' w-full'} disabled={busy} onClick={saveProfile}>Сохранить SYNAME</button>
@@ -319,17 +310,17 @@ export default function Nexus({ db, user }: any) {
             const memberBiz = businesses.find((b)=>b.id===m.business_id) || myBusinesses.find((b:any)=>b.id===m.business_id)
             return <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{memberBiz?.name || 'Бизнес'}</span><div className="flex items-center gap-2">{status(m.status)}{m.status==='active' && memberBiz?.slug && <a className="text-brand font-semibold" href={'#/b/'+memberBiz.slug}>Открыть ↗</a>}{(isOwner || myRole==='manager' || myIds.includes(m.business_id)) && <button className={sec} onClick={()=>removeGroupBusiness(m.id)}>Убрать</button>}</div></div>
           })}
-          {canInviteBusiness && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><select className={inp} value={inviteBiz} onChange={(e)=>setInviteBiz(e.target.value)}><option value="">Выбрать бизнес для приглашения</option>{businesses.filter((b)=>!members.some((m)=>m.group_id===g.id&&m.business_id===b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={sec} disabled={busy || !inviteBiz} onClick={()=>invite(g.id)}>Пригласить бизнес</button></div>}
+          {canInviteBusiness && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><BrandSelect className={inp} value={inviteBiz} onChange={(e)=>setInviteBiz(e.target.value)}><option value="">Выбрать бизнес для приглашения</option>{businesses.filter((b)=>!members.some((m)=>m.group_id===g.id&&m.business_id===b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</BrandSelect><button className={sec} disabled={busy || !inviteBiz} onClick={()=>invite(g.id)}>Пригласить бизнес</button></div>}
           {isOwner && <div className="border-t border-slate-100 pt-3 space-y-2">
             <b className="text-sm">Команда CLUSTER</b>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <Field l="Публичный SYNAME" value={inviteStaffSyname} onChange={(e:any)=>setInviteStaffSyname(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,''))} placeholder="например, alex_studio" />
-              <select className={inp} value={inviteStaffRole} onChange={(e)=>setInviteStaffRole(e.target.value)}><option value="manager">Менеджер</option><option value="viewer">Наблюдатель</option></select>
+              <BrandSelect className={inp} value={inviteStaffRole} onChange={(e)=>setInviteStaffRole(e.target.value)}><option value="manager">Менеджер</option><option value="viewer">Наблюдатель</option></BrandSelect>
               <button className={sec} disabled={busy || !inviteStaffSyname} onClick={()=>inviteStaff(g.id)}>Пригласить в команду</button>
             </div>
             {groupStaff.map((s:any)=>{
               const person = profiles.find((p)=>p.user_id===s.user_id)
-              return <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{person?.display_name || (person?.syname ? '@'+person.syname : 'Участник')} · {s.status==='pending'?'Ожидает ответа':s.status==='active'?'Активен':'Отклонено'}</span><div className="flex items-center gap-2">{s.status==='active' && <select className={inp} value={s.role} onChange={(e)=>setStaffRole(s.id,e.target.value)}><option value="manager">Менеджер</option><option value="viewer">Наблюдатель</option></select>}<button className={sec} onClick={()=>removeStaff(s.id)}>Удалить</button></div></div>
+              return <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{person?.display_name || (person?.syname ? '@'+person.syname : 'Участник')} · {s.status==='pending'?'Ожидает ответа':s.status==='active'?'Активен':'Отклонено'}</span><div className="flex items-center gap-2">{s.status==='active' && <BrandSelect className={inp} value={s.role} onChange={(e)=>setStaffRole(s.id,e.target.value)}><option value="manager">Менеджер</option><option value="viewer">Наблюдатель</option></BrandSelect>}<button className={sec} onClick={()=>removeStaff(s.id)}>Удалить</button></div></div>
             })}
           </div>}
           {!isOwner && <p className="text-xs text-slate-500">Роль CLUSTER даёт доступ только к управлению группой. Данные клиентов, записи, финансы и настройки отдельных бизнесов не открываются.</p>}
@@ -339,11 +330,12 @@ export default function Nexus({ db, user }: any) {
     </>}
     {tab === 'fusion' && <>
       <div className={card+' space-y-3'}><h2 className="font-bold">FUSION · партнёрства</h2><p className="text-sm text-slate-500">Предложи другому бизнесу совместную акцию, рекомендацию или мероприятие. Сотрудничество начинается только после согласия обеих сторон.</p>
-        {approvedBusinesses.length>0 ? <><label className="block text-xs text-slate-500">От какого бизнеса</label><select className={inp} value={fusionFrom} onChange={(e)=>setFusionFrom(e.target.value)}><option value="">Выбрать свой бизнес</option>{approvedBusinesses.map((b:any)=><option key={b.id} value={b.id}>{b.name}</option>)}</select><label className="block text-xs text-slate-500">С кем сотрудничать</label><select className={inp} value={fusionTo} onChange={(e)=>setFusionTo(e.target.value)}><option value="">Выбрать бизнес</option>{businesses.filter((b)=>!myIds.includes(b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</select><button className={pri+' w-full'} disabled={busy} onClick={createFusion}>Отправить предложение</button></> : <Empty t="Для FUSION сначала создайте бизнес."/>}
+        {approvedBusinesses.length>0 ? <><label className="block text-xs text-slate-500">От какого бизнеса</label><BrandSelect className={inp} value={fusionFrom} onChange={(e)=>setFusionFrom(e.target.value)}><option value="">Выбрать свой бизнес</option>{approvedBusinesses.map((b:any)=><option key={b.id} value={b.id}>{b.name}</option>)}</BrandSelect><label className="block text-xs text-slate-500">С кем сотрудничать</label><BrandSelect className={inp} value={fusionTo} onChange={(e)=>setFusionTo(e.target.value)}><option value="">Выбрать бизнес</option>{businesses.filter((b)=>!myIds.includes(b.id)).map((b)=><option key={b.id} value={b.id}>{b.name} · {b.city}</option>)}</BrandSelect><button className={pri+' w-full'} disabled={busy} onClick={createFusion}>Отправить предложение</button></> : <Empty t="Для FUSION сначала создайте бизнес."/>}
       </div>
       <div className={card+' space-y-2'}><b>Мои партнёрства</b>{fusion.filter((x)=>myIds.includes(x.from_business_id)||myIds.includes(x.to_business_id)).map((x)=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>{businesses.find((b)=>b.id===(myIds.includes(x.from_business_id)?x.to_business_id:x.from_business_id))?.name || 'Бизнес'}</span>{status(x.status)}</div>)}</div>
     </>}
     {busy && <p className="text-xs text-slate-400 text-center">Сохраняем изменения…</p>}
+    <BrandConfirm open={!!confirmAction} message={confirmAction?.message} onCancel={()=>setConfirmAction(null)} onConfirm={()=>confirmAction?.confirm?.()} />
   </div>
 }
 
