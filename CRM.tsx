@@ -2,12 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { sb, run } from './store'
 import { BrandSelect, DateTimeField, Empty, Pill, Badge, Msg, pri, sec, inp, rub, fmtD, freeSlots } from './ui'
 import { todayInZone, wallTimeToUtc } from './time.js'
+import { shiftIsoDate, shiftMonth, calendarDays } from './crm-calendar.js'
 
-const iso=(d:Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
-const shift=(value:string,n:number)=>{const d=new Date(value+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}
-const monthStart=(value:string)=>value.slice(0,8)+'01'
-const monthDays=(value:string)=>new Date(Number(value.slice(0,4)),Number(value.slice(5,7)),0).getDate()
-const monthShift=(value:string,n:number)=>{const d=new Date(value+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()+n);return iso(d)}
 const statusName:Record<string,string>={pending:'Ожидает',confirmed:'Подтверждена',done:'Завершена',cancelled:'Отменена',rejected:'Отклонена',noshow:'Не пришёл'}
 const shortDays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 
@@ -48,17 +44,7 @@ export default function CRM({db,business,user}:any){
     })
     return [...map.values()].map((c:any)=>({...c,items:c.items.sort((a:any,b:any)=>(b.date+b.time).localeCompare(a.date+a.time))})).sort((a:any,b:any)=>a.name.localeCompare(b.name,'ru'))
   },[bookings,db.prof])
-  const days=useMemo(()=>{
-    if(view==='day')return [date]
-    if(view==='week'){
-      const d=new Date(date+'T12:00:00'),offset=(d.getDay()+6)%7
-      const start=shift(date,-offset)
-      return Array.from({length:7},(_,i)=>shift(start,i))
-    }
-    const first=monthStart(date),d=new Date(first+'T12:00:00'),offset=(d.getDay()+6)%7
-    const start=shift(first,-offset)
-    return Array.from({length:42},(_,i)=>shift(start,i))
-  },[date,view])
+  const days=useMemo(()=>calendarDays(date,view),[date,view])
   const visible=bookings.filter((b:any)=>days.includes(b.date)&&(!employee||b.empId===employee)).sort((a:any,b:any)=>(a.date+a.time).localeCompare(b.date+b.time))
   const dayBookings=(d:string)=>visible.filter((b:any)=>b.date===d)
   const moveSlots=move?freeSlots({...db,bookings:db.bookings.filter((b:any)=>b.id!==move.id)},business,business.services.find((s:any)=>s.id===move.svcId),business.employees.find((e:any)=>e.id===move.empId)||null,moveDate):[]
@@ -91,7 +77,7 @@ export default function CRM({db,business,user}:any){
     try{await run(sb.from('booking_waitlist').update({status}).eq('id',id));await loadExtras()}catch(e:any){setMessage(e.message||'Не удалось обновить лист ожидания.')}
   }
   const client=clients.find((c:any)=>c.id===selectedClient)
-  const nav=(step:number)=>setDate(view==='month'?monthShift(date,step):shift(date,step*(view==='week'?7:1)))
+  const nav=(step:number)=>setDate(view==='month'?shiftMonth(date,step):shiftIsoDate(date,step*(view==='week'?7:1)))
   return <div className="space-y-4">
     <div className="flex flex-wrap gap-2">
       {(['calendar','clients','waitlist'] as const).map(x=><Pill key={x} on={section===x} onClick={()=>setSection(x)}>{x==='calendar'?'Календарь':x==='clients'?'Клиенты':'Лист ожидания'}</Pill>)}
