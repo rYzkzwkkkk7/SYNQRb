@@ -23,6 +23,10 @@ begin
       insert into public.notifications(user_id,title,body)
       values(v_owner,'Новая запись: ' || coalesce(new.svc_name,'Услуга'),v_team_body);
     end if;
+    if auth.uid() is distinct from new.client_id then
+      insert into public.notifications(user_id,title,body)
+      values(new.client_id,'Новая запись от бизнеса','Для вас создана запись «' || coalesce(new.svc_name,'Услуга') || '» в бизнесе «' || coalesce(v_business_name,'') || '». Она ожидает подтверждения.');
+    end if;
   elsif new.starts_at is distinct from old.starts_at then
     if auth.uid()=new.client_id then
       v_team_title := 'Клиент перенёс запись';
