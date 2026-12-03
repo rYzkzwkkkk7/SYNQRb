@@ -180,7 +180,7 @@ export default function App() {
   let page: any
   if (!st.ready) page = <Empty t="Загрузка…" />
   else if (r[0] === 'u') page = <PublicMemberProfile syname={r[1]} user={user} db={db} />
-  else if (['legal','terms','privacy','personal-data-consent','rules','business-rules','booking-rules','payments','cookies'].includes(r[0])) page = <LegalPage doc={r[0]} />
+  else if (['legal','terms','privacy','personal-data-consent','rules','business-rules','booking-rules','payments','public-offer','refunds','cookies'].includes(r[0])) page = <LegalPage doc={r[0]} />
   else if (r[0] === 'support') page = !user
     ? <div className="space-y-4"><div className={card + ' space-y-3'}><h1 className="text-xl font-black">Поддержка SYNQR</h1><p className="text-sm text-slate-500">Войдите в аккаунт, чтобы создать обращение и вести переписку с командой SYNQR.</p><a href="#/auth" className={pri + ' inline-flex'}>Войти или зарегистрироваться</a></div><div className={card + ' space-y-3'}><h2 className="font-bold">Правила и документы</h2><p className="text-sm text-slate-500">Изучите условия платформы, правила поведения и порядок модерации.</p><div className="flex flex-wrap gap-3 text-sm font-semibold text-brand"><a href="#/rules">Правила SYNQR ↗</a><a href="#/terms">Соглашение ↗</a><a href="#/privacy">Политика конфиденциальности ↗</a><a href="#/legal">Все документы ↗</a></div></div></div>
     : ['ADMIN', 'OWNER'].includes(user.role) ? <SupportDeskPage user={user} /> : <SupportCenterPage user={user} />
