@@ -34,25 +34,25 @@ create table if not exists public.booking_waitlist (
   client_phone text,
   status text not null default 'waiting' check (status in ('waiting','contacted','booked','cancelled')),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  check (requested_date >= current_date)
+  updated_at timestamptz not null default now()
 );
 create index if not exists booking_waitlist_business_status_idx on public.booking_waitlist(business_id,status,requested_date);
 create unique index if not exists booking_waitlist_active_client_idx
   on public.booking_waitlist(business_id,service_id,coalesce(employee_id,'00000000-0000-0000-0000-000000000000'::uuid),client_id,requested_date)
   where status='waiting';
 alter table public.booking_waitlist enable row level security;
-grant select, insert, update, delete on public.booking_waitlist to authenticated;
+grant select, insert on public.booking_waitlist to authenticated;
+grant update(status) on public.booking_waitlist to authenticated;
 drop policy if exists booking_waitlist_client_insert on public.booking_waitlist;
 create policy booking_waitlist_client_insert on public.booking_waitlist for insert to authenticated
-with check (client_id=(select auth.uid()) and status='waiting'
+with check (client_id=(select auth.uid()) and requested_date >= current_date and status='waiting'
   and exists(select 1 from public.businesses b where b.id=business_id and b.status='approved')
   and exists(select 1 from public.services s where s.id=service_id and s.business_id=booking_waitlist.business_id and s.is_active)
   and (employee_id is null or exists(select 1 from public.employees e join public.employee_services es on es.employee_id=e.id where e.id=booking_waitlist.employee_id and e.business_id=booking_waitlist.business_id and e.is_active and es.service_id=booking_waitlist.service_id)));
 drop policy if exists booking_waitlist_business_read on public.booking_waitlist;
 create policy booking_waitlist_business_read on public.booking_waitlist for select to authenticated
 using (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
-  or public.syncore_has_permission(business_id,'schedule.view'));
+  or public.syncore_has_permission(business_id,'schedule.manage'));
 drop policy if exists booking_waitlist_business_manage on public.booking_waitlist;
 create policy booking_waitlist_business_manage on public.booking_waitlist for update to authenticated
 using (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
@@ -60,6 +60,22 @@ using (exists(select 1 from public.businesses b where b.id=business_id and b.own
 with check (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
   or public.syncore_has_permission(business_id,'schedule.manage'));
 
+
+
+create or replace function public.set_crm_updated_at()
+returns trigger language plpgsql set search_path=public,pg_temp as $crm$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$crm$;
+drop trigger if exists business_client_notes_updated_at on public.business_client_notes;
+create trigger business_client_notes_updated_at before update on public.business_client_notes
+for each row execute function public.set_crm_updated_at();
+drop trigger if exists booking_waitlist_updated_at on public.booking_waitlist;
+create trigger booking_waitlist_updated_at before update on public.booking_waitlist
+for each row execute function public.set_crm_updated_at();
+revoke execute on function public.set_crm_updated_at() from public,anon,authenticated;
 
 create or replace function public.booking_waitlist_snapshot()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $waitlist$
