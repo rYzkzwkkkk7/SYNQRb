@@ -469,7 +469,7 @@ export default function SYNCORE({user}:{user:any}){
         </section>}
 
         {activeModule==='shifts'&&<section className="space-y-4">
-          <SectionTitle code="SHIFT GRAPHS" title="Графики" desc="Таблица смен сотрудников за выбранный период. Часовой пояс бизнеса: "+timezone+"." action={<button type="button" className={secondaryClass} onClick={setCurrentShiftMonth}>Текущий месяц</button>}/>
+          <SectionTitle code="SHIFT GRAPHS" title="Графики" desc={'Таблица смен сотрудников за выбранный период. Часовой пояс бизнеса: '+timezone+'.'} action={<button type="button" className={secondaryClass} onClick={setCurrentShiftMonth}>Текущий месяц</button>}/>
           <article className={cardClass}>
             <div className="grid sm:grid-cols-2 gap-3">
               <DateTimeField label="Начало периода" type="date" value={shiftRangeStart} allowYear onChange={(e:any)=>{setSelectedShiftDay(null);setShiftRangeStart(e.target.value)}}/>
