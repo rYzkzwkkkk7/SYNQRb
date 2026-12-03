@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { sb, run } from './store'
 import { BrandSelect, DateTimeField, Empty, Msg } from './ui'
 import { fromUtcToBusinessTime, todayInZone } from './time.js'
+import { pointsForCompletedBooking, loyaltyBalance, canRedeemPoints } from './business-loyalty.js'
 
 const input='w-full rounded-xl border border-[var(--sc-border)] bg-[var(--sc-panel2)] px-3 py-2.5 text-sm text-[var(--sc-text)] outline-none focus:border-[#155EEF]'
 const primary='rounded-xl bg-[#155EEF] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50'
@@ -82,8 +83,8 @@ export default function SYNCORELoyalty({business,user,bookings,can}:any){
     if(!clientId||!Number.isFinite(value)||value<1)return setMessage('Выберите клиента и укажите целое число баллов больше нуля.')
     const booking=eligibleBookings.find((b:any)=>b.id===bookingId)
     if(bookingId&&!booking)return setMessage('Выберите завершённую запись этого клиента без начисления.')
-    const currentBalance=transactions.filter((t:any)=>t.client_id===clientId).reduce((sum:number,t:any)=>sum+Number(t.amount_points||0),0)
-    if(kind==='redeem'&&value>currentBalance)return setMessage('Недостаточно баллов для списания. Баланс: '+moneyPoints(currentBalance)+'.')
+    const currentBalance=loyaltyBalance(transactions,clientId)
+    if(kind==='redeem'&&!canRedeemPoints(currentBalance,value))return setMessage('Недостаточно баллов для списания. Баланс: '+moneyPoints(currentBalance)+'.')
     const amount=kind==='redeem'?-value:value
     setBusy(true);setMessage('')
     try{

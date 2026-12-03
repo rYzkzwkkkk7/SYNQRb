@@ -59,7 +59,7 @@ with check ((exists(select 1 from public.businesses b where b.id=business_id and
 
 
 create or replace function public.guard_business_loyalty_points()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $loyalty_guard$
+returns trigger language plpgsql security invoker set search_path=public,pg_temp as $loyalty_guard$
 declare
   current_balance bigint;
 begin

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sb } from './store'
+import { todayInZone } from './time.js'
+import { isOfferActive } from './business-loyalty.js'
 
 const rub=(v:any)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(Number(v)||0)
 const offerText=(o:any)=>o.kind==='percent'?'Скидка '+o.value+'%':o.kind==='fixed'?'Скидка '+rub(o.value):'Специальное предложение'
@@ -38,7 +40,7 @@ export default function BusinessLoyalty({db,user}:any){
         {x.transactions.map((t:any)=><div key={t.id} className="mt-2 flex justify-between gap-2 text-xs"><span>{t.reason||'Операция'}</span><b className={t.amount_points>0?'text-[#12B8A6]':'text-red-400'}>{t.amount_points>0?'+':''}{t.amount_points}</b></div>)}
       </article>
     })}
-    {offers.map((o:any)=>{
+    {offers.filter((o:any)=>{const b=db.biz.find((item:any)=>item.id===o.business_id);return isOfferActive(o,todayInZone(b?.timezone||'Europe/Moscow'))}).map((o:any)=>{
       const b=db.biz.find((item:any)=>item.id===o.business_id)
       return <article key={o.id} className="synqr-business-card block">
         <div className="flex flex-wrap items-center justify-between gap-2"><strong>{o.title}</strong><span className="text-xs text-[#12B8A6]">{offerText(o)}</span></div>
