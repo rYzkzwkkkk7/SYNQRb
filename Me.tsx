@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sb, run } from './store'
 import { ImageUpload } from './Upload'
-import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go } from './ui'
+import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go, BrandSelect } from './ui'
 import { todayInZone } from './time.js'
 
 const panel = 'rounded-[26px] border border-[#1E3C70] bg-[linear-gradient(145deg,#0C1C3C,#071329)] text-white shadow-[0_14px_36px_-20px_rgba(0,100,255,.55)]'
@@ -223,7 +223,7 @@ export default function Me({ db, save, user }: any) {
         <Field l="Имя и фамилия" value={f.name} onChange={(e:any)=>setF({...f,name:e.target.value})}/>
         <Field l="Телефон" value={f.phone} onChange={(e:any)=>setF({...f,phone:e.target.value})}/>
         <Field l="Город" value={f.city} onChange={(e:any)=>setF({...f,city:e.target.value})}/>
-        <label className="block text-sm">Видимость профиля<select className={field+' mt-1'} value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Публичный</option><option value="private">Приватный</option></select></label>
+        <label className="block text-sm">Видимость профиля<BrandSelect className={field+' mt-1'} value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Публичный</option><option value="private">Приватный</option></BrandSelect></label>
         <button className={blue} onClick={async()=>{await savePersonal();setSettingsSection(null)}}>Сохранить данные</button><Msg t={m}/>
       </section></div>}
 
