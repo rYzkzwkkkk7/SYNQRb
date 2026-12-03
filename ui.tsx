@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Children, isValidElement, useEffect, useState } from 'react'
 import { IMG } from './assets'
 import { removeEdgeWhiteMatte } from './image-matte.js'
 import { QRCodeCanvas } from 'qrcode.react'
@@ -30,7 +30,53 @@ export const pri = btn + ' bg-gradient-to-r from-brand to-[#2F86FF] text-white s
 export const sec = btn + ' bg-white/80 border border-sky-200 text-ink'
 export const dng = btn + ' bg-red-50 text-red-600'
 export const inp = 'w-full rounded-2xl border border-sky-100 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30'
-export const Field = ({ l, ...p }: any) => <label className="block"><span className="text-xs text-slate-500">{l}</span><input className={inp} {...p} /></label>
+
+const pad2 = (n:number) => String(n).padStart(2,'0')
+const isoToday = () => { const d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()) }
+const dateParts = (v:string) => { const [y,m,d]=(v||isoToday()).slice(0,10).split('-').map(Number); return {year:y||new Date().getFullYear(),month:m||1,day:d||1} }
+const daysInMonth = (year:number,month:number) => new Date(year,month,0).getDate()
+const safeDate = (year:number,month:number,day:number,min?:string) => {
+  const d=year+'-'+pad2(month)+'-'+pad2(Math.min(day,daysInMonth(year,month)))
+  return min && d<min.slice(0,10) ? min.slice(0,10) : d
+}
+function WheelColumn({title,values,value,onPick,format=(v:any)=>String(v)}:any){
+  return <div className="synqr-wheel-column"><span className="synqr-wheel-title">{title}</span><div className="synqr-wheel-list">{values.map((v:any)=><button type="button" key={v} className={'synqr-wheel-item '+(v===value?'is-active':'')} aria-pressed={v===value} onClick={()=>onPick(v)}>{format(v)}</button>)}</div></div>
+}
+export function DateTimeField({label,l,type,value,min,onChange,disabled=false}:any){
+  const [open,setOpen]=useState(false)
+  const [draft,setDraft]=useState(value|| (type==='date'?safeDate(dateParts(min||isoToday()).year,dateParts(min||isoToday()).month,dateParts(min||isoToday()).day,min):'09:00'))
+  useEffect(()=>{if(!open)setDraft(value||(type==='date'?isoToday():'09:00'))},[value,open,type])
+  const isDate=type==='date'
+  const p=isDate?dateParts(draft):null
+  const commit=(next:string)=>{setDraft(next);onChange?.({target:{value:next}})}
+  const shown=isDate?(value?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):'Выбрать дату'):(value||'Выбрать время')
+  return <div className="block min-w-0">
+    <span className="mb-1.5 block text-xs font-semibold synqr-field-label">{label||l}</span>
+    <button type="button" disabled={disabled} className="synqr-datetime-trigger" onClick={()=>setOpen(true)}><span>{shown}</span><span className="synqr-datetime-icon">{isDate?'▦':'◷'}</span></button>
+    {open&&<div className="synqr-brand-modal-backdrop" onClick={()=>setOpen(false)}>
+      <section className="synqr-brand-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
+        <header className="synqr-brand-modal-header"><div><small>SYNQR · {isDate?'DATE':'TIME'}</small><h2>{isDate?'Выбор даты':'Выбор времени'}</h2></div><button type="button" aria-label="Закрыть" onClick={()=>setOpen(false)}>✕</button></header>
+        {isDate&&p?<div className="synqr-wheel-grid"><WheelColumn title="МЕСЯЦ" values={Array.from({length:12},(_,i)=>i+1)} value={p.month} format={(v:number)=>pad2(v)} onPick={(m:number)=>commit(safeDate(p.year,m,p.day,min))}/><WheelColumn title="ДЕНЬ" values={Array.from({length:daysInMonth(p.year,p.month)},(_,i)=>i+1)} value={p.day} format={(v:number)=>pad2(v)} onPick={(d:number)=>commit(safeDate(p.year,p.month,d,min))}/></div>:<div className="synqr-wheel-grid"><WheelColumn title="ЧАСЫ" values={Array.from({length:24},(_,i)=>i)} value={Number((draft||'09:00').slice(0,2))} format={pad2} onPick={(h:number)=>commit(pad2(h)+':'+(draft||'09:00').slice(3,5))}/><WheelColumn title="МИНУТЫ" values={Array.from({length:60},(_,i)=>i)} value={Number((draft||'09:00').slice(3,5))} format={pad2} onPick={(m:number)=>commit((draft||'09:00').slice(0,2)+':'+pad2(m))}/></div>}
+        <div className="synqr-brand-modal-actions"><button type="button" className="synqr-brand-btn secondary" onClick={()=>setOpen(false)}>Отмена</button><button type="button" className="synqr-brand-btn primary" onClick={()=>{onChange?.({target:{value:draft}});setOpen(false)}}>Выбрать</button></div>
+      </section>
+    </div>}
+  </div>
+}
+export function BrandSelect({value,onChange,options,children,className='',disabled=false,placeholder}:any){
+  const [open,setOpen]=useState(false)
+  const items=options||Children.toArray(children).filter((child:any)=>isValidElement(child)).map((child:any)=>({value:String(child.props.value??child.props.children),label:child.props.children,disabled:child.props.disabled}))
+  const selected=items.find((item:any)=>String(item.value)===String(value))
+  return <div className="synqr-select-root">
+    <button type="button" disabled={disabled} className={'synqr-select-trigger '+className} aria-haspopup="listbox" aria-expanded={open} onClick={()=>setOpen(!open)}><span className="truncate">{selected?.label??placeholder??'Выбрать'}</span><span className="synqr-select-chevron">⌄</span></button>
+    {open&&<><button type="button" aria-label="Закрыть список" className="synqr-select-dismiss" onClick={()=>setOpen(false)}/><div className="synqr-select-menu" role="listbox">{items.map((item:any)=><button type="button" role="option" aria-selected={String(item.value)===String(value)} disabled={item.disabled} key={String(item.value)} className={'synqr-select-option '+(String(item.value)===String(value)?'is-active':'')} onClick={()=>{onChange?.({target:{value:item.value}});setOpen(false)}}>{item.label}</button>)}</div></>}
+  </div>
+}
+export function BrandConfirm({open,title='Подтвердите действие',message,onCancel,onConfirm,confirmText='Подтвердить'}:any){
+  if(!open)return null
+  return <div className="synqr-brand-modal-backdrop" onClick={onCancel}><section className="synqr-brand-modal synqr-brand-confirm" role="alertdialog" aria-modal="true" onClick={e=>e.stopPropagation()}><header className="synqr-brand-modal-header"><div><small>SYNQR · CONFIRM</small><h2>{title}</h2></div><button type="button" aria-label="Закрыть" onClick={onCancel}>✕</button></header><p>{message}</p><div className="synqr-brand-modal-actions"><button className="synqr-brand-btn secondary" onClick={onCancel}>Отмена</button><button className="synqr-brand-btn primary" onClick={onConfirm}>{confirmText}</button></div></section></div>
+}
+
+export const Field = ({ l, ...p }: any) => p.type === 'date' || p.type === 'time' ? <DateTimeField label={l} {...p} /> : <label className="block"><span className="text-xs text-slate-500">{l}</span><input className={inp} {...p} /></label>
 export const Area = ({ l, ...p }: any) => <label className="block"><span className="text-xs text-slate-500">{l}</span><textarea className={inp} rows={3} {...p} /></label>
 export const Pill = ({ on, ...p }: any) => <button {...p} className={'px-3 py-1.5 rounded-full text-sm whitespace-nowrap ' + (on ? 'bg-brand text-white' : 'bg-white border border-slate-200')} />
 export const Badge = ({ t }: any) => <span className="text-xs px-2 py-1 rounded-full bg-slate-100 h-fit whitespace-nowrap">{t}</span>
