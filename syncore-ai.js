@@ -112,7 +112,7 @@ export function buildBusinessInsights({business={},bookings=[],services=[],emplo
 export function answerBusinessQuestion(question,analysis){
   const q=String(question||'').toLowerCase(),m=analysis?.metrics||{}
   if(!q.trim())return 'Напишите вопрос о загрузке, клиентах, услугах или финансовых показателях.'
-  if(/загруз|свобод|занят|мощност/.test(q)){
+  if(/загруз|загруж|свобод|занят|мощност/.test(q)){
     return m.utilizationPct===null||m.utilizationPct===undefined?'Для расчёта загрузки сначала задайте рабочие дни и часы бизнеса.':'Загрузка за период — '+m.utilizationPct+'%. Занято '+Math.round((m.bookedMinutes||0)/60)+' ч из '+Math.round((m.capacityMinutes||0)/60)+' ч доступного времени. '+(m.utilizationPct<50?'Есть запас для привлечения записей в менее загруженные дни.':m.utilizationPct>=80?'Проверьте, не перегружены ли специалисты в пиковые часы.':'Сохраняйте текущий баланс и следите за отменами.')
   }
   if(/отмен|неяв|пропуск|срыв|теряем|потер/.test(q))return 'Отмены и отклонённые записи: '+(m.cancellationRate??'н/д')+'%. Неявки: '+(m.noShowRate??'н/д')+'%. '+((m.noShowRate||0)>=8?'Усильте напоминания и подтверждение записи.':'Сравнивайте причины отмен по дням и услугам.')

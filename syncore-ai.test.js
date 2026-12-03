@@ -30,4 +30,5 @@ test('reports invalid ranges and provides a useful answer for no data',()=>{
   assert.match(buildBusinessInsights({business,start:'2026-12-10',end:'2026-12-01'}).error,/период/)
   const result=buildBusinessInsights({business,employees,bookings:[],start:'2026-12-07',end:'2026-12-07'})
   assert.match(answerBusinessQuestion('Как загружено расписание?',result),/Загрузка за период/)
+  assert.match(answerBusinessQuestion('Где теряем записи?',result),/Отмены и отклонённые записи/)
 })
