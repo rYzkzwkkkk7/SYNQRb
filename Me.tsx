@@ -13,6 +13,7 @@ export default function Me({ db, save, user }: any) {
   const [tab, setTab] = useState('profile')
   const [settings, setSettings] = useState(false)
   const [hasSyncoreAccess, setHasSyncoreAccess] = useState(false)
+  const [businessMemberships, setBusinessMemberships] = useState<any[]>([])
   const [settingsSection, setSettingsSection] = useState<string|null>(null)
   const [syModal, setSyModal] = useState(false)
   const [syname, setSyname] = useState('')
@@ -56,12 +57,25 @@ export default function Me({ db, save, user }: any) {
   useEffect(() => { loadMember() }, [user.id])
   useEffect(() => {
     let alive = true
-    const checkSyncoreAccess = async () => {
-      if (!sb) return
-      const { data, error } = await sb.from('syncore_members').select('business_id').eq('user_id', user.id).eq('status', 'active').limit(1)
-      if (alive && !error) setHasSyncoreAccess(!!data?.length)
+    const loadBusinessMemberships = async () => {
+      if (!sb) { setBusinessMemberships([]); setHasSyncoreAccess(false); return }
+      const { data, error } = await sb.from('syncore_members').select('business_id,user_id,employee_id,role,status,created_at').eq('user_id', user.id).eq('status', 'active').order('created_at', { ascending: false })
+      if (!alive) return
+      if (error) { setBusinessMemberships([]); setHasSyncoreAccess(false); return }
+      const rows = data || []
+      setHasSyncoreAccess(rows.length > 0)
+      const businessIds = Array.from(new Set(rows.map((x: any) => x.business_id)))
+      const employeeIds = Array.from(new Set(rows.map((x: any) => x.employee_id).filter(Boolean)))
+      const [businessResult, employeeResult] = await Promise.all([
+        businessIds.length ? sb.from('businesses').select('id,name,slug,city,image_url,status').in('id', businessIds) : Promise.resolve({ data: [], error: null } as any),
+        employeeIds.length ? sb.from('employees').select('id,business_id,name,photo,is_active').in('id', employeeIds) : Promise.resolve({ data: [], error: null } as any)
+      ])
+      if (!alive) return
+      const businessById = new Map((businessResult.data || []).map((x: any) => [x.id, x]))
+      const employeeById = new Map((employeeResult.data || []).map((x: any) => [x.id, x]))
+      setBusinessMemberships(rows.map((membership: any) => ({ ...membership, business: businessById.get(membership.business_id) || null, employee: employeeById.get(membership.employee_id) || null })))
     }
-    checkSyncoreAccess()
+    loadBusinessMemberships()
     return () => { alive = false }
   }, [user.id])
 
@@ -77,6 +91,8 @@ export default function Me({ db, save, user }: any) {
     if (sb) {
       const { error } = await sb.from('profiles').update({ full_name: f.name.trim(), phone: f.phone, city: f.city }).eq('id', user.id)
       if (error) return setM(error.message)
+      const { error: visibilityError } = await sb.from('member_profiles').update({ visibility, updated_at: new Date().toISOString() }).eq('user_id', user.id)
+      if (visibilityError) return setM(visibilityError.message)
     }
     setM('Профиль сохранён')
   }
@@ -147,6 +163,7 @@ export default function Me({ db, save, user }: any) {
             <div className="synqr-profile-online"><span /> Онлайн</div>
             {bio ? <button type="button" className="synqr-profile-bio" onClick={() => { setEditNameDraft(displayName || user.name || ''); setEditBioDraft(bio); setEditProfile(true) }}>{bio}</button> : <button type="button" className="synqr-profile-bio muted" onClick={() => { setEditNameDraft(displayName || user.name || ''); setEditBioDraft(''); setEditProfile(true) }}>Добавить описание профиля</button>}
             <span className={'synqr-role-pill '+roleTone}>{roleLabel}</span>
+            {businessMemberships.some((x:any)=>x.role==='specialist' && x.employee?.is_active === true) && <span className="synqr-role-pill specialist">Специалист SYNQR</span>}
           </div>
         </section>
 
@@ -171,6 +188,23 @@ export default function Me({ db, save, user }: any) {
             {user.role === 'BUSINESS' && <a href="#/cab/manage" className="synqr-business-manage" aria-label={'Управлять бизнесом '+b.name} title="Настройки и управление бизнесом">⚙</a>}
           </div>) : <div className="synqr-profile-empty-business">Пока нет привязанных бизнесов · <a href="#/auth/business">Создать бизнес</a></div>}
         </section>
+
+        {businessMemberships.length > 0 && <section className="synqr-profile-businesses synqr-specialist-memberships">
+          <div className="synqr-business-heading"><span className="synqr-business-link-icon">✦</span><span><strong>Профессиональная деятельность</strong><small>{businessMemberships.length} активных подключений к бизнесам</small></span></div>
+          {businessMemberships.map((membership:any) => {
+            const business = membership.business, employee = membership.employee
+            const roleName = membership.role === 'specialist' ? 'Специалист' : membership.role === 'manager' ? 'Управляющий' : membership.role === 'accountant' ? 'Бухгалтер' : membership.role === 'scheduler' ? 'Администратор расписания' : 'Участник команды'
+            return <div key={membership.business_id} className="synqr-business-card synqr-specialist-membership-card">
+              <a href={business?.slug ? '#/b/'+business.slug : '#/syncore'} className="synqr-business-card-link">
+                <span className="synqr-business-thumb">{business?.image_url ? <img src={business.image_url} alt="" /> : <b>{business?.name?.slice(0,1) || 'S'}</b>}</span>
+                <span className="synqr-business-info"><strong>{business?.name || 'Бизнес SYNQR'}</strong><small>{business?.city || 'Город не указан'}</small><small className="synqr-business-state"><i />{roleName}{employee?.name ? ' · '+employee.name : ''}</small></span>
+                <span className="synqr-business-arrow">›</span>
+              </a>
+              {membership.role === 'specialist' && membership.employee?.is_active === true && syname && visibility === 'public' && <a className="synqr-specialist-profile-link" href={'#/u/'+syname}>Мой профиль специалиста ↗</a>}
+            </div>
+          })}
+          {businessMemberships.some((x:any)=>x.role==='specialist') && (!syname || visibility !== 'public' || businessMemberships.some((x:any)=>x.role==='specialist' && (!x.employee || !x.employee.is_active))) && <p className="synqr-specialist-profile-hint">Для публичной карточки нужен открытый SYNAME и активная карточка сотрудника в бизнесе. Регистрация остаётся обычной — статус специалиста появляется только после принятия приглашения от бизнеса.</p>}
+        </section>}
 
         <section className="synqr-profile-actions-grid">
           <button onClick={() => goTab('fav')}><b>☆</b><span>Избранное</span><small>({favs.length})</small></button>

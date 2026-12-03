@@ -77,8 +77,8 @@ export default function Cab({ db, save, user }: any) {
   const tabs = [['dash', 'Обзор'], ['profile', 'Бизнес'], ['svc', 'Услуги'], ['sched', 'Расписание'], ['team', 'Команда'], ['bk', 'Записи'], ['qr', 'QR'], ['plan', 'Тариф'], ['support', 'Поддержка']]
   return <>
     <a href="#/cab" className="synqr-cab-back" aria-label="Закрыть управление бизнесом" title="Закрыть">←</a>
-    <section className="overflow-hidden rounded-[28px] border border-blue-100 bg-white shadow-[0_14px_34px_-22px_rgba(21,94,239,.4)]">
-      <div role="button" tabIndex={0} onClick={()=>{setTab('profile');setSectionOpen(true)}} onKeyDown={e=>{if(e.key==='Enter'){setTab('profile');setSectionOpen(true)}}} className="relative h-36 sm:h-48 cursor-pointer bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
+    <section className="synqr-cab-business-profile overflow-hidden rounded-[28px] border border-blue-100 bg-white shadow-[0_14px_34px_-22px_rgba(21,94,239,.4)]">
+      <div role="button" tabIndex={0} onClick={()=>{setTab('profile');setSectionOpen(true)}} onKeyDown={e=>{if(e.key==='Enter'){setTab('profile');setSectionOpen(true)}}} className="synqr-cab-business-cover relative h-36 sm:h-48 cursor-pointer bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
         {mine.banner && <img src={mine.banner} alt="" className="h-full w-full object-cover"/>}
         <div className="absolute inset-0 bg-gradient-to-t from-[#020B2B]/75 to-transparent"/>
         

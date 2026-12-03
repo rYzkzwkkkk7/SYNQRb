@@ -11,9 +11,21 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const [section, setSection] = useState('services'), [bookingOpen, setBookingOpen] = useState(false)
   const [hideBusy, setHideBusy] = useState(false)
   const [ownerFrozenRemote, setOwnerFrozenRemote] = useState(false), [ownerStatusReady, setOwnerStatusReady] = useState(false)
+  const [specialistProfiles, setSpecialistProfiles] = useState<any[]>([])
   useEffect(() => { trackView(slug, src === 'qr' ? 'qr' : 'link') }, [slug])
   useEffect(() => { setDate(todayInZone(b?.timezone || 'Europe/Moscow')); setTime('') }, [b?.id, b?.timezone])
   useEffect(() => { if (!sb || !b?.owner) { setOwnerStatusReady(true); return }; setOwnerStatusReady(false); sb.from('account_public_status').select('is_frozen,frozen_until').eq('user_id', b.owner).maybeSingle().then(({data}: any) => { setOwnerFrozenRemote(!!data?.is_frozen && (!data.frozen_until || new Date(data.frozen_until) > new Date())); setOwnerStatusReady(true) }, () => setOwnerStatusReady(true)) }, [b?.owner])
+  useEffect(() => {
+    let live = true
+    const loadSpecialists = async () => {
+      if (!sb || !b?.id) { setSpecialistProfiles([]); return }
+      const { data, error } = await sb.rpc('get_public_specialist_profiles', { p_user_id: null, p_business_id: b.id })
+      if (!live) return
+      setSpecialistProfiles(error ? [] : data || [])
+    }
+    loadSpecialists()
+    return () => { live = false }
+  }, [b?.id])
   if (!b || (b.status !== 'approved' && b.owner !== user?.id && user?.role !== 'ADMIN')) return <Empty t="Бизнес не найден или ещё не опубликован." />
   const link = location.origin + location.pathname + '#/b/' + b.slug
   const emps = svc ? b.employees.filter((e: any) => e.active && e.svc.includes(svc.id)) : []
@@ -61,13 +73,13 @@ export default function Biz({ db, save, user, slug, src }: any) {
   const address = [b.city,b.addr].filter(Boolean).join(', ')
   const gallery = [b.img, ...b.employees.filter((e:any)=>e.active && e.photo).map((e:any)=>e.photo)].filter(Boolean)
   return <div className="synqr-business-public mx-auto w-full max-w-6xl space-y-4 rounded-[30px] p-3 sm:p-5" data-theme={document.documentElement.dataset.synqrTheme || 'dark'}>
-    <section className="overflow-hidden rounded-[26px] border border-blue-900 bg-[#061633]">
-      <div className="relative h-44 sm:h-60 bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
+    <section className="synqr-business-hero overflow-hidden rounded-[26px] border border-blue-900 bg-[#061633]">
+      <div className="synqr-business-cover relative h-44 sm:h-60 bg-gradient-to-br from-[#064BFF] to-[#020B2B]">
         {b.banner && <img src={b.banner} alt={b.name+' — обложка'} className="h-full w-full object-cover"/>}
         <div className="absolute inset-0 bg-gradient-to-t from-[#020B2B] via-[#020B2B]/15 to-transparent"/>
         <div className="absolute bottom-3 left-4 flex items-end gap-3">
           <div className="h-20 w-20 overflow-hidden rounded-2xl border-2 border-cyan-300 bg-[#0A2250] shadow-xl">{b.img ? <img src={b.img} alt="" className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-3xl font-black">{b.name[0]}</div>}</div>
-          <div className="pb-1"><div className="text-[10px] font-bold tracking-[.2em] text-cyan-300">SYNQR BUSINESS</div><h1 className="text-xl sm:text-2xl font-black">{b.name}</h1><div className="text-xs text-slate-300">{b.cat} · {b.city}</div>{ownerFrozen && <div className="mt-1 inline-flex rounded-full border border-cyan-300/40 bg-blue-950/70 px-3 py-1 text-xs font-bold text-cyan-200">❄ Заморожен</div>}</div>
+          <div className="pb-1"><div className="text-[10px] font-bold tracking-[.2em] text-cyan-300">SYNQR BUSINESS</div><h1 className="synqr-business-title text-xl sm:text-2xl font-black">{b.name}</h1><div className="synqr-business-subtitle text-xs text-slate-300">{b.cat} · {b.city}</div>{ownerFrozen && <div className="mt-1 inline-flex rounded-full border border-cyan-300/40 bg-blue-950/70 px-3 py-1 text-xs font-bold text-cyan-200">❄ Заморожен</div>}</div>
         </div>
       </div>
       <div className="synqr-business-content space-y-3 p-4">
@@ -84,21 +96,36 @@ export default function Biz({ db, save, user, slug, src }: any) {
           <a href={address ? 'https://maps.google.com/?q='+encodeURIComponent(address) : '#'} target="_blank" rel="noreferrer" className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs synqr-business-action-label"><span className="block text-xl text-cyan-300">⌖</span>Адрес</a>
           <button onClick={share} className="rounded-2xl border border-blue-800 bg-[#0B1E42] p-3 text-center text-xs synqr-business-action-label"><span className="block text-xl text-cyan-300">↗</span>Поделиться</button>
         </div>
-        <button onClick={()=>setBookingOpen(true)} disabled={bookingPaused} className="w-full rounded-2xl bg-gradient-to-r from-[#064BFF] to-[#00AEEF] py-4 font-black text-white shadow-[0_12px_30px_-14px_#008BFF] disabled:opacity-40">▦ Записаться</button>
+        <button onClick={()=>setBookingOpen(true)} disabled={bookingPaused} className="synqr-business-booking-cta w-full rounded-2xl bg-gradient-to-r from-[#064BFF] to-[#00AEEF] py-4 font-black text-white shadow-[0_12px_30px_-14px_#008BFF] disabled:opacity-40">▦ Записаться</button>
       </div>
     </section>
-    <div className="flex gap-2 overflow-x-auto rounded-2xl border border-blue-900 bg-[#061633] p-2">
+    <div className="synqr-business-tabs flex gap-2 overflow-x-auto rounded-2xl border border-blue-900 bg-[#061633] p-2">
       {([['services','Услуги'],['team','О команде'],['reviews','Отзывы'],['gallery','Галерея']] as any[]).map(([k,l])=><button key={k} onClick={()=>setSection(k)} className={'shrink-0 rounded-xl px-4 py-2 text-sm font-semibold '+(section===k?'bg-blue-600 text-white':'text-slate-300')}>{l}</button>)}
     </div>
-    {section==='services' && <section className="space-y-3">
+    {section==='services' && <section className="synqr-business-section space-y-3">
       <h2 className="font-bold">Услуги</h2>
       {b.services.filter((s:any)=>s.active).length===0 && <div className="rounded-2xl bg-[#0B1E42] p-4 text-sm text-slate-400">Услуги пока не добавлены.</div>}
-      {b.services.filter((s:any)=>s.active).map((s:any)=><button key={s.id} onClick={()=>pick(s)} className={'flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left '+(svc?.id===s.id?'border-cyan-400 bg-blue-900/60':'border-blue-900 bg-[#081A39]')}><span><b>{s.name}</b><span className="mt-1 block text-xs text-slate-400">{s.min} мин{s.desc?' · '+s.desc:''}</span></span><b className="whitespace-nowrap text-cyan-200">{rub(s.price)}</b></button>)}
+      {b.services.filter((s:any)=>s.active).map((s:any)=><button key={s.id} onClick={()=>pick(s)} className={'synqr-business-service-card flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left '+(svc?.id===s.id?'border-cyan-400 bg-blue-900/60':'border-blue-900 bg-[#081A39]')}><span><b>{s.name}</b><span className="mt-1 block text-xs text-slate-400">{s.min} мин{s.desc?' · '+s.desc:''}</span></span><b className="whitespace-nowrap text-cyan-200">{rub(s.price)}</b></button>)}
       <PromoList db={db} bizId={b.id} />
     </section>}
-    {section==='team' && <section className="grid grid-cols-2 gap-3">{b.employees.filter((e:any)=>e.active).map((e:any)=><div key={e.id} className="rounded-2xl border border-blue-900 bg-[#081A39] p-3 text-center"><div className="mx-auto mb-2 h-20 w-20 overflow-hidden rounded-full bg-blue-900">{e.photo&&<img src={e.photo} className="h-full w-full object-cover"/>}</div><b>{e.name}</b><div className="text-xs text-slate-400">Специалист</div></div>)}{!b.employees.some((e:any)=>e.active)&&<p className="text-sm text-slate-400">Информация о команде появится позже.</p>}</section>}
-    {section==='reviews' && <section className="space-y-3"><h2 className="font-bold">Отзывы</h2>{revs.length===0&&<p className="text-sm text-slate-400">Отзывов пока нет.</p>}{revs.map((x:any)=><div key={x.id} className="rounded-2xl border border-blue-900 bg-[#081A39] p-4 text-sm"><b>{x.clientName}</b> <Stars n={x.rating}/><div className="text-xs text-slate-500">{fmtD(x.date)}</div><p className="mt-2 text-slate-200">{x.text}</p></div>)}{canReview&&<div className="space-y-2 rounded-2xl border border-blue-900 bg-[#081A39] p-4"><div className="flex gap-1">{[1,2,3,4,5].map(n=><Pill key={n} on={rv.rating===n} onClick={()=>setRv({...rv,rating:n})}>{n}★</Pill>)}</div><Area l="Ваш отзыв" value={rv.text} onChange={(e:any)=>setRv({...rv,text:e.target.value})}/><Msg t={rm}/><button className={pri} onClick={sendReview}>Отправить отзыв</button></div>}</section>}
-    {section==='gallery' && <section className="grid grid-cols-2 gap-2">{gallery.map((src:string,i:number)=><img key={i} src={src} className="aspect-square w-full rounded-2xl object-cover"/>)}{!gallery.length&&<p className="text-sm text-slate-400">Фотографии пока не добавлены.</p>}</section>}
+    {section==='team' && <section className="synqr-business-section grid grid-cols-2 gap-3">
+      {b.employees.filter((e:any)=>e.active).map((e:any)=>{
+        const linkedProfile = specialistProfiles.find((p:any)=>p.employee_id===e.id)
+        const content = <>
+          <div className="synqr-business-team-avatar">{(linkedProfile?.avatar_url || e.photo) ? <img src={linkedProfile?.avatar_url || e.photo} alt="" /> : <span>{(linkedProfile?.display_name || e.name)?.slice(0,1)?.toUpperCase()}</span>}</div>
+          <b>{linkedProfile?.display_name || e.name}</b>
+          <div className="text-xs synqr-business-team-role">{linkedProfile ? 'Специалист SYNQR' : 'Специалист команды'}</div>
+          {linkedProfile?.syname && <small className="synqr-business-team-syname">@{linkedProfile.syname}</small>}
+          {linkedProfile?.services?.length > 0 && <small className="synqr-business-team-services">{linkedProfile.services.map((s:any)=>s.name).filter(Boolean).join(' · ')}</small>}
+        </>
+        return linkedProfile
+          ? <a key={e.id} href={'#/u/'+linkedProfile.syname} className="synqr-business-team-card">{content}<span className="synqr-business-team-open">Профиль специалиста ↗</span></a>
+          : <div key={e.id} className="synqr-business-team-card">{content}</div>
+      })}
+      {!b.employees.some((e:any)=>e.active)&&<p className="text-sm text-slate-400">Информация о команде появится позже.</p>}
+    </section>}
+    {section==='reviews' && <section className="synqr-business-section space-y-3"><h2 className="font-bold">Отзывы</h2>{revs.length===0&&<p className="text-sm text-slate-400">Отзывов пока нет.</p>}{revs.map((x:any)=><div key={x.id} className="synqr-business-review-card rounded-2xl border border-blue-900 bg-[#081A39] p-4 text-sm"><b>{x.clientName}</b> <Stars n={x.rating}/><div className="text-xs text-slate-500">{fmtD(x.date)}</div><p className="mt-2 text-slate-200">{x.text}</p></div>)}{canReview&&<div className="space-y-2 rounded-2xl border border-blue-900 bg-[#081A39] p-4"><div className="flex gap-1">{[1,2,3,4,5].map(n=><Pill key={n} on={rv.rating===n} onClick={()=>setRv({...rv,rating:n})}>{n}★</Pill>)}</div><Area l="Ваш отзыв" value={rv.text} onChange={(e:any)=>setRv({...rv,text:e.target.value})}/><Msg t={rm}/><button className={pri} onClick={sendReview}>Отправить отзыв</button></div>}</section>}
+    {section==='gallery' && <section className="synqr-business-section grid grid-cols-2 gap-2">{gallery.map((src:string,i:number)=><img key={i} src={src} className="aspect-square w-full rounded-2xl object-cover"/>)}{!gallery.length&&<p className="text-sm text-slate-400">Фотографии пока не добавлены.</p>}</section>}
     {bookingOpen && <div className="synqr-booking-modal-backdrop" onClick={()=>setBookingOpen(false)}>
       <section className="synqr-booking-modal" role="dialog" aria-modal="true" aria-labelledby="synqr-booking-title" onClick={e=>e.stopPropagation()}>
         <header><div><small>SYNQR · BOOKING</small><h2 id="synqr-booking-title">Онлайн-запись</h2><p>{b.name}</p></div><button type="button" aria-label="Закрыть окно" onClick={()=>setBookingOpen(false)}>✕</button></header>
