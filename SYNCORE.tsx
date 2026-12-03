@@ -277,7 +277,7 @@ export default function SYNCORE({user}:{user:any}){
   const completedBookings=data.bookings.filter((x:any)=>x.status==='done')
   const upcoming=data.bookings.filter((x:any)=>['pending','confirmed'].includes(x.status)&&new Date(x.starts_at)>=new Date()).sort((a:any,b:any)=>a.starts_at.localeCompare(b.starts_at)).slice(0,8)
   const lowStock=data.inventory.filter((x:any)=>Number(x.quantity)<=Number(x.min_quantity))
-  const getShiftStatus=(employeeId:string,date:string)=>resolveShiftStatus(date,activeBusiness?.days||[1,2,3,4,5,6],shiftRows,employeeId)
+  const getShiftStatus=(employeeId:string,date:string)=>resolveShiftStatus(date,shiftRows,employeeId)
   const selectedShiftBookings=useMemo(()=>{
     if(!selectedShiftDay)return []
     return shiftBookings.filter((booking:any)=>booking.employee_id===selectedShiftDay.employee.id&&fromUtcToBusinessTime(booking.starts_at,timezone).date===selectedShiftDay.date)
@@ -310,7 +310,7 @@ export default function SYNCORE({user}:{user:any}){
   const selectedShiftTotal=selectedShiftDone.reduce((sum:number,b:any)=>sum+Number(b.price_rub||0),0)
   const selectedShiftEmployee=selectedShiftDay?.employee
   const selectedShiftDateLabel=selectedShiftDay?shiftDayParts(selectedShiftDay.date).long:''
-  const selectedShiftStatusLabel=selectedShiftStatus==='paid'?'Оплачено':selectedShiftStatus==='unpaid'?'Не оплачено':selectedShiftStatus==='absent'?'Отсутствовал':'Не задан'
+  const selectedShiftStatusLabel=selectedShiftStatus==='paid'?'Оплачено':selectedShiftStatus==='unpaid'?'Не оплачено':selectedShiftStatus==='absent'?'Отсутствовал':'Не отмечено'
   const selectedShiftStatusSymbol=shiftStatusSymbol(selectedShiftStatus)||'—'
   const selectedPeriod=data.periods.find((p:any)=>p.id===selectedPeriodId)||data.periods[0]
   const selectedPeriodItems=data.payroll.filter((x:any)=>x.period_id===selectedPeriod?.id)
@@ -492,7 +492,7 @@ export default function SYNCORE({user}:{user:any}){
                   </tr></thead>
                   <tbody>{activeEmployees.map((employee:any)=><tr key={employee.id}>
                     <th scope="row" className="employee-col"><div className="syn-core-shift-employee-wrap"><span className="syn-core-shift-employee">{employee.photo?<img src={employee.photo} alt=""/>:employee.name.slice(0,1).toUpperCase()}</span><span className="min-w-0"><strong className="block truncate">{employee.name}</strong><small className="syn-core-muted">{employee.open_time&&employee.close_time?employee.open_time+'–'+employee.close_time:'Общий график'}</small></span></div></th>
-                    {shiftDates.map(date=>{const status=getShiftStatus(employee.id,date);const symbol=shiftStatusSymbol(status);return <td key={date}><button type="button" className={'syn-core-shift-cell '+(status?'is-'+status:'is-empty')} aria-label={employee.name+', '+shiftDayParts(date).long+': '+(status==='paid'?'оплачено':status==='unpaid'?'не оплачено':status==='absent'?'отсутствовал':'без смены')} onClick={()=>setSelectedShiftDay({employee,date})}><span>{symbol||'·'}</span></button></td>})}
+                    {shiftDates.map(date=>{const status=getShiftStatus(employee.id,date);const symbol=shiftStatusSymbol(status);return <td key={date}><button type="button" className={'syn-core-shift-cell '+(status?'is-'+status:'is-empty')} aria-label={employee.name+', '+shiftDayParts(date).long+': '+(status==='paid'?'оплачено':status==='unpaid'?'не оплачено':status==='absent'?'отсутствовал':'не отмечено')} onClick={()=>setSelectedShiftDay({employee,date})}><span>{symbol||'·'}</span></button></td>})}
                   </tr>)}</tbody>
                 </table>
               </div>
@@ -503,7 +503,7 @@ export default function SYNCORE({user}:{user:any}){
               </div>
             </>:<div className="p-5"><Empty>В этом бизнесе пока нет активных сотрудников.</Empty></div>}
           </article>}
-          <p className="syn-core-muted text-xs">Для рабочих дней без отдельной отметки автоматически показывается «−». Выходные остаются пустыми. Отметки фиксируют статус оплаты смены сотруднику и не выполняют денежный перевод.</p>
+          <p className="syn-core-muted text-xs">Каждый день отмечается отдельно для каждого сотрудника владельцем или администратором: «+» — выплачено, «−» — не выплачено, «Н» — отсутствовал. Пустая ячейка означает, что статус ещё не установлен. Отметки не выполняют денежный перевод.</p>
           {selectedShiftDay&&<div className="syn-core-shift-overlay" onClick={()=>setSelectedShiftDay(null)}>
             <section className="syn-core-shift-modal" role="dialog" aria-modal="true" aria-labelledby="syn-core-shift-title" onClick={e=>e.stopPropagation()}>
               <header className="syn-core-shift-modal-header"><div><small>SYNQR · SHIFT DETAILS</small><h2 id="syn-core-shift-title">{selectedShiftEmployee?.name} · {selectedShiftDateLabel}</h2></div><button type="button" aria-label="Закрыть" onClick={()=>setSelectedShiftDay(null)}>×</button></header>
@@ -513,7 +513,7 @@ export default function SYNCORE({user}:{user:any}){
                   <button type="button" disabled={busy} className="is-unpaid" onClick={()=>saveShiftStatus('unpaid')}>− Не оплачено</button>
                   <button type="button" disabled={busy} className="is-paid" onClick={()=>saveShiftStatus('paid')}>+ Оплачено</button>
                   <button type="button" disabled={busy} className="is-absent" onClick={()=>saveShiftStatus('absent')}>Н Отсутствовал</button>
-                </div>:<p className="syn-core-muted text-xs">Для изменения статуса нужно право управления расписанием.</p>}
+                </div>:<p className="syn-core-muted text-xs">Изменять отметки может владелец или администратор с правом управления расписанием.</p>}
               </div>
               <div className="syn-core-shift-detail-section">
                 <div className="flex flex-wrap items-center justify-between gap-2"><h3>Выполненные услуги</h3><strong className="text-[#12B8A6]">{rub(selectedShiftTotal)}</strong></div>
