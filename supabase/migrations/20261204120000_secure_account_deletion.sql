@@ -67,6 +67,8 @@ begin
     execute format('delete from %I.%I where %I = $1', r.table_schema, r.table_name, r.column_name)
     using p_target_user;
   end loop;
+  insert into public.admin_logs(message, actor)
+  values ('Удалён аккаунт ' || p_target_user::text || '; удалено бизнесов: ' || cardinality(v_business_ids)::text, v_actor);
   delete from public.profiles where id = p_target_user;
 end;
 $$;
