@@ -163,12 +163,12 @@ begin
       return new;
     end if;
   else
-    v_repeat_booking := current_setting('app.syncore_repeat_booking',true)='true';
+    v_repeat_booking := coalesce(current_setting('app.syncore_repeat_booking',true),'')='true';
     if auth.uid() is null then
       raise exception 'Запись можно создать только из авторизованной сессии';
     end if;
     if new.client_id is distinct from auth.uid() then
-      if not v_repeat_booking or not public.syncore_has_permission(new.business_id,'schedule.manage') then
+      if not v_repeat_booking or not (exists(select 1 from public.businesses b where b.id=new.business_id and b.owner_id=auth.uid()) or public.syncore_has_permission(new.business_id,'schedule.manage')) then
         raise exception 'Запись можно создать только от своего аккаунта или через разрешённое действие SYNCORE';
       end if;
     end if;
