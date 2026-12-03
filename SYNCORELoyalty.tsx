@@ -81,6 +81,8 @@ export default function SYNCORELoyalty({business,user,bookings,can}:any){
     if(!clientId||!Number.isFinite(value)||value<1)return setMessage('Выберите клиента и укажите целое число баллов больше нуля.')
     const booking=eligibleBookings.find((b:any)=>b.id===bookingId)
     if(bookingId&&!booking)return setMessage('Выберите завершённую запись этого клиента без начисления.')
+    const currentBalance=transactions.filter((t:any)=>t.client_id===clientId).reduce((sum:number,t:any)=>sum+Number(t.amount_points||0),0)
+    if(kind==='redeem'&&value>currentBalance)return setMessage('Недостаточно баллов для списания. Баланс: '+moneyPoints(currentBalance)+'.')
     const amount=kind==='redeem'?-value:value
     setBusy(true);setMessage('')
     try{

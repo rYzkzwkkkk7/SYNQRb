@@ -54,7 +54,7 @@ drop policy if exists business_loyalty_transactions_manage on public.business_lo
 create policy business_loyalty_transactions_manage on public.business_loyalty_transactions for insert to authenticated
 with check ((exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
   or public.syncore_has_permission(business_id,'loyalty.manage')) and created_by=(select auth.uid())
-  and exists(select 1 from public.bookings bk where bk.id=booking_id and bk.business_id=business_id and bk.client_id=client_id and (booking_id is null or bk.status='done')));
+  and exists(select 1 from public.bookings bk where bk.business_id=business_loyalty_transactions.business_id and bk.client_id=business_loyalty_transactions.client_id)\n  and (business_loyalty_transactions.booking_id is null or exists(select 1 from public.bookings bk where bk.id=business_loyalty_transactions.booking_id and bk.business_id=business_loyalty_transactions.business_id and bk.client_id=business_loyalty_transactions.client_id and bk.status='done')));
 
 create table if not exists public.business_personal_offers (
   id uuid primary key default gen_random_uuid(),
@@ -90,7 +90,8 @@ using (exists(select 1 from public.businesses b where b.id=business_id and b.own
 drop policy if exists business_personal_offers_insert on public.business_personal_offers;
 create policy business_personal_offers_insert on public.business_personal_offers for insert to authenticated
 with check ((exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
-  or public.syncore_has_permission(business_id,'loyalty.manage')) and created_by=(select auth.uid()));
+  or public.syncore_has_permission(business_id,'loyalty.manage')) and created_by=(select auth.uid())
+  and exists(select 1 from public.bookings bk where bk.business_id=business_personal_offers.business_id and bk.client_id=business_personal_offers.client_id));
 drop policy if exists business_personal_offers_update on public.business_personal_offers;
 create policy business_personal_offers_update on public.business_personal_offers for update to authenticated
 using (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
