@@ -339,7 +339,7 @@ function Auth({ db, save, setUser, pre }: any) {
     setMsg('')
     try {
       const { data, error } = await sb.auth.verifyOtp({ email: f.email.trim(), token: otp, type: 'signup' })
-      if (error || !data.user) return setMsg('Код неверный или срок его действия истёк. Проверьте код или запросите новый.')
+      if (error || !data.user || !data.session) return setMsg('Код неверный или срок его действия истёк. Проверьте код или запросите новый.')
       if (f.role === 'BUSINESS') mkBiz(data.user.id)
       setAuthStep('form')
       await done(mapU(data.user))
