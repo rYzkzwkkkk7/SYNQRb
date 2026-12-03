@@ -68,7 +68,7 @@ begin
     using p_target_user;
   end loop;
   insert into public.admin_logs(message, actor)
-  values ('Удалён аккаунт ' || p_target_user::text || '; удалено бизнесов: ' || cardinality(v_business_ids)::text, v_actor);
+  values ('Удалён аккаунт ' || p_target_user::text || '; удалено бизнесов: ' || cardinality(v_business_ids)::text, case when v_actor = p_target_user then null else v_actor end);
   delete from public.profiles where id = p_target_user;
 end;
 $$;
