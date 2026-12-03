@@ -15,15 +15,13 @@ export default function Notifications({db,save,user}:any){
     <div className="synqr-profile-inner">
       <header className="synqr-profile-header">
         <button type="button" className="synqr-profile-round" aria-label="Назад" onClick={()=>history.length>1?history.back():location.hash='#/'}>←</button>
-        <a href="#/" className="synqr-profile-wordmark" aria-label="SYNQR"><span className="synqr-profile-s">S</span><span>SYNQR</span></a>
-        <div className="flex justify-end">
-          <span className="synqr-profile-round" aria-label={String(unread)+' непрочитанных'}><Ico n="bell" s={20}/></span>
-        </div>
+        <a href="#/" className="synqr-profile-wordmark" aria-label="SYNQR">SYNQR</a>
+        <span aria-hidden="true" />
       </header>
       <section className="mx-auto max-w-3xl space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div><p className="text-xs font-bold tracking-[.2em]" style={{color:'var(--pf-cyan)'}}>SYNQR · INBOX</p><h1 className="mt-1 text-2xl sm:text-3xl font-black" style={{color:'var(--pf-text)'}}>Уведомления</h1><p className="mt-1 text-sm" style={{color:'var(--pf-muted)'}}>{unread?unread+' непрочитанных':'Все уведомления прочитаны'}</p></div>
-          <button type="button" disabled={!unread} onClick={markAll} className="rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40" style={{borderColor:'var(--pf-border)',background:'var(--pf-panel2)',color:'var(--pf-text)'}}>Прочитать все</button>
+          <button type="button" disabled={!unread} onClick={markAll} className="shrink-0 self-start sm:self-auto rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40" style={{borderColor:'var(--pf-border)',background:'var(--pf-panel2)',color:'var(--pf-text)'}}>Прочитать все</button>
         </div>
         {rows.length?rows.map((n:any)=><article key={n.id} className="rounded-2xl border p-4 sm:p-5" style={{background:'var(--pf-panel2)',borderColor:'var(--pf-border)',color:'var(--pf-text)',boxShadow:'var(--pf-shadow)'}}>
           <div className="flex items-start gap-3">

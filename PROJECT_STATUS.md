@@ -300,3 +300,16 @@
 - Визуальный браузерный E2E на Android/desktop и обеих темах не проводился. Нужна проверка владельцем после отдельного production-разрешения.
 - Cron reminders ещё не работают на production: pg_cron и расписание будут созданы только после применения миграции.
 - Внешняя Telegram-доставка, автоматические платежи, предоплата и возвраты не подключены.
+
+
+## Визуальная навигация и выравнивание интерфейсов — PR #52 (2026-12-03)
+- Исходная точка: `fae0c51cbd373c49ed88758bc386deb47c6674bc`; backup исходников: `backup/pre-visual-navigation-polish-2026-12-03`.
+- Feature-ветка: `feature/visual-navigation-polish-2026-12-03`; commit: `e49f58cd466c8d4cde7608e86bfd81703799cab8`.
+- PR #52: https://github.com/rYzkzwkkkk7/SYNQRb/pull/52 — открыт к `main`, production merge/deploy не выполнялись.
+- Верхняя панель упрощена: акции, уведомления, поддержка и выход собраны в меню «Ещё»; основные ссылки и поиск сохранены.
+- В профиле уведомления убраны из ряда верхних кнопок; настройки и SYNCORE расположены в одну линию. В подстраницах профиля одна кнопка возврата.
+- В шапке уведомлений убрано повторяющееся действие с колокольчиком; «Прочитать все» адаптируется под узкий экран.
+- Отдельная буква S удалена рядом с wordmark SYNQR в профиле, уведомлениях и публичном профиле участника NEXUS.
+- Build check run `47103410288` — success: npm install, npm audit, unit tests, TypeScript, Vite build, Cloudflare Worker dry-run.
+- Pull Request Checks run `47103410199` — success: unit tests, TypeScript, Vite build.
+- Реальная браузерная визуальная проверка Android/desktop и обеих тем не выполнена; нужна проверка после отдельного production-разрешения. Production, Supabase и Cloudflare не изменялись.

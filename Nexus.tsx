@@ -384,7 +384,7 @@ export function PublicMemberProfile({ syname, user, db }: any) {
   const isSelf = Boolean(user?.id && user.id === profile.user_id)
   return <div className="synqr-profile-page" data-theme={document.documentElement.dataset.synqrTheme || 'dark'}>
     <div className="synqr-profile-inner">
-      <header className="synqr-profile-header"><button className="synqr-profile-round" onClick={()=>history.back()}>←</button><a href="#/" className="synqr-profile-wordmark"><span className="synqr-profile-s">S</span><span>SYNQR</span></a><span /></header>
+      <header className="synqr-profile-header"><button className="synqr-profile-round" onClick={()=>history.back()}>←</button><a href="#/" className="synqr-profile-wordmark">SYNQR</a><span /></header>
       <section className="synqr-profile-hero">
         <div className="synqr-profile-cover">{profile.cover_url&&<img src={profile.cover_url} alt="Баннер профиля"/>}<span className="synqr-cover-shimmer"/></div>
         <div className="synqr-profile-avatar">{profile.avatar_url?<img src={profile.avatar_url} alt="Аватар"/>:<span className="synqr-avatar-fallback">{profile.display_name?.slice(0,1)?.toUpperCase()||'S'}</span>}{!frozen&&isSelf&&<span className="synqr-online-dot"/>}</div>
