@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { sb, useDB, run } from './store'
 import FrozenScreen from './FrozenScreen'
-import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Coin, Qubi, BrandSelect , BrandSelect } from './ui'
+import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Coin, Qubi, BrandSelect } from './ui'
 
 const Promo = lazy(() => import('./Promo'))
 const Wallet = lazy(() => import('./Wallet'))
