@@ -172,3 +172,12 @@
 - Post-migration advisors show performance warnings for auth function re-evaluation in some RLS policies and multiple permissive policies on existing SYNQR tables. Existing warnings for SECURITY DEFINER RPC exposure and disabled leaked-password protection remain; intended SYNCORE RPCs are permission-checked, but require further runtime role testing.
 - Not yet verified end-to-end: Android/desktop visual review in both themes, invitations/acceptance/revocation, two-account isolation, schedule conflict scenarios and all module write flows.
 - SYNCORE finance is manual management accounting only. No bank integrations, payment processing, escrow, refunds, salary transfers or tax accounting are enabled.
+
+
+## Фирменные мини-окна и системные элементы — разработка (2026-12-03)
+- Рабочая ветка: `feature/brand-modal-system-2026-12-03`; базовый production commit: `eb158f37688126c0f727e1bba44e56fe5c1eae3d`.
+- Резервная точка исходников до начала работ: `backup/pre-firm-modal-system-2026-12-03`. Это backup исходников, не базы данных.
+- Создана общая основа фирменных контролов: прокручиваемые мини-окна выбора даты/времени, фирменные выпадающие списки и диалог подтверждения; предусмотрены светлая и тёмная темы.
+- Обновлены места использования селекторов в SYNQR/SYNCORE, дата/время через общие поля SYNQR и отдельное поле SYNCORE; native confirm в NEXUS заменён фирменным подтверждением.
+- В `AI_MASTER_RULES.md` добавлено постоянное правило: каждое UI-обновление должно иметь проверенные светлую и тёмную версии; стандартные браузерные серые диалоги/селекторы/пикеры заменять фирменными компонентами, кроме защищённых системных окон ОС, которые веб-приложение заменить не может.
+- Это незавершённая feature-ветка: PR, CI, визуальная проверка Android/desktop и production deploy ещё не выполнены. Production `main`, Cloudflare и Supabase не изменялись.
