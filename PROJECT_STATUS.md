@@ -254,3 +254,15 @@
 - После `ROLLBACK` повторная проверка показала: `syncore_members=0`, `member_profiles=3`, новые индексы отсутствуют, RPC отсутствует. Значит тестовые записи и DDL не сохранились.
 - Production Supabase не изменялся. Миграция остаётся в PR и требует отдельного подтверждения для применения.
 - Визуальный E2E на реальном Android/desktop и обеих темах не проводился. Production merge/deploy не выполнялись.
+
+
+### Итоговая проверка текущей версии PR #43 — 2026-12-03
+- Последний проверенный feature commit перед этой записью: `2fb81b3fb6569d4c96efc273b2794241579dde69`.
+- Build check run `47066564677`: success — npm audit, unit tests, TypeScript, Vite build, Wrangler Worker dry-run.
+- SYNQR Pull Request Checks run `47066564747`: success — unit tests, TypeScript и Vite build.
+- SQL-тест на временной тестовой связке в транзакции: публичная RPC вернула 1 строку для публичного SYNAME и 0 без фильтров; приватный SYNAME вернул 0 строк. Транзакция завершена `ROLLBACK`.
+- После rollback подтверждено, что в production Supabase не появились тестовые записи, индексы или RPC. `syncore_members` осталось 0 строк, `member_profiles` — 3 строки.
+- Дополнительно исправлено сохранение настройки видимости SYNAME в личном профиле, чтобы пользователь мог скрывать/показывать публичную карточку специалиста.
+- Последняя миграция и все изменения находятся только в feature branch/PR. Production Supabase не изменялся, production merge/deploy не выполнялись.
+- Визуальный E2E на физическом Android/desktop и обеих темах не проводился.
+- Backup branches: `backup/pre-profile-specialist-2026-12-03`, `backup/pre-profile-specialist-db-2026-12-03`, `backup/pre-profile-specialist-qa-fixes-2026-12-03`, `backup/pre-profile-specialist-status-update-2026-12-03`, `backup/pre-profile-specialist-trigger-refinement-2026-12-03`, `backup/pre-profile-specialist-visibility-fix-2026-12-03`, `backup/pre-profile-specialist-final-status-2026-12-03`.
