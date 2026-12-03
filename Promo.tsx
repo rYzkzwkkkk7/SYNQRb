@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { sb, run } from './store'
-import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, PLANS, rub, fmtD } from './ui'
+import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, PLANS, rub, fmtD , BrandSelect } from './ui'
 import { todayInZone } from './time.js'
 import { ImageUpload } from './Upload'
 
@@ -62,7 +62,7 @@ export default function Promo({ db, user }: any) {
         <Field l="Название" value={f.title} onChange={set('title')} /><Area l="Условия" value={f.desc} onChange={set('desc')} />
         <div className="flex gap-2 flex-wrap">{[['percent', 'Скидка %'], ['fixed', 'Скидка ₽'], ['special', 'Спецпредложение']].map(([k, l]) => <Pill key={k} on={f.kind === k} onClick={() => setF({ ...f, kind: k })}>{l}</Pill>)}</div>
         <Field l={f.kind === 'percent' ? 'Размер, %' : f.kind === 'fixed' ? 'Сумма, ₽' : 'Цена, ₽ (необязательно)'} type="number" value={f.value} onChange={set('value')} />
-        <label className="block"><span className="text-xs text-slate-500">Услуга (необязательно)</span><select className={inp} value={f.svc} onChange={set('svc')}><option value="">Все услуги</option>{b.services.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label className="block"><span className="text-xs text-slate-500">Услуга (необязательно)</span><BrandSelect className={inp} value={f.svc} onChange={set('svc')}><option value="">Все услуги</option>{b.services.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</BrandSelect></label>
         <div className="flex gap-2"><Field l="Начало" type="date" min={todayInZone(zone)} value={f.start} onChange={set('start')} /><Field l="Окончание" type="date" min={f.start} value={f.end} onChange={set('end')} /></div>
         <ImageUpload label="Изображение акции" kind="promotion" user={user} bizId={b.id} current={f.img || ''} onDone={(url:string)=>setF((p:any)=>({...p,img:url}))} ratio={16/9} out={1200} />
         <Msg t={m} /><button className={pri + ' w-full'} onClick={create}>Создать акцию</button></div>
