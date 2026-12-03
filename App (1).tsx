@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
-import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, Stars, rating, rub, uid, go, seed, newBiz, BrandSelect , BrandSelect } from './ui'
+import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, Stars, rating, rub, uid, go, seed, newBiz, BrandSelect } from './ui'
 import Biz from './Biz'
 import Cab from './Cab'
 import Me from './Me'
