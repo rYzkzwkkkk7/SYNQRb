@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sb } from './store'
-import { todayInZone } from './time.js'
 
 const rub=(v:any)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(Number(v)||0)
 const offerText=(o:any)=>o.kind==='percent'?'Скидка '+o.value+'%':o.kind==='fixed'?'Скидка '+rub(o.value):'Специальное предложение'
@@ -8,18 +7,18 @@ const offerText=(o:any)=>o.kind==='percent'?'Скидка '+o.value+'%':o.kind==
 export default function BusinessLoyalty({db,user}:any){
   const [transactions,setTransactions]=useState<any[]>([])
   const [offers,setOffers]=useState<any[]>([])
+  const fetchAll=async(query:any)=>{const rows:any[]=[];let offset=0;while(true){const {data,error}=await query.range(offset,offset+999);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<1000)break;offset+=1000;}return rows}
   useEffect(()=>{
     if(!sb||!user?.id)return
     let alive=true
     const load=async()=>{
-      const today=todayInZone('Europe/Moscow')
       const [t,o]=await Promise.all([
-        sb.from('business_loyalty_transactions').select('id,business_id,amount_points,kind,reason,created_at').eq('client_id',user.id).order('created_at',{ascending:false}).limit(500),
-        sb.from('business_personal_offers').select('id,business_id,title,description,kind,value,code,starts_on,ends_on').eq('client_id',user.id).eq('status','active').lte('starts_on',today).gte('ends_on',today).order('ends_on',{ascending:true})
+        fetchAll(sb.from('business_loyalty_transactions').select('id,business_id,amount_points,kind,reason,created_at').eq('client_id',user.id).order('created_at',{ascending:false})),
+        fetchAll(sb.from('business_personal_offers').select('id,business_id,title,description,kind,value,code,starts_on,ends_on').eq('client_id',user.id).eq('status','active').order('ends_on',{ascending:true}))
       ])
       if(!alive)return
-      if(!t.error)setTransactions(t.data||[])
-      if(!o.error)setOffers(o.data||[])
+      setTransactions(t||[])
+      setOffers(o||[])
     }
     load()
     return()=>{alive=false}

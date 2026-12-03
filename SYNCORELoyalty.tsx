@@ -30,16 +30,17 @@ export default function SYNCORELoyalty({business,user,bookings,can}:any){
   const [busy,setBusy]=useState(false)
   const zone=business.timezone||'Europe/Moscow'
   const canManage=can('loyalty.manage')
+  const fetchAll=async(query:any)=>{const rows:any[]=[];let offset=0;while(true){const {data,error}=await query.range(offset,offset+999);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<1000)break;offset+=1000;}return rows}
   const load=async()=>{
     if(!sb)return
     const [s,t,o]=await Promise.all([
       sb.from('business_loyalty_settings').select('*').eq('business_id',business.id).maybeSingle(),
-      sb.from('business_loyalty_transactions').select('*').eq('business_id',business.id).order('created_at',{ascending:false}).limit(1000),
-      sb.from('business_personal_offers').select('*').eq('business_id',business.id).order('created_at',{ascending:false}).limit(500)
+      fetchAll(sb.from('business_loyalty_transactions').select('*').eq('business_id',business.id).order('created_at',{ascending:false})),
+      fetchAll(sb.from('business_personal_offers').select('*').eq('business_id',business.id).order('created_at',{ascending:false}))
     ])
     if(s.error||t.error||o.error)throw s.error||t.error||o.error
     setSettings(s.data||{enabled:false,points_per_100_rub:1})
-    setTransactions(t.data||[]);setOffers(o.data||[])
+    setTransactions(t||[]);setOffers(o||[])
   }
   useEffect(()=>{load().catch((e:any)=>setMessage(e.message||'Не удалось загрузить лояльность.'))},[business.id])
   const clients=useMemo(()=>{
