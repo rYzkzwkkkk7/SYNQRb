@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sb, run, trackView } from './store'
 import { PromoList } from './Promo'
-import { pri, sec, Field, Area, Pill, QR, Stars, Empty, Msg, rating, rub, go, uid, fmtD, nowStr, freeSlots, WD } from './ui'
+import { pri, sec, Field, Area, Pill, QR, Stars, Empty, Msg, rating, rub, go, uid, fmtD, nowStr, freeSlots, WD, BrandSelect } from './ui'
 import { todayInZone } from './time.js'
 
 export default function Biz({ db, save, user, slug, src }: any) {
