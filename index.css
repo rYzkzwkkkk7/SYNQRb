@@ -673,3 +673,5 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 .synqr-system-dialog-ok{min-height:44px;border-radius:14px;background:linear-gradient(110deg,#155EEF,#087DFF);color:#fff;font-weight:800}
 :root[data-synqr-theme="dark"] .synqr-system-dialog{background:linear-gradient(145deg,#071A3A,#020B2B);color:#F4F8FF;border-color:rgba(50,137,255,.55)}
 :root[data-synqr-theme="dark"] .synqr-system-dialog header button{background:rgba(255,255,255,.07);color:#F4F8FF}
+
+.synqr-system-dialog-cancel{min-height:44px;border:1px solid #155EEF;border-radius:14px;color:var(--synqr-text,#10234A);font-weight:800}
