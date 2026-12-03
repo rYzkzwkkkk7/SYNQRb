@@ -18,7 +18,7 @@ Deno.serve(async req=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
  if(req.method!=="POST") return reply({error:"Method not allowed"},405);
  try{
-  const url=Deno.env.get("SUPABASE_URL")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||Deno.env.get("SUPABASE_SECRET_KEY")!, bot=Deno.env.get("TELEGRAM_BOT_TOKEN")!;
+  const url=Deno.env.get("SUPABASE_URL")!, bot=Deno.env.get("TELEGRAM_BOT_TOKEN")!; const secretSet=Deno.env.get("SUPABASE_SECRET_KEYS"); let service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||Deno.env.get("SUPABASE_SECRET_KEY"); if(!service&&secretSet){const parsed=JSON.parse(secretSet);service=parsed.default||Object.values(parsed)[0] as string;}
   if(!url||!service||!bot) return reply({error:"Server configuration missing"},500);
   const admin=createClient(url,service,{auth:{persistSession:false}});
   const body=await req.json(), action=body.action, initData=String(body.initData||"");
@@ -43,7 +43,7 @@ Deno.serve(async req=>{
     email="tg_"+telegramId+"@telegram.synqr.ru";
     const {data:created,error:createError}=await admin.auth.admin.createUser({email,email_confirm:true,user_metadata:{name:[tg.first_name,tg.last_name].filter(Boolean).join(" ")||"Telegram user",telegram_id:telegramId,auth_provider:"telegram"}});
     if(createError&& !/already registered|already been registered/i.test(createError.message)) throw createError;
-    if(created?.user) await admin.from("profiles").update({telegram_id:telegramId,full_name:[tg.first_name,tg.last_name].filter(Boolean).join(" ")}).eq("id",created.user.id);
+    await admin.from("profiles").update({telegram_id:telegramId,full_name:[tg.first_name,tg.last_name].filter(Boolean).join(" ")}).eq("email",email);
    }
    if(!email) return reply({error:"Account has no login email. Link Telegram from an active session first."},409);
    const {data:link,error:linkError}=await admin.auth.admin.generateLink({type:"magiclink",email});
