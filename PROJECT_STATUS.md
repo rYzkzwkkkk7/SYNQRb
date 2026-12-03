@@ -184,11 +184,11 @@
 
 
 ## 2026-12-03 — SYNCORE «Графики» смен (разработка)
-- Backup points: `backup/pre-shift-graphs-2026-12-03` (исходный main commit `0fd0e7b878b931e6d8149b8ad5b5d751ade021dc`) и `backup/pre-shift-time-range-2026-12-03` (перед финальной правкой отображения времени).
+- Backup points: `backup/pre-shift-graphs-2026-12-03` (исходный main commit `0fd0e7b878b931e6d8149b8ad5b5d751ade021dc`), `backup/pre-shift-time-range-2026-12-03` и `backup/pre-manual-shift-status-2026-12-03` (перед уточнением ручного назначения статусов).
 - Feature branch: `feature/shift-graphs-2026-12-03`.
 - Добавлен отдельный модуль «Графики» с таблицей активных сотрудников по датам, горизонтальной прокруткой, закреплённой колонкой сотрудников, выбором диапазона до 366 дней и окном дня.
-- В окне дня отображаются завершённые услуги и записи pending/confirmed; статусы смены: `+` оплачено сотруднику, `−` не оплачено, `Н` отсутствие.
+- В окне дня отображаются завершённые услуги и записи pending/confirmed. Владелец или администратор с `schedule.manage` вручную отмечает каждый день каждого сотрудника: `+` оплачено сотруднику, `−` не оплачено, `Н` отсутствие. До ручной отметки ячейка пустая; автоподстановки по рабочим дням бизнеса нет.
 - Добавлены helper-функции и unit-тесты для диапазонов дат/статусов.
 - Добавлена миграция `supabase/migrations/20261203100000_syncore_shift_graphs.sql` с RLS и проверкой принадлежности сотрудника бизнесу.
-- PR #41: https://github.com/rYzkzwkkkk7/SYNQRb/pull/41 — Ready for review. Проверенный кодовый commit `fb55be5f77630d30843e458dd5d4b72b41687369`: 21 unit tests, TypeScript, Vite build, npm audit и Wrangler dry-run — success (Build run `47004793978`, PR checks run `47004793959`).
+- PR #41: https://github.com/rYzkzwkkkk7/SYNQRb/pull/41 — Ready for review. После уточнения ручного назначения статусов на commit `bd1d94f2511f649d7342a4b11fdb8f354529cf97` прошли 21 unit tests, TypeScript, Vite build, npm audit и Wrangler dry-run (Build run `47052107686`, PR checks run `47052110905`) — success.
 - Важно: миграция не применялась к production Supabase; production deploy и merge не выполнялись. Перед применением миграции требуется отдельное подтверждение владельца проекта.
