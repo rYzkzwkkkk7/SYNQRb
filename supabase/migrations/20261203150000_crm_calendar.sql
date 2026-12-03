@@ -48,7 +48,7 @@ create policy booking_waitlist_client_insert on public.booking_waitlist for inse
 with check (client_id=(select auth.uid()) and status='waiting'
   and exists(select 1 from public.businesses b where b.id=business_id and b.status='approved')
   and exists(select 1 from public.services s where s.id=service_id and s.business_id=booking_waitlist.business_id and s.is_active)
-  and (employee_id is null or exists(select 1 from public.employees e join public.employee_services es on es.employee_id=e.id where e.id=employee_id and e.business_id=booking_waitlist.business_id and e.is_active and es.service_id=booking_waitlist.service_id)));
+  and (employee_id is null or exists(select 1 from public.employees e join public.employee_services es on es.employee_id=e.id where e.id=booking_waitlist.employee_id and e.business_id=booking_waitlist.business_id and e.is_active and es.service_id=booking_waitlist.service_id)));
 drop policy if exists booking_waitlist_business_read on public.booking_waitlist;
 create policy booking_waitlist_business_read on public.booking_waitlist for select to authenticated
 using (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
@@ -62,13 +62,13 @@ with check (exists(select 1 from public.businesses b where b.id=business_id and 
 
 
 create or replace function public.booking_waitlist_snapshot()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $waitlist$
 begin
   select p.full_name,p.phone into new.client_name,new.client_phone
   from public.profiles p where p.id=new.client_id;
   return new;
 end;
-$;
+$waitlist$;
 drop trigger if exists booking_waitlist_snapshot_t on public.booking_waitlist;
 create trigger booking_waitlist_snapshot_t before insert on public.booking_waitlist
 for each row execute function public.booking_waitlist_snapshot();

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sb, run } from './store'
 import { BrandSelect, DateTimeField, Empty, Pill, Badge, Msg, pri, sec, inp, rub, fmtD, freeSlots } from './ui'
-import { todayInZone } from './time.js'
+import { todayInZone, wallTimeToUtc } from './time.js'
 
 const iso=(d:Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
 const shift=(value:string,n:number)=>{const d=new Date(value+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}
 const monthStart=(value:string)=>value.slice(0,8)+'01'
 const monthDays=(value:string)=>new Date(Number(value.slice(0,4)),Number(value.slice(5,7)),0).getDate()
+const monthShift=(value:string,n:number)=>{const d=new Date(value+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()+n);return iso(d)}
 const statusName:Record<string,string>={pending:'Ожидает',confirmed:'Подтверждена',done:'Завершена',cancelled:'Отменена',rejected:'Отклонена',noshow:'Не пришёл'}
 const shortDays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 
@@ -62,10 +63,16 @@ export default function CRM({db,save,business,user}:any){
   const dayBookings=(d:string)=>visible.filter((b:any)=>b.date===d)
   const moveSlots=move?freeSlots({...db,bookings:db.bookings.filter((b:any)=>b.id!==move.id)},business,business.services.find((s:any)=>s.id===move.svcId),business.employees.find((e:any)=>e.id===move.empId)||null,moveDate):[]
   const openMove=(b:any)=>{setMove(b);setMoveDate(b.date);setMoveTime(b.time);setMessage('')}
-  const saveMove=()=>{
+  const saveMove=async()=>{
     if(!move||!moveSlots.includes(moveTime))return setMessage('Выберите свободное время для переноса.')
-    save((d:any)=>{const row=d.bookings.find((x:any)=>x.id===move.id);if(row){row.date=moveDate;row.time=moveTime;row.status='pending'}})
-    setMove(null);setMessage('Запись перенесена и ожидает подтверждения.')
+    if(!sb)return setMessage('База данных недоступна.')
+    setLoading(true);setMessage('')
+    try{
+      const start=wallTimeToUtc(moveDate,moveTime,zone)
+      await run(sb.from('bookings').update({starts_at:start.toISOString(),ends_at:new Date(start.getTime()+Number(move.min||0)*60000).toISOString(),status:'pending'}).eq('id',move.id))
+      setMove(null);setMessage('Запись перенесена и ожидает подтверждения.')
+    }catch(e:any){setMessage(e.code==='23P01'?'Это время уже занято. Выберите другое.':e.message||'Не удалось перенести запись.')}
+    finally{setLoading(false)}
   }
   const selectClient=(id:string)=>{setSelectedClient(id);setNoteDraft(notes.find((n:any)=>n.client_id===id)?.note||'')}
   const saveNote=async()=>{
@@ -84,7 +91,7 @@ export default function CRM({db,save,business,user}:any){
     try{await run(sb.from('booking_waitlist').update({status}).eq('id',id));await loadExtras()}catch(e:any){setMessage(e.message||'Не удалось обновить лист ожидания.')}
   }
   const client=clients.find((c:any)=>c.id===selectedClient)
-  const nav=(step:number)=>setDate(view==='month'?shift(monthStart(date),step*monthDays(date)):shift(date,step*(view==='week'?7:1)))
+  const nav=(step:number)=>setDate(view==='month'?monthShift(date,step):shift(date,step*(view==='week'?7:1)))
   return <div className="space-y-4">
     <div className="flex flex-wrap gap-2">
       {(['calendar','clients','waitlist'] as const).map(x=><Pill key={x} on={section===x} onClick={()=>setSection(x)}>{x==='calendar'?'Календарь':x==='clients'?'Клиенты':'Лист ожидания'}</Pill>)}
@@ -96,7 +103,7 @@ export default function CRM({db,save,business,user}:any){
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2"><b>{view==='month'?new Date(date+'T12:00:00').toLocaleDateString('ru-RU',{month:'long',year:'numeric'}):fmtD(days[0])+(view==='week'?' — '+fmtD(days[6]):'')}</b><div className="w-full sm:w-56"><BrandSelect className={inp} value={employee} onChange={(e:any)=>setEmployee(e.target.value)} options={[{value:'',label:'Все специалисты'},...employees.map((e:any)=>({value:e.id,label:e.name}))]}/></div></div>
       {view==='month'?<div className="grid grid-cols-7 gap-1">{shortDays.map(d=><div key={d} className="py-2 text-center text-xs font-bold text-slate-500">{d}</div>)}{days.map(d=><button key={d} onClick={()=>{setDate(d);setView('day')}} className={'min-h-16 rounded-xl border p-1 text-left '+(d.slice(0,7)===date.slice(0,7)?'border-sky-100 bg-white':'border-transparent bg-slate-50/60')+(d===date?' ring-2 ring-brand':'')}><span className="text-xs font-bold">{Number(d.slice(8,10))}</span>{dayBookings(d).length>0&&<span className="mt-1 block rounded-md bg-blue-50 px-1 text-[10px] text-blue-700">{dayBookings(d).length} зап.</span>}</button>)}</div>:<div className="space-y-3">{days.map(d=><section key={d} className="rounded-2xl border border-sky-100 bg-white p-3"><button className="mb-2 font-bold text-sm" onClick={()=>{setDate(d);setView('day')}}>{new Date(d+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})}</button>{dayBookings(d).length?dayBookings(d).map((b:any)=><article key={b.id} className="mb-2 rounded-xl bg-slate-50 p-3"><div className="flex flex-wrap justify-between gap-2"><b>{b.time} · {b.svcName}</b><Badge t={statusName[b.status]||b.status}/></div><div className="mt-1 text-sm">{b.clientName} · {b.empName||'Без специалиста'}</div><div className="text-xs text-slate-500">{b.clientPhone||db.prof[b.clientId]?.phone||'Телефон не указан'} · {rub(b.price)}</div><button className={sec+' mt-2'} onClick={()=>openMove(b)}>Перенести запись</button></article>):<p className="text-xs text-slate-400">Нет записей</p>}</section>)}</div>}
-      {move&&<div className="rounded-2xl border border-brand/30 bg-white p-4 space-y-3"><div className="flex justify-between"><b>Перенос записи</b><button onClick={()=>setMove(null)}>✕</button></div><DateTimeField label="Новая дата" type="date" min={todayInZone(zone)} value={moveDate} onChange={(e:any)=>{setMoveDate(e.target.value);setMoveTime('')}}/><div><span className="mb-1 block text-xs font-semibold">Свободное время</span><div className="flex flex-wrap gap-2">{moveSlots.map((t:string)=><Pill key={t} on={moveTime===t} onClick={()=>setMoveTime(t)}>{t}</Pill>)}</div>{!moveSlots.length&&<p className="text-xs text-slate-500">На эту дату нет свободного времени.</p>}</div><Msg t={message}/><div className="flex gap-2"><button className={pri} onClick={saveMove}>Сохранить перенос</button><button className={sec} onClick={()=>setMove(null)}>Отмена</button></div></div>}
+      {move&&<div className="rounded-2xl border border-brand/30 bg-white p-4 space-y-3"><div className="flex justify-between"><b>Перенос записи</b><button onClick={()=>setMove(null)}>✕</button></div><DateTimeField label="Новая дата" type="date" min={todayInZone(zone)} value={moveDate} onChange={(e:any)=>{setMoveDate(e.target.value);setMoveTime('')}}/><div><span className="mb-1 block text-xs font-semibold">Свободное время</span><div className="flex flex-wrap gap-2">{moveSlots.map((t:string)=><Pill key={t} on={moveTime===t} onClick={()=>setMoveTime(t)}>{t}</Pill>)}</div>{!moveSlots.length&&<p className="text-xs text-slate-500">На эту дату нет свободного времени.</p>}</div><Msg t={message}/><div className="flex gap-2"><button disabled={loading} className={pri} onClick={saveMove}>Сохранить перенос</button><button className={sec} onClick={()=>setMove(null)}>Отмена</button></div></div>}
     </>}
     {section==='clients'&&<div className="space-y-3"><h3 className="font-bold">Клиентская база · {clients.length}</h3>{clients.length?clients.map((c:any)=><button key={c.id} onClick={()=>selectClient(c.id)} className={'w-full rounded-2xl border p-3 text-left '+(selectedClient===c.id?'border-brand bg-blue-50':'border-sky-100 bg-white')}><div className="flex justify-between gap-2"><b>{c.name}</b><span className="text-xs text-slate-500">{c.items.length} записей</span></div><div className="text-xs text-slate-500">{c.phone||'Телефон не указан'} · Последний визит: {fmtD(c.items[0].date)}</div></button>):<Empty t="Клиенты появятся после первых записей."/>}
       {client&&<div className="rounded-2xl border border-sky-100 bg-white p-4 space-y-3"><b>{client.name} · История посещений</b>{client.items.map((b:any)=><div key={b.id} className="flex justify-between gap-2 border-b border-slate-100 py-2 text-sm"><span>{fmtD(b.date)} · {b.svcName}</span><span>{statusName[b.status]||b.status}</span></div>)}<label className="block"><span className="text-xs font-semibold">Внутренняя заметка о клиенте</span><textarea rows={3} className={inp+' mt-1'} value={noteDraft} maxLength={2000} onChange={e=>setNoteDraft(e.target.value)} placeholder="Предпочтения, важные детали обслуживания…"/></label><button disabled={loading} className={pri} onClick={saveNote}>Сохранить заметку</button><Msg t={message}/></div>}
