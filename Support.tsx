@@ -18,6 +18,20 @@ function Thread({ ticket, messages, ownId }: any) {
   </div>
 }
 
+const LegalQuickLinks = () => <section className={card+' space-y-3'}>
+  <div><h3 className="font-bold">Правила и документы SYNQR</h3><p className="mt-1 text-xs text-slate-500">Условия использования, безопасность и помощь с вопросами по аккаунту.</p></div>
+  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    {[
+      ['#/rules','Правила платформы','Запреты, предупреждения и блокировки'],
+      ['#/business-rules','Предпринимателям','Требования к карточкам и услугам'],
+      ['#/booking-rules','Записи и бронирование','Подтверждение и отмена записей'],
+      ['#/terms','Пользовательское соглашение','Общие условия SYNQR'],
+      ['#/privacy','Конфиденциальность','Обработка персональных данных'],
+      ['#/legal','Все документы','Полный центр документов']
+    ].map(([href,title,desc])=><a key={href} href={href} className="rounded-xl border border-sky-100 bg-sky-50/50 p-3 transition hover:border-brand/40 hover:bg-sky-50"><b className="block text-sm text-ink">{title} ↗</b><span className="mt-1 block text-[11px] leading-relaxed text-slate-500">{desc}</span></a>)}
+  </div>
+</section>
+
 export function SupportCenter({ user }: any) {
   const [tickets, setTickets] = useState<any[]>([])
   const [active, setActive] = useState<any>(null)
@@ -69,6 +83,7 @@ export function SupportCenter({ user }: any) {
   const needsTelegram = !!active && (!lastStaff || new Date(lastStaff.created_at) < new Date(waitingSince)) && Date.now() - new Date(waitingSince).getTime() >= 24*60*60*1000
   return <div className="space-y-3">
     {!active ? <>
+      <LegalQuickLinks />
       <div className={card+' space-y-3'}>
         <div><h2 className="font-bold text-lg">Центр поддержки SYNQR</h2><p className="text-sm text-slate-500">Создай обращение и продолжай диалог здесь. История сохраняется в аккаунте.</p></div>
         <div className="flex gap-2 flex-wrap">{Object.keys(FT).map((k)=><Pill key={k} on={type===k} onClick={()=>setType(k)}>{FT[k]}</Pill>)}</div>
@@ -126,6 +141,7 @@ export function SupportDesk({ user }: any) {
   }
   const visible = tickets.filter((t)=>filter==='all' || (filter==='open' ? t.status!=='closed' : t.status===filter))
   return <div className="space-y-3">
+    <LegalQuickLinks />
     <div className="flex gap-2 flex-wrap">{[['open','Открытые'],['new','Новые'],['progress','В работе'],['answered','Отвеченные'],['all','Все']].map(([k,l])=><Pill key={k} on={filter===k} onClick={()=>setFilter(k)}>{l}</Pill>)}</div>
     <Msg t={error}/>
     {active ? <>

@@ -15,6 +15,7 @@ const PublicMemberProfile = lazy(() => import('./Nexus').then((m) => ({ default:
 const SupportCenterPage = lazy(() => import('./Support').then((m) => ({ default: m.SupportCenter })))
 const SupportDeskPage = lazy(() => import('./Support').then((m) => ({ default: m.SupportDesk })))
 const SYNCORE = lazy(() => import('./SYNCORE'))
+const LegalPage = lazy(() => import('./Legal'))
 
 const useRoute = () => {
   const [h, setH] = useState(location.hash || '#/')
@@ -179,8 +180,9 @@ export default function App() {
   let page: any
   if (!st.ready) page = <Empty t="Загрузка…" />
   else if (r[0] === 'u') page = <PublicMemberProfile syname={r[1]} user={user} db={db} />
+  else if (['legal','terms','privacy','personal-data-consent','rules','business-rules','booking-rules','payments','public-offer','refunds','cookies'].includes(r[0])) page = <LegalPage doc={r[0]} />
   else if (r[0] === 'support') page = !user
-    ? <div className={card + ' space-y-3'}><h1 className="text-xl font-black">Поддержка SYNQR</h1><p className="text-sm text-slate-500">Войдите в аккаунт, чтобы создать обращение и вести переписку с командой SYNQR.</p><a href="#/auth" className={pri + ' inline-flex'}>Войти или зарегистрироваться</a></div>
+    ? <div className="space-y-4"><div className={card + ' space-y-3'}><h1 className="text-xl font-black">Поддержка SYNQR</h1><p className="text-sm text-slate-500">Войдите в аккаунт, чтобы создать обращение и вести переписку с командой SYNQR.</p><a href="#/auth" className={pri + ' inline-flex'}>Войти или зарегистрироваться</a></div><div className={card + ' space-y-3'}><h2 className="font-bold">Правила и документы</h2><p className="text-sm text-slate-500">Изучите условия платформы, правила поведения и порядок модерации.</p><div className="flex flex-wrap gap-3 text-sm font-semibold text-brand"><a href="#/rules">Правила SYNQR ↗</a><a href="#/terms">Соглашение ↗</a><a href="#/privacy">Политика конфиденциальности ↗</a><a href="#/legal">Все документы ↗</a></div></div></div>
     : ['ADMIN', 'OWNER'].includes(user.role) ? <SupportDeskPage user={user} /> : <SupportCenterPage user={user} />
   else if (r[0] === 'nexus') page = !user ? need('X') : <Nexus db={db} user={user} />
   else if (r[0] === 'syncore') page = <SYNCORE user={user} />
@@ -232,6 +234,15 @@ export default function App() {
           {user ? tab(mine[0], 'user', mine[1], unread > 0) : tab('auth', 'user', 'Войти')}
         </div>
       </nav>}
+      {!['me','u','b'].includes(r[0]) && <footer className="synqr-footer mx-auto mt-8 w-full max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-8">
+        <div className="rounded-3xl border border-sky-100/70 bg-white/70 p-5 shadow-sm backdrop-blur md:flex md:items-center md:justify-between md:gap-6">
+          <div className="mb-4 md:mb-0"><a href="#/" className="text-xl font-black tracking-tight"><span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span></a><p className="mt-1 text-xs text-slate-500">1 QR code — целая бизнес-экосистема.</p></div>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-slate-500">
+            <a href="#/legal" className="hover:text-brand">Документы</a><a href="#/terms" className="hover:text-brand">Соглашение</a><a href="#/privacy" className="hover:text-brand">Конфиденциальность</a><a href="#/rules" className="hover:text-brand">Правила платформы</a><a href="#/support" className="hover:text-brand">Поддержка</a>
+          </div>
+          <div className="mt-4 text-[10px] text-slate-400 md:mt-0 md:text-right">© SYNQR · {new Date().getFullYear()}</div>
+        </div>
+      </footer>}
     </div>
   )
 }
@@ -295,7 +306,7 @@ function Auth({ db, save, setUser, pre }: any) {
       if (!reg) { if (!u || u.pass !== f.pass) return setMsg('Неверный email или пароль') }
       else {
         if (u) return setMsg('Этот email уже зарегистрирован')
-        u = { id: uid(), email: f.email, pass: f.pass, name: f.name, role: biz ? 'BUSINESS' : 'CLIENT' }
+        u = { id: uid(), email: f.email, pass: f.pass, name: f.name, role: biz ? 'BUSINESS' : 'CLIENT',  }
         save((d: any) => d.users.push(u)); if (biz) mkBiz(u.id)
       }
       localStorage.setItem('synqr_session', u.id); done(u)
@@ -327,6 +338,16 @@ function Auth({ db, save, setUser, pre }: any) {
         <Field l="Адрес (необязательно)" value={f.addr} onChange={set('addr')} /><Area l="Описание компании" value={f.desc} onChange={set('desc')} />
         <p className="text-xs text-slate-500">После регистрации компания получит статус «На проверке» и появится в каталоге после одобрения администратором.</p>
       </>}
+      {mode === 'register' && <div className="synqr-consent-box rounded-2xl border border-sky-100 bg-sky-50/70 p-3.5 space-y-2.5">
+        <div className="text-xs font-bold uppercase tracking-[.12em] text-slate-500">Документы SYNQR</div>
+        <p className="text-xs leading-relaxed text-slate-600">Предварительные редакции доступны для ознакомления. На этом этапе регистрация не требует подтверждения этих документов.</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-[#155EEF]">
+          <a className="underline" href="#/terms" target="_blank" rel="noreferrer">Соглашение</a>
+          <a className="underline" href="#/privacy" target="_blank" rel="noreferrer">Конфиденциальность</a>
+          <a className="underline" href="#/personal-data-consent" target="_blank" rel="noreferrer">Обработка данных</a>
+          <a className="underline" href="#/legal" target="_blank" rel="noreferrer">Все документы</a>
+        </div>
+      </div>}
       {msg && <p className={'text-sm ' + (msg.startsWith('Письмо') ? 'text-aqua' : 'text-red-600')}>{msg}</p>}
       <button className={pri + ' w-full'} onClick={submit}>{mode === 'login' ? 'Войти' : mode === 'register' ? 'Создать аккаунт' : 'Отправить письмо'}</button>
       <div className="flex justify-between text-sm text-brand">
