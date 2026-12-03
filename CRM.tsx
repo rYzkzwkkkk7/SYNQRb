@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sb, run } from './store'
-import { BrandSelect, DateTimeField, Empty, Pill, Badge, Msg, pri, sec, inp, rub, fmtD } from './ui'
-import { freeSlots } from './ui'
-import { todayInZone, wallTimeToUtc } from './time.js'
+import { BrandSelect, DateTimeField, Empty, Pill, Badge, Msg, pri, sec, inp, rub, fmtD, freeSlots } from './ui'
+import { todayInZone } from './time.js'
 
 const iso=(d:Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
 const shift=(value:string,n:number)=>{const d=new Date(value+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}
@@ -32,7 +31,7 @@ export default function CRM({db,save,business,user}:any){
     if(!sb)return
     const [n,w]=await Promise.all([
       sb.from('business_client_notes').select('*').eq('business_id',business.id).order('updated_at',{ascending:false}),
-      sb.from('booking_waitlist').select('*, profiles:client_id(full_name,phone)').eq('business_id',business.id).eq('status','waiting').order('created_at',{ascending:true})
+      sb.from('booking_waitlist').select('*').eq('business_id',business.id).eq('status','waiting').order('created_at',{ascending:true})
     ])
     if(!n.error)setNotes(n.data||[])
     if(!w.error)setWaitlist(w.data||[])
@@ -65,7 +64,6 @@ export default function CRM({db,save,business,user}:any){
   const openMove=(b:any)=>{setMove(b);setMoveDate(b.date);setMoveTime(b.time);setMessage('')}
   const saveMove=()=>{
     if(!move||!moveSlots.includes(moveTime))return setMessage('Выберите свободное время для переноса.')
-    const start=wallTimeToUtc(moveDate,moveTime,zone)
     save((d:any)=>{const row=d.bookings.find((x:any)=>x.id===move.id);if(row){row.date=moveDate;row.time=moveTime;row.status='pending'}})
     setMove(null);setMessage('Запись перенесена и ожидает подтверждения.')
   }
@@ -103,6 +101,6 @@ export default function CRM({db,save,business,user}:any){
     {section==='clients'&&<div className="space-y-3"><h3 className="font-bold">Клиентская база · {clients.length}</h3>{clients.length?clients.map((c:any)=><button key={c.id} onClick={()=>selectClient(c.id)} className={'w-full rounded-2xl border p-3 text-left '+(selectedClient===c.id?'border-brand bg-blue-50':'border-sky-100 bg-white')}><div className="flex justify-between gap-2"><b>{c.name}</b><span className="text-xs text-slate-500">{c.items.length} записей</span></div><div className="text-xs text-slate-500">{c.phone||'Телефон не указан'} · Последний визит: {fmtD(c.items[0].date)}</div></button>):<Empty t="Клиенты появятся после первых записей."/>}
       {client&&<div className="rounded-2xl border border-sky-100 bg-white p-4 space-y-3"><b>{client.name} · История посещений</b>{client.items.map((b:any)=><div key={b.id} className="flex justify-between gap-2 border-b border-slate-100 py-2 text-sm"><span>{fmtD(b.date)} · {b.svcName}</span><span>{statusName[b.status]||b.status}</span></div>)}<label className="block"><span className="text-xs font-semibold">Внутренняя заметка о клиенте</span><textarea rows={3} className={inp+' mt-1'} value={noteDraft} maxLength={2000} onChange={e=>setNoteDraft(e.target.value)} placeholder="Предпочтения, важные детали обслуживания…"/></label><button disabled={loading} className={pri} onClick={saveNote}>Сохранить заметку</button><Msg t={message}/></div>}
     </div>}
-    {section==='waitlist'&&<div className="space-y-3"><h3 className="font-bold">Ожидают свободное время · {waitlist.length}</h3>{waitlist.length?waitlist.map((w:any)=><article key={w.id} className="rounded-2xl border border-sky-100 bg-white p-3"><b>{w.profiles?.full_name||'Клиент'}</b><p className="text-sm text-slate-500">{business.services.find((s:any)=>s.id===w.service_id)?.name||'Услуга'} · {fmtD(w.requested_date)}</p><p className="text-xs text-slate-500">{business.employees.find((e:any)=>e.id===w.employee_id)?.name||'Любой специалист'}</p><div className="mt-2 flex gap-2"><button className={sec} onClick={()=>updateWaitlist(w.id,'contacted')}>Связались</button><button className={pri} onClick={()=>updateWaitlist(w.id,'booked')}>Записан</button></div></article>):<Empty t="Лист ожидания пока пуст."/>}</div>}
+    {section==='waitlist'&&<div className="space-y-3"><h3 className="font-bold">Ожидают свободное время · {waitlist.length}</h3>{waitlist.length?waitlist.map((w:any)=><article key={w.id} className="rounded-2xl border border-sky-100 bg-white p-3"><b>{w.client_name||'Клиент'}</b><p className="text-sm text-slate-500">{business.services.find((s:any)=>s.id===w.service_id)?.name||'Услуга'} · {fmtD(w.requested_date)}</p><p className="text-xs text-slate-500">{business.employees.find((e:any)=>e.id===w.employee_id)?.name||'Любой специалист'}{w.client_phone?' · '+w.client_phone:''}</p><div className="mt-2 flex gap-2"><button className={sec} onClick={()=>updateWaitlist(w.id,'contacted')}>Связались</button><button className={pri} onClick={()=>updateWaitlist(w.id,'booked')}>Записан</button></div></article>):<Empty t="Лист ожидания пока пуст."/>}</div>}
   </div>
 }

@@ -15,7 +15,7 @@ grant select, insert, update, delete on public.business_client_notes to authenti
 drop policy if exists business_client_notes_read on public.business_client_notes;
 create policy business_client_notes_read on public.business_client_notes for select to authenticated
 using (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
-  or public.syncore_has_permission(business_id,'schedule.view'));
+  or public.syncore_has_permission(business_id,'schedule.manage'));
 drop policy if exists business_client_notes_manage on public.business_client_notes;
 create policy business_client_notes_manage on public.business_client_notes for all to authenticated
 using (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
@@ -30,6 +30,8 @@ create table if not exists public.booking_waitlist (
   employee_id uuid references public.employees(id) on delete set null,
   client_id uuid not null references public.profiles(id) on delete cascade,
   requested_date date not null,
+  client_name text,
+  client_phone text,
   status text not null default 'waiting' check (status in ('waiting','contacted','booked','cancelled')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -45,8 +47,8 @@ drop policy if exists booking_waitlist_client_insert on public.booking_waitlist;
 create policy booking_waitlist_client_insert on public.booking_waitlist for insert to authenticated
 with check (client_id=(select auth.uid()) and status='waiting'
   and exists(select 1 from public.businesses b where b.id=business_id and b.status='approved')
-  and exists(select 1 from public.services s where s.id=service_id and s.business_id=business_id and s.is_active)
-  and (employee_id is null or exists(select 1 from public.employees e join public.employee_services es on es.employee_id=e.id where e.id=employee_id and e.business_id=business_id and e.is_active and es.service_id=service_id)));
+  and exists(select 1 from public.services s where s.id=service_id and s.business_id=booking_waitlist.business_id and s.is_active)
+  and (employee_id is null or exists(select 1 from public.employees e join public.employee_services es on es.employee_id=e.id where e.id=employee_id and e.business_id=booking_waitlist.business_id and e.is_active and es.service_id=booking_waitlist.service_id)));
 drop policy if exists booking_waitlist_business_read on public.booking_waitlist;
 create policy booking_waitlist_business_read on public.booking_waitlist for select to authenticated
 using (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
@@ -57,6 +59,20 @@ using (exists(select 1 from public.businesses b where b.id=business_id and b.own
   or public.syncore_has_permission(business_id,'schedule.manage'))
 with check (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
   or public.syncore_has_permission(business_id,'schedule.manage'));
+
+
+create or replace function public.booking_waitlist_snapshot()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+begin
+  select p.full_name,p.phone into new.client_name,new.client_phone
+  from public.profiles p where p.id=new.client_id;
+  return new;
+end;
+$;
+drop trigger if exists booking_waitlist_snapshot_t on public.booking_waitlist;
+create trigger booking_waitlist_snapshot_t before insert on public.booking_waitlist
+for each row execute function public.booking_waitlist_snapshot();
+revoke execute on function public.booking_waitlist_snapshot() from public,anon,authenticated;
 
 -- Allow the business owner and SYNCORE schedule managers to reschedule bookings.
 create or replace function public.chk_booking_time()
