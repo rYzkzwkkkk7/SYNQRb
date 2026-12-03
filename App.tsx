@@ -252,6 +252,15 @@ function Auth({ db, save, setUser, pre }: any) {
   const [loginKind, setLoginKind] = useState<'regular' | 'admin'>('regular')
   const [f, setF] = useState<any>({ email: '', pass: '', name: '', role: pre === 'business' ? 'BUSINESS' : 'CLIENT', company: '', cat: db.cats[0], city: '', addr: '', phone: '', desc: '' })
   const [msg, setMsg] = useState('')
+  const [authStep, setAuthStep] = useState<'form' | 'otp'>('form')
+  const [otp, setOtp] = useState('')
+  const [resendWait, setResendWait] = useState(0)
+  const [otpBusy, setOtpBusy] = useState(false)
+  useEffect(() => {
+    if (authStep !== 'otp' || resendWait <= 0) return
+    const timer = window.setTimeout(() => setResendWait((value) => Math.max(0, value - 1)), 1000)
+    return () => window.clearTimeout(timer)
+  }, [authStep, resendWait])
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
   const done = async (u: any) => {
     let final = u
@@ -298,7 +307,17 @@ function Auth({ db, save, setUser, pre }: any) {
         const res: any = !reg ? await sb.auth.signInWithPassword({ email: f.email, password: f.pass })
           : await sb.auth.signUp({ email: f.email, password: f.pass, options: { data: { name: f.name, role: f.role } } })
         if (res.error) return setMsg(res.error.message)
-        if (!res.data.session) return setMsg('Проверьте почту и подтвердите email, затем войдите.')
+        if (!res.data.session) {
+          const identities = res.data.user?.identities
+          if (!res.data.user || (Array.isArray(identities) && identities.length === 0)) {
+            return setMsg('Не удалось начать регистрацию с этим адресом. Если аккаунт уже существует, войдите или восстановите пароль.')
+          }
+          setOtp('')
+          setResendWait(60)
+          setAuthStep('otp')
+          setMsg('Шестизначный код отправлен на вашу почту.')
+          return
+        }
         if (biz) mkBiz(res.data.user.id)
         return done(mapU(res.data.user))
       }
@@ -312,6 +331,69 @@ function Auth({ db, save, setUser, pre }: any) {
       localStorage.setItem('synqr_session', u.id); done(u)
     } catch (e: any) { setMsg(e.message) }
   }
+
+  const verifySignupCode = async () => {
+    if (!sb) return setMsg('Подтверждение почты недоступно в демо-режиме.')
+    if (!/^\d{6}$/.test(otp)) return setMsg('Введите шестизначный код из письма.')
+    setOtpBusy(true)
+    setMsg('')
+    try {
+      const { data, error } = await sb.auth.verifyOtp({ email: f.email.trim(), token: otp, type: 'signup' })
+      if (error || !data.user || !data.session) return setMsg('Код неверный или срок его действия истёк. Проверьте код или запросите новый.')
+      if (f.role === 'BUSINESS') mkBiz(data.user.id)
+      setAuthStep('form')
+      await done(mapU(data.user))
+    } catch {
+      setMsg('Не удалось проверить код. Проверьте подключение и попробуйте ещё раз.')
+    } finally {
+      setOtpBusy(false)
+    }
+  }
+
+  const resendSignupCode = async () => {
+    if (!sb || resendWait > 0 || otpBusy) return
+    setOtpBusy(true)
+    setMsg('')
+    try {
+      const { error } = await sb.auth.resend({ type: 'signup', email: f.email.trim() })
+      if (error) return setMsg('Не удалось отправить код. Подождите немного и попробуйте снова.')
+      setResendWait(60)
+      setMsg('Новый код отправлен на вашу почту.')
+    } catch {
+      setMsg('Не удалось отправить код. Проверьте подключение и попробуйте снова.')
+    } finally {
+      setOtpBusy(false)
+    }
+  }
+
+  if (authStep === 'otp') return (
+    <div className={card + ' space-y-4'}>
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[.12em] text-brand">SYNQR · подтверждение</p>
+        <h1 className="text-xl font-bold mt-1">Подтвердите почту</h1>
+        <p className="text-sm text-slate-500 mt-2">Мы отправили шестизначный код на <b className="text-ink">{f.email}</b>. Введите его ниже, чтобы завершить регистрацию.</p>
+      </div>
+      <label className="block">
+        <span className="text-xs text-slate-500">Код из письма</span>
+        <input
+          className={inp + ' text-center text-2xl font-bold tracking-[.45em]'}
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          aria-label="Шестизначный код подтверждения"
+          placeholder="000000"
+          maxLength={6}
+          value={otp}
+          onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          disabled={otpBusy}
+        />
+      </label>
+      {msg && <p role="status" className={'text-sm ' + (msg.includes('отправлен') ? 'text-aqua' : 'text-red-600')}>{msg}</p>}
+      <button className={pri + ' w-full'} onClick={verifySignupCode} disabled={otpBusy || otp.length !== 6}>{otpBusy ? 'Проверяем…' : 'Подтвердить почту'}</button>
+      <button className={sec + ' w-full'} onClick={resendSignupCode} disabled={otpBusy || resendWait > 0}>{resendWait > 0 ? 'Повторная отправка через ' + resendWait + ' сек.' : 'Отправить код повторно'}</button>
+      <button className="w-full text-sm text-brand font-semibold" onClick={() => { setAuthStep('form'); setOtp(''); setMsg('') }} disabled={otpBusy}>Изменить email или данные регистрации</button>
+    </div>
+  )
 
   if (mode === 'choose') return (
     <div className={card + ' space-y-4'}>
