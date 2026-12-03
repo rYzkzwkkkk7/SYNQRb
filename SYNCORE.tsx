@@ -3,6 +3,8 @@ import { sb } from './store'
 import { BrandSelect, DateTimeField } from './ui'
 import { fromUtcToBusinessTime, todayInZone, wallTimeToUtc } from './time.js'
 import { addIsoDays, listShiftDates, monthRange, resolveShiftStatus, shiftDayParts, shiftStatusSymbol } from './shift-graphs.js'
+import { aggregateBy, aggregateDays, toCsv } from './syncore-analytics.js'
+import SYNCORELoyalty from './SYNCORELoyalty'
 
 type Business = {
   id: string
@@ -18,7 +20,7 @@ type Business = {
   break_start: string | null
   break_end: string | null
 }
-type ModuleId = 'overview'|'team'|'schedule'|'shifts'|'payroll'|'expenses'|'finance'|'inventory'|'tasks'|'analytics'|'settings'
+type ModuleId = 'overview'|'team'|'schedule'|'shifts'|'payroll'|'expenses'|'finance'|'inventory'|'tasks'|'analytics'|'loyalty'|'settings'
 type Workspace = {
   bookings:any[]; services:any[]; employees:any[]; employeeServices:any[]; members:any[]; invites:any[]
   finance:any[]; budgets:any[]; debts:any[]; periods:any[]; payroll:any[]; tasks:any[]; inventory:any[]; movements:any[]; settings:any
@@ -34,6 +36,7 @@ const modules:{id:ModuleId;title:string;code:string;desc:string;permission:strin
   {id:'inventory',title:'Склад',code:'INVENTORY',desc:'Материалы, остатки и движения',permission:'inventory.view'},
   {id:'tasks',title:'Задачи',code:'TASKS',desc:'Поручения и контроль работы',permission:'tasks.view'},
   {id:'analytics',title:'Аналитика',code:'ANALYTICS',desc:'Отчёты и динамика бизнеса',permission:'analytics.view'},
+  {id:'loyalty',title:'Лояльность',code:'LOYALTY',desc:'Баллы и персональные предложения',permission:'loyalty.view'},
   {id:'settings',title:'Настройки',code:'SETTINGS',desc:'Параметры и права системы',permission:'business.view'}
 ]
 const emptyWorkspace:Workspace={bookings:[],services:[],employees:[],employeeServices:[],members:[],invites:[],finance:[],budgets:[],debts:[],periods:[],payroll:[],tasks:[],inventory:[],movements:[],settings:null}
@@ -47,8 +50,8 @@ const primaryClass='rounded-xl bg-[#155EEF] px-4 py-2.5 text-sm font-bold text-w
 const secondaryClass='rounded-xl border border-[var(--sc-border)] bg-[var(--sc-panel2)] px-3 py-2 text-sm font-semibold text-[var(--sc-text)] disabled:opacity-50'
 const cardClass='syn-core-card p-4 sm:p-5'
 const rolePermissions:Record<string,string[]> = {
-  manager:['business.view','team.view','team.manage','schedule.view','schedule.manage','finance.view','finance.manage','payroll.view','payroll.manage','tasks.view','tasks.manage','inventory.view','inventory.manage','analytics.view','settings.manage'],
-  accountant:['business.view','finance.view','finance.manage','payroll.view','payroll.manage','analytics.view'],
+  manager:['business.view','team.view','team.manage','schedule.view','schedule.manage','finance.view','finance.manage','payroll.view','payroll.manage','tasks.view','tasks.manage','inventory.view','inventory.manage','analytics.view','loyalty.view','loyalty.manage','settings.manage'],
+  accountant:['business.view','finance.view','finance.manage','payroll.view','payroll.manage','analytics.view','loyalty.view'],
   scheduler:['business.view','team.view','schedule.view','schedule.manage','tasks.view'],
   specialist:['business.view','team.view','schedule.view','tasks.view']
 }
@@ -91,15 +94,15 @@ async function loadWorkspace(businessId:string):Promise<Workspace>{
   const names=['bookings','services','employees','syncore_members','syncore_invites','syncore_finance_entries','syncore_budgets','syncore_debts','syncore_payroll_periods','syncore_payroll_items','syncore_tasks','syncore_inventory_items','syncore_inventory_movements','syncore_settings']
   const results=await Promise.all(names.map(n=>{
     let q=sb.from(n).select('*').eq('business_id',businessId)
-    if(n==='bookings') q=q.order('starts_at',{ascending:false}).limit(500)
-    else if(n==='syncore_finance_entries') q=q.order('occurred_on',{ascending:false}).limit(100)
-    else if(n==='syncore_tasks'||n==='syncore_inventory_movements'||n==='syncore_invites'||n==='syncore_members'||n==='syncore_debts'||n==='syncore_budgets'||n==='syncore_payroll_periods'||n==='syncore_payroll_items') q=q.order('created_at',{ascending:false}).limit(100)
+    if(n==='bookings') return fetchAllPages(q.order('starts_at',{ascending:false}))
+    if(n==='syncore_finance_entries') return fetchAllPages(q.order('occurred_on',{ascending:false}))
+    if(n==='syncore_tasks'||n==='syncore_inventory_movements'||n==='syncore_invites'||n==='syncore_members'||n==='syncore_debts'||n==='syncore_budgets'||n==='syncore_payroll_periods'||n==='syncore_payroll_items') q=q.order('created_at',{ascending:false}).limit(100)
     else if(n==='employees'||n==='services'||n==='syncore_inventory_items') q=q.order('name',{ascending:true})
     return q
   }))
-  const failed=results.find((r:any)=>r.error)
+  const failed=results.find((r:any)=>!Array.isArray(r)&&(r as any).error) as any
   if(failed?.error) throw failed.error
-  const rows=results.map((r:any)=>r.data||[])
+  const rows=results.map((r:any)=>Array.isArray(r)?r:(r.data||[]))
   const employeeIds=rows[2].map((employee:any)=>employee.id)
   let employeeServices:any[]=[]
   if(employeeIds.length){
@@ -183,6 +186,9 @@ export default function SYNCORE({user}:{user:any}){
   const [selectedShiftDay,setSelectedShiftDay]=useState<{employee:any;date:string}|null>(null)
   const [currency,setCurrency]=useState('RUB')
   const [weekStart,setWeekStart]=useState('1')
+  const [analyticsStart,setAnalyticsStart]=useState(new Date().toISOString().slice(0,8)+'01')
+  const [analyticsEnd,setAnalyticsEnd]=useState(new Date().toISOString().slice(0,10))
+  const [analyticsEmployee,setAnalyticsEmployee]=useState('')
 
   const tokenMatch=typeof window!=='undefined'?window.location.hash.match(/^#\/syncore\/invite\/([0-9a-f-]{20,})$/i):null
   const pendingInviteToken=tokenMatch?.[1]||(typeof window!=='undefined'?sessionStorage.getItem('synqr_syncore_invite_token'):null)
@@ -201,7 +207,7 @@ export default function SYNCORE({user}:{user:any}){
       if(error) throw error
       if(!allowed){setPhase('denied');return}
       const fresh=await loadWorkspace(business.id)
-      setActiveBusiness(business);setData(fresh);const currentMonth=monthRange(todayInZone(business.timezone||'Europe/Moscow'));setShiftRangeStart(currentMonth.start);setShiftRangeEnd(currentMonth.end);setShiftRows([]);setShiftBookings([]);setShiftError('');setSelectedShiftDay(null);setScheduleOpen(business.open_time||'09:00');setScheduleClose(business.close_time||'18:00');setScheduleDays(business.days||[1,2,3,4,5,6]);setScheduleBreakStart(business.break_start||'');setScheduleBreakEnd(business.break_end||'');setActiveModule('overview');setPhase('workspace')
+      setActiveBusiness(business);setData(fresh);const currentMonth=monthRange(todayInZone(business.timezone||'Europe/Moscow'));setShiftRangeStart(currentMonth.start);setShiftRangeEnd(currentMonth.end);setAnalyticsStart(currentMonth.start);setAnalyticsEnd(todayInZone(business.timezone||'Europe/Moscow'));setAnalyticsEmployee('');setShiftRows([]);setShiftBookings([]);setShiftError('');setSelectedShiftDay(null);setScheduleOpen(business.open_time||'09:00');setScheduleClose(business.close_time||'18:00');setScheduleDays(business.days||[1,2,3,4,5,6]);setScheduleBreakStart(business.break_start||'');setScheduleBreakEnd(business.break_end||'');setActiveModule('overview');setPhase('workspace')
       if(fresh.settings){setCurrency(fresh.settings.currency||'RUB');setWeekStart(String(fresh.settings.week_starts_on??1))}
     }catch(e:any){setMessage(e?.message||'Не удалось загрузить данные бизнеса.');setPhase('error')}
   }
@@ -277,6 +283,28 @@ export default function SYNCORE({user}:{user:any}){
   const completedBookings=data.bookings.filter((x:any)=>x.status==='done')
   const upcoming=data.bookings.filter((x:any)=>['pending','confirmed'].includes(x.status)&&new Date(x.starts_at)>=new Date()).sort((a:any,b:any)=>a.starts_at.localeCompare(b.starts_at)).slice(0,8)
   const lowStock=data.inventory.filter((x:any)=>Number(x.quantity)<=Number(x.min_quantity))
+  const analyticsBookings=data.bookings.filter((b:any)=>{const d=fromUtcToBusinessTime(b.starts_at,timezone).date;return d>=analyticsStart&&d<=analyticsEnd&&(!analyticsEmployee||b.employee_id===analyticsEmployee)})
+  const analyticsDone=analyticsBookings.filter((b:any)=>b.status==='done')
+  const analyticsFinance=data.finance.filter((x:any)=>x.occurred_on>=analyticsStart&&x.occurred_on<=analyticsEnd)
+  const analyticsIncome=analyticsFinance.filter((x:any)=>x.kind==='income').reduce((s:number,x:any)=>s+Number(x.amount||0),0)
+  const analyticsExpense=analyticsFinance.filter((x:any)=>x.kind==='expense').reduce((s:number,x:any)=>s+Number(x.amount||0),0)
+  const analyticsNormalized=analyticsDone.map((b:any)=>({date:fromUtcToBusinessTime(b.starts_at,timezone).date,serviceKey:b.service_id||b.svc_name||'service-unknown',service:b.svc_name||'Услуга',employeeKey:b.employee_id||'unassigned',employee:b.emp_name||'Без специалиста',amount:Number(b.price_rub||0)}))
+  const serviceReport=aggregateBy(analyticsNormalized,'serviceKey','service')
+  const employeeReport=aggregateBy(analyticsNormalized,'employeeKey','employee')
+  const dailyReport=aggregateDays(analyticsNormalized)
+  const statusReport=['pending','confirmed','done','rejected','cancelled','noshow'].map(status=>({status,count:analyticsBookings.filter((b:any)=>b.status===status).length}))
+  const downloadCsv=(filename:string,rows:any[][])=>{
+    const blob=new Blob(['\uFEFF',toCsv(rows)],{type:'text/csv;charset=utf-8'})
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)
+  }
+  const exportBookings=()=>downloadCsv('synqr-bookings-'+analyticsStart+'-'+analyticsEnd+'.csv',[
+    ['Дата','Время','Клиент','Телефон','Услуга','Специалист','Статус','Стоимость, RUB'],
+    ...analyticsBookings.map((b:any)=>{const local=fromUtcToBusinessTime(b.starts_at,timezone);return [local.date,local.time,b.client_name||'',b.client_phone||'',b.svc_name||'',b.emp_name||'',b.status,Number(b.price_rub||0)]})
+  ])
+  const exportFinance=()=>downloadCsv('synqr-finance-'+analyticsStart+'-'+analyticsEnd+'.csv',[
+    ['Дата','Тип','Категория','Сумма, RUB','Комментарий'],
+    ...analyticsFinance.map((x:any)=>[x.occurred_on,x.kind,x.category,Number(x.amount||0),x.description||''])
+  ])
   const getShiftStatus=(employeeId:string,date:string)=>resolveShiftStatus(date,shiftRows,employeeId)
   const selectedShiftBookings=useMemo(()=>{
     if(!selectedShiftDay)return []
@@ -349,7 +377,7 @@ export default function SYNCORE({user}:{user:any}){
     if(inviteRole==='specialist'&&!inviteEmployee)return setMessage('Выберите карточку сотрудника, к которой будет привязан специалист.')
     setBusy(true);setMessage('')
     try{
-      const {data:result,error}=await sb!.rpc('syncore_create_invite',{p_business_id:activeBusiness!.id,p_email:inviteEmail,p_role:inviteRole,p_employee_id:inviteEmployee||null,p_permissions:null})
+      const {data:result,error}=await sb!.rpc('syncore_create_invite',{p_business_id:activeBusiness!.id,p_email:inviteEmail,p_role:inviteRole,p_employee_id:inviteEmployee||null,p_permissions:rolePermissions[inviteRole]||null})
       if(error)throw error
       const row=Array.isArray(result)?result[0]:result
       if(!row?.invite_token)throw new Error('Сервер не вернул ссылку приглашения.')
@@ -566,12 +594,56 @@ export default function SYNCORE({user}:{user:any}){
         </section>}
 
         {activeModule==='analytics'&&<section className="space-y-4">
-          <SectionTitle code="ANALYTICS" title="Аналитика" desc="Сводные показатели по доступным данным выбранного бизнеса."/>
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3"><Stat label="Всего записей" value={data.bookings.length} note="Загруженные записи"/><Stat label="Завершено" value={completedBookings.length} note="Статус done"/><Stat label="Доходы" value={money(totalIncome)} note="Ручной финансовый учёт"/><Stat label="Расходы" value={money(totalExpense)} note="Ручной финансовый учёт"/></div>
-          <article className={cardClass}><h3 className="font-extrabold">Статусы записей</h3>{['pending','confirmed','done','rejected','cancelled','noshow'].map(status=>{const count=data.bookings.filter((b:any)=>b.status===status).length;return <div key={status} className="mt-3"><div className="flex justify-between text-sm"><span>{({pending:'Ожидают',confirmed:'Подтверждены',done:'Завершены',rejected:'Отклонены',cancelled:'Отменены',noshow:'Неявки'} as any)[status]}</span><strong>{count}</strong></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-[var(--sc-panel2)]"><div className="h-full rounded-full bg-[#155EEF]" style={{width:(data.bookings.length?count/data.bookings.length*100:0)+'%'}}/></div></div>})}</article>
-          <article className={cardClass}><h3 className="font-extrabold">Популярные услуги по записям</h3>{Object.entries(data.bookings.reduce((acc:any,b:any)=>{const k=b.svc_name||'Услуга';acc[k]=(acc[k]||0)+1;return acc},{})).sort((a:any,b:any)=>b[1]-a[1]).slice(0,8).map(([name,count]:any)=><div key={name} className="mt-2 flex justify-between border-b border-[var(--sc-border)] pb-2 text-sm"><span>{name}</span><strong>{count}</strong></div>)}</article>
-          <p className="syn-core-muted text-xs">Показатели построены по последним 500 доступным записям и сохранённым финансовым операциям. Для больших отчётов понадобится серверная агрегация и экспорт.</p>
+          <SectionTitle code="ANALYTICS" title="Аналитика и отчёты" desc="Периодические отчёты по записям, услугам, специалистам и ручному финансовому учёту."/>
+          <article className={cardClass}>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <Field label="Начало периода" type="date" value={analyticsStart} onChange={setAnalyticsStart}/>
+              <Field label="Конец периода" type="date" value={analyticsEnd} onChange={setAnalyticsEnd}/>
+              <SelectField label="Специалист" value={analyticsEmployee} onChange={setAnalyticsEmployee} options={[{value:'',label:'Все специалисты'},...data.employees.map((e:any)=>({value:e.id,label:e.name}))]}/>
+            </div>
+            {analyticsEnd<analyticsStart&&<p className="mt-2 text-xs text-red-400">Конец периода не может быть раньше начала.</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button disabled={analyticsEnd<analyticsStart} className={secondaryClass} onClick={exportBookings}>Экспорт записей CSV</button>
+              <button disabled={analyticsEnd<analyticsStart} className={secondaryClass} onClick={exportFinance}>Экспорт финансов CSV</button>
+            </div>
+          </article>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+            <Stat label="Записей" value={analyticsBookings.length} note="Все статусы за период"/>
+            <Stat label="Завершено" value={analyticsDone.length} note="Фактически завершённые записи"/>
+            <Stat label="Стоимость услуг" value={money(analyticsDone.reduce((s:number,b:any)=>s+Number(b.price_rub||0),0))} note="По цене записи, не подтверждение оплаты"/>
+            <Stat label="Финансовый результат" value={money(analyticsIncome-analyticsExpense)} note="По внесённым вручную операциям"/>
+          </div>
+          <div className="grid xl:grid-cols-2 gap-4">
+            <article className={cardClass}>
+              <h3 className="font-extrabold">Статусы записей</h3>
+              {statusReport.map(({status,count}:any)=><div key={status} className="mt-3">
+                <div className="flex justify-between text-sm"><span>{({pending:'Ожидают',confirmed:'Подтверждены',done:'Завершены',rejected:'Отклонены',cancelled:'Отменены',noshow:'Неявки'} as any)[status]}</span><strong>{count}</strong></div>
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-[var(--sc-panel2)]"><div className="h-full rounded-full bg-[#155EEF]" style={{width:(analyticsBookings.length?count/analyticsBookings.length*100:0)+'%'}}/></div>
+              </div>)}
+            </article>
+            <article className={cardClass}>
+              <h3 className="font-extrabold">Динамика завершённых услуг</h3>
+              {dailyReport.length?dailyReport.slice(-14).map((d:any)=><div key={d.date} className="mt-2 grid grid-cols-[76px_1fr_auto] items-center gap-2 text-xs"><span className="syn-core-muted">{d.date.slice(5)}</span><div className="h-2 overflow-hidden rounded-full bg-[var(--sc-panel2)]"><div className="h-full rounded-full bg-[#12B8A6]" style={{width:(Math.max(...dailyReport.map((x:any)=>x.count),1)?d.count/Math.max(...dailyReport.map((x:any)=>x.count),1)*100:0)+'%'}}/></div><b>{d.count} · {money(d.amount)}</b></div>):<Empty>Нет завершённых услуг за выбранный период.</Empty>}
+            </article>
+          </div>
+          <div className="grid xl:grid-cols-2 gap-4">
+            <article className={cardClass}>
+              <h3 className="font-extrabold">Выручка по услугам</h3>
+              {serviceReport.length?serviceReport.map((x:any)=><div key={x.label} className="mt-3 flex justify-between gap-3 border-b border-[var(--sc-border)] pb-2 text-sm"><span>{x.label}<small className="block syn-core-muted">{x.count} завершено</small></span><strong>{money(x.amount)}</strong></div>):<Empty>Нет завершённых услуг за период.</Empty>}
+            </article>
+            <article className={cardClass}>
+              <h3 className="font-extrabold">Результаты по специалистам</h3>
+              {employeeReport.length?employeeReport.map((x:any)=><div key={x.label} className="mt-3 flex justify-between gap-3 border-b border-[var(--sc-border)] pb-2 text-sm"><span>{x.label}<small className="block syn-core-muted">{x.count} завершено</small></span><strong>{money(x.amount)}</strong></div>):<Empty>Нет завершённых услуг за период.</Empty>}
+            </article>
+          </div>
+          <article className={cardClass}>
+            <h3 className="font-extrabold">Финансовый учёт за период</h3>
+            <div className="grid grid-cols-3 gap-2 mt-3"><Stat label="Доходы" value={money(analyticsIncome)} note="Ручные операции бизнеса; без фильтра специалиста"/><Stat label="Расходы" value={money(analyticsExpense)} note="Ручные операции"/><Stat label="Разница" value={money(analyticsIncome-analyticsExpense)} note="Не банковский баланс"/></div>
+          </article>
+          <p className="syn-core-muted text-xs">Записи и финансовые операции загружаются постранично из доступных данных выбранного бизнеса. Стоимость завершённых услуг рассчитывается по цене записи и не означает, что клиент оплатил её. Доходы и расходы отражают только вручную внесённые операции. Выгрузки CSV формируются в браузере.</p>
         </section>}
+
+        {activeModule==='loyalty'&&<SYNCORELoyalty business={activeBusiness} user={user} bookings={data.bookings} can={can}/>}
 
         {activeModule==='settings'&&<section className="space-y-4">
           <SectionTitle code="SETTINGS" title="Настройки SYNCORE" desc="Региональные параметры и доступы к системе."/>
@@ -598,7 +670,7 @@ function FinanceList({rows,money,timezone,onDelete,canEdit}:any){
 function MemberPermissions({member,owner,onSave,onRemove}:any){
   const [selected,setSelected]=useState<string[]>(member.permissions||[])
   const [expanded,setExpanded]=useState(false)
-  const groups=[['Команда','team.view','team.manage'],['Расписание','schedule.view','schedule.manage'],['Финансы','finance.view','finance.manage'],['Зарплаты','payroll.view','payroll.manage'],['Задачи','tasks.view','tasks.manage'],['Склад','inventory.view','inventory.manage'],['Аналитика','analytics.view'],['Настройки','settings.manage']]
+  const groups=[['Команда','team.view','team.manage'],['Расписание','schedule.view','schedule.manage'],['Финансы','finance.view','finance.manage'],['Зарплаты','payroll.view','payroll.manage'],['Задачи','tasks.view','tasks.manage'],['Склад','inventory.view','inventory.manage'],['Аналитика','analytics.view'],['Лояльность','loyalty.view','loyalty.manage'],['Настройки','settings.manage']]
   const toggle=(permission:string)=>setSelected(prev=>{
     if(permission.endsWith('.manage')){
       if(prev.includes(permission))return prev.filter(x=>x!==permission)

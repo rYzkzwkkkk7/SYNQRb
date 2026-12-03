@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sb, run } from './store'
 import { ImageUpload } from './Upload'
+import BusinessLoyalty from './BusinessLoyalty'
 import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go, BrandSelect } from './ui'
 import { todayInZone } from './time.js'
 
@@ -173,6 +174,7 @@ export default function Me({ db, save, user }: any) {
           <div><strong>{coins.toLocaleString('ru-RU')}</strong><span>SYNQRE</span></div>
         </section>
 
+        <BusinessLoyalty db={db} user={user} />
         <section className="synqr-profile-businesses">
           <button type="button" className="synqr-business-heading" onClick={() => goTab('biz')}>
             <span className="synqr-business-link-icon">↗</span>

@@ -59,6 +59,24 @@ export default function Biz({ db, save, user, slug, src }: any) {
     save((d: any) => { d.bookings.push({ id: uid(), bizId: b.id, svcId: svc.id, svcName: svc.name, price: svc.price, min: svc.min, empId: curEmp?.id || '', empName: curEmp?.name || '', clientId: user.id, clientName: user.name, date, time, status: 'pending', created: nowStr() }) })
     setRes('Готово! Заявка отправлена, статус смотрите в профиле.'); setSvc(null); setTime('')
   }
+
+  const joinWaitlist = async () => {
+    if (!user) return go('auth')
+    if (!sb || !svc) return setRes('Не удалось подключиться к листу ожидания.')
+    try {
+      await run(sb.from('booking_waitlist').insert({
+        business_id: b.id,
+        service_id: svc.id,
+        employee_id: curEmp?.id || null,
+        client_id: user.id,
+        requested_date: date
+      }))
+      setRes('Вы добавлены в лист ожидания. Бизнес сможет связаться с вами, когда появится место.')
+    } catch (e: any) {
+      setRes(e.code === '23505' ? 'Вы уже ожидаете свободное место на эту дату.' : (e.message || 'Не удалось добавить вас в лист ожидания.'))
+    }
+  }
+
   const sendReview = () => {
     if (rv.text.trim().length < 3) return setRm('Напишите отзыв (от 3 символов)')
     save((d: any) => { d.reviews.push({ id: uid(), bizId: b.id, bookingId: canReview.id, clientId: user.id, clientName: user.name, rating: rv.rating, text: rv.text.trim(), date: todayInZone(b.timezone || 'Europe/Moscow') }) })
@@ -135,7 +153,7 @@ export default function Biz({ db, save, user, slug, src }: any) {
           <div className="synqr-booking-selected"><b>{svc.name}</b><span>{svc.min} мин · {rub(svc.price)}</span></div>
           {emps.length>0&&<div><label className="mb-2 block text-sm font-semibold">Специалист</label><div className="flex flex-wrap gap-2">{emps.map((e:any)=><Pill key={e.id} on={curEmp?.id===e.id} onClick={()=>{setEmp(e.id);setTime('')}}>{e.name}</Pill>)}</div></div>}
           <Field l="Дата (время бизнеса)" type="date" min={todayInZone(b.timezone||'Europe/Moscow')} value={date} onChange={(e:any)=>{setDate(e.target.value);setTime('')}}/>
-          <div>{slots.length===0?<><label className="mb-2 block text-sm font-semibold">Свободное время</label><p className="text-sm opacity-70">На эту дату нет свободного времени.</p></>:<Field l="Свободное время" type="time" value={time} allowedValues={slots} onChange={(e:any)=>setTime(e.target.value)}/>}</div>
+          <div>{slots.length===0?<><label className="mb-2 block text-sm font-semibold">Свободное время</label><p className="text-sm opacity-70">На эту дату нет свободного времени.</p>{!bookingPaused && <button type="button" className={sec+' w-full'} onClick={joinWaitlist}>Встать в лист ожидания</button>}</>:<Field l="Свободное время" type="time" value={time} allowedValues={slots} onChange={(e:any)=>setTime(e.target.value)}/>}</div>
           <button disabled={ownerFrozen||!ownerStatusReady} className={pri+' w-full disabled:opacity-40'} onClick={book}>{ownerFrozen?'Запись недоступна':!ownerStatusReady?'Проверка статуса…':user?'Подтвердить запись':'Войти и записаться'}</button>
           <button className={sec+' w-full'} onClick={()=>{setSvc(null);setTime('');setRes('')}}>Выбрать другую услугу</button>
         </div>}
