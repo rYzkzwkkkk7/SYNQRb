@@ -56,6 +56,29 @@ with check ((exists(select 1 from public.businesses b where b.id=business_id and
   or public.syncore_has_permission(business_id,'loyalty.manage')) and created_by=(select auth.uid())
   and exists(select 1 from public.bookings bk where bk.business_id=business_loyalty_transactions.business_id and bk.client_id=business_loyalty_transactions.client_id)\n  and (business_loyalty_transactions.booking_id is null or exists(select 1 from public.bookings bk where bk.id=business_loyalty_transactions.booking_id and bk.business_id=business_loyalty_transactions.business_id and bk.client_id=business_loyalty_transactions.client_id and bk.status='done')));
 
+
+create or replace function public.guard_business_loyalty_points()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $loyalty_guard$
+declare
+  current_balance bigint;
+begin
+  if new.kind='redeem' then
+    perform pg_advisory_xact_lock(hashtextextended(new.business_id::text||':'||new.client_id::text,0));
+    select coalesce(sum(amount_points),0) into current_balance
+    from public.business_loyalty_transactions
+    where business_id=new.business_id and client_id=new.client_id;
+    if current_balance + new.amount_points < 0 then
+      raise exception 'Недостаточно бонусных баллов для списания' using errcode='23514';
+    end if;
+  end if;
+  return new;
+end;
+$loyalty_guard$;
+drop trigger if exists business_loyalty_points_guard on public.business_loyalty_transactions;
+create trigger business_loyalty_points_guard before insert on public.business_loyalty_transactions
+for each row execute function public.guard_business_loyalty_points();
+revoke execute on function public.guard_business_loyalty_points() from public,anon,authenticated;
+
 create table if not exists public.business_personal_offers (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,

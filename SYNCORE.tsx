@@ -51,7 +51,7 @@ const secondaryClass='rounded-xl border border-[var(--sc-border)] bg-[var(--sc-p
 const cardClass='syn-core-card p-4 sm:p-5'
 const rolePermissions:Record<string,string[]> = {
   manager:['business.view','team.view','team.manage','schedule.view','schedule.manage','finance.view','finance.manage','payroll.view','payroll.manage','tasks.view','tasks.manage','inventory.view','inventory.manage','analytics.view','loyalty.view','loyalty.manage','settings.manage'],
-  accountant:['business.view','finance.view','finance.manage','payroll.view','payroll.manage','analytics.view'],
+  accountant:['business.view','finance.view','finance.manage','payroll.view','payroll.manage','analytics.view','loyalty.view'],
   scheduler:['business.view','team.view','schedule.view','schedule.manage','tasks.view'],
   specialist:['business.view','team.view','schedule.view','tasks.view']
 }
@@ -377,7 +377,7 @@ export default function SYNCORE({user}:{user:any}){
     if(inviteRole==='specialist'&&!inviteEmployee)return setMessage('Выберите карточку сотрудника, к которой будет привязан специалист.')
     setBusy(true);setMessage('')
     try{
-      const {data:result,error}=await sb!.rpc('syncore_create_invite',{p_business_id:activeBusiness!.id,p_email:inviteEmail,p_role:inviteRole,p_employee_id:inviteEmployee||null,p_permissions:null})
+      const {data:result,error}=await sb!.rpc('syncore_create_invite',{p_business_id:activeBusiness!.id,p_email:inviteEmail,p_role:inviteRole,p_employee_id:inviteEmployee||null,p_permissions:rolePermissions[inviteRole]||null})
       if(error)throw error
       const row=Array.isArray(result)?result[0]:result
       if(!row?.invite_token)throw new Error('Сервер не вернул ссылку приглашения.')
