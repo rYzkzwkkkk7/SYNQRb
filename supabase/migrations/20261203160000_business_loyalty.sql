@@ -102,7 +102,7 @@ create index if not exists business_personal_offers_client_idx
 create index if not exists business_personal_offers_business_idx
   on public.business_personal_offers(business_id,status,created_at desc);
 alter table public.business_personal_offers enable row level security;
-grant select,insert,update,delete on public.business_personal_offers to authenticated;
+grant select,insert,update on public.business_personal_offers to authenticated;
 drop policy if exists business_personal_offers_client_read on public.business_personal_offers;
 create policy business_personal_offers_client_read on public.business_personal_offers for select to authenticated
 using (client_id=(select auth.uid()) and status='active' and starts_on<=current_date and ends_on>=current_date);
@@ -121,14 +121,16 @@ using (exists(select 1 from public.businesses b where b.id=business_id and b.own
   or public.syncore_has_permission(business_id,'loyalty.manage'))
 with check (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
   or public.syncore_has_permission(business_id,'loyalty.manage'));
-drop policy if exists business_personal_offers_delete on public.business_personal_offers;
-create policy business_personal_offers_delete on public.business_personal_offers for delete to authenticated
-using (exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
-  or public.syncore_has_permission(business_id,'loyalty.manage'));
 
 create or replace function public.set_business_loyalty_updated_at()
 returns trigger language plpgsql set search_path=public,pg_temp as $loyalty$
 begin
+  if tg_table_name='business_personal_offers' and tg_op='UPDATE' then
+    if new.business_id is distinct from old.business_id or new.client_id is distinct from old.client_id
+       or new.code is distinct from old.code or new.created_by is distinct from old.created_by then
+      raise exception 'Нельзя менять владельца, клиента или код персонального предложения';
+    end if;
+  end if;
   new.updated_at := now();
   return new;
 end;
