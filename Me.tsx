@@ -91,6 +91,8 @@ export default function Me({ db, save, user }: any) {
     if (sb) {
       const { error } = await sb.from('profiles').update({ full_name: f.name.trim(), phone: f.phone, city: f.city }).eq('id', user.id)
       if (error) return setM(error.message)
+      const { error: visibilityError } = await sb.from('member_profiles').update({ visibility, updated_at: new Date().toISOString() }).eq('user_id', user.id)
+      if (visibilityError) return setM(visibilityError.message)
     }
     setM('Профиль сохранён')
   }
