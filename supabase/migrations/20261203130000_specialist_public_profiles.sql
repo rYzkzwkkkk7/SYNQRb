@@ -19,9 +19,14 @@ begin
     raise exception 'Specialist access must be linked to an employee profile in this business' using errcode='23514';
   end if;
   if new.employee_id is not null and not exists (
+    select 1 from public.employees e where e.id=new.employee_id and e.business_id=new.business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode='23514';
+  end if;
+  if new.role='specialist' and not exists (
     select 1 from public.employees e where e.id=new.employee_id and e.business_id=new.business_id and e.is_active
   ) then
-    raise exception 'Employee must be active and belong to this business' using errcode='23514';
+    raise exception 'Specialist employee profile must be active' using errcode='23514';
   end if;
   return new;
 end;
@@ -59,9 +64,14 @@ begin
     raise exception 'Choose an employee profile to attach the specialist account to' using errcode='22023';
   end if;
   if p_employee_id is not null and not exists (
+    select 1 from public.employees e where e.id=p_employee_id and e.business_id=p_business_id
+  ) then
+    raise exception 'Employee does not belong to this business' using errcode='22023';
+  end if;
+  if p_role='specialist' and not exists (
     select 1 from public.employees e where e.id=p_employee_id and e.business_id=p_business_id and e.is_active
   ) then
-    raise exception 'Employee must be active and belong to this business' using errcode='22023';
+    raise exception 'Specialist employee profile must be active' using errcode='22023';
   end if;
 
   v_permissions := case p_role
