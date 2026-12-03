@@ -1,8 +1,19 @@
 {
   "name": "worker",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application"
+  },
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  },
+  "vars": {
+    "SUPABASE_URL": "https://bcneflgeixaplpogdsme.supabase.co",
+    "PUBLIC_APP_URL": "https://synqr.ru"
   }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sb, run } from './store'
 import { ImageUpload } from './Upload'
+import TelegramSettings from './TelegramSettings'
 import BusinessLoyalty from './BusinessLoyalty'
 import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go, BrandSelect } from './ui'
 import { todayInZone } from './time.js'
@@ -228,7 +229,7 @@ export default function Me({ db, save, user }: any) {
         {tab==='bk' && <div className="space-y-3"><h2>Мои записи</h2>{rs&&<div className="synqr-subrow space-y-3"><b>Перенос записи</b><Field l="Новая дата" type="date" min={todayInZone(biz(rs.bizId)?.timezone||'Europe/Moscow')} value={nd} onChange={(e:any)=>{setNd(e.target.value);setNt('')}}/><div className="flex flex-wrap gap-2">{slots.map((t:string)=><Pill key={t} on={t===nt} onClick={()=>setNt(t)}>{t}</Pill>)}</div><button className={blue} onClick={doResched}>Перенести</button><button onClick={()=>setRs(null)}>Закрыть</button></div>}{act.map((x:any)=><Row key={x.id} x={x} canEdit/>)}<h3>История</h3>{hist.map((x:any)=><Row key={x.id} x={x}/>)}</div>}
         {tab==='fav' && <div className="space-y-2"><h2>Избранное</h2>{favs.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className="synqr-subrow">{b.name} · {b.city}</a>)}{!favs.length&&<Empty t="Избранное пока пусто."/>}</div>}
         {tab==='reviews' && <div className="space-y-3"><h2>Мои отзывы</h2>{db.reviews.filter((x:any)=>x.clientId===user.id).map((x:any)=><p key={x.id} className="synqr-subrow">{x.text}</p>)}</div>}
-        {tab==='nt' && <Notes db={db} save={save} user={user}/>}
+        {tab==='nt' && <div className="space-y-3"><TelegramSettings user={user}/><Notes db={db} save={save} user={user}/></div>}
         <Msg t={m}/>
       </section>}
 
