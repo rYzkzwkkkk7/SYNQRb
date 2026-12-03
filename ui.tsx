@@ -42,10 +42,12 @@ const safeDate = (year:number,month:number,day:number,min?:string) => {
 function WheelColumn({title,values,value,onPick,format=(v:any)=>String(v)}:any){
   return <div className="synqr-wheel-column"><span className="synqr-wheel-title">{title}</span><div className="synqr-wheel-list">{values.map((v:any)=><button type="button" key={v} className={'synqr-wheel-item '+(v===value?'is-active':'')} aria-pressed={v===value} onClick={()=>onPick(v)}>{format(v)}</button>)}</div></div>
 }
-export function DateTimeField({label,l,type,value,min,onChange,disabled=false}:any){
+export function DateTimeField({label,l,type,value,min,onChange,disabled=false,allowedValues}:any){
   const [open,setOpen]=useState(false)
-  const [draft,setDraft]=useState(value|| (type==='date'?safeDate(dateParts(min||isoToday()).year,dateParts(min||isoToday()).month,dateParts(min||isoToday()).day,min):'09:00'))
-  useEffect(()=>{if(!open)setDraft(value||(type==='date'?isoToday():'09:00'))},[value,open,type])
+  const defaultDate=min&&min.slice(0,10)>isoToday()?min.slice(0,10):isoToday()
+  const defaultTime=allowedValues?.[0]||'09:00'
+  const [draft,setDraft]=useState(value||(type==='date'?defaultDate:defaultTime))
+  useEffect(()=>{if(!open)setDraft(value||(type==='date'?defaultDate:defaultTime))},[value,open,type,min,defaultTime])
   const isDate=type==='date'
   const p=isDate?dateParts(draft):null
   const commit=(next:string)=>{setDraft(next);onChange?.({target:{value:next}})}
@@ -56,7 +58,7 @@ export function DateTimeField({label,l,type,value,min,onChange,disabled=false}:a
     {open&&<div className="synqr-brand-modal-backdrop" onClick={()=>setOpen(false)}>
       <section className="synqr-brand-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
         <header className="synqr-brand-modal-header"><div><small>SYNQR · {isDate?'DATE':'TIME'}</small><h2>{isDate?'Выбор даты':'Выбор времени'}</h2></div><button type="button" aria-label="Закрыть" onClick={()=>setOpen(false)}>✕</button></header>
-        {isDate&&p?<div className="synqr-wheel-grid"><WheelColumn title="МЕСЯЦ" values={Array.from({length:12},(_,i)=>i+1)} value={p.month} format={(v:number)=>pad2(v)} onPick={(m:number)=>commit(safeDate(p.year,m,p.day,min))}/><WheelColumn title="ДЕНЬ" values={Array.from({length:daysInMonth(p.year,p.month)},(_,i)=>i+1)} value={p.day} format={(v:number)=>pad2(v)} onPick={(d:number)=>commit(safeDate(p.year,p.month,d,min))}/></div>:<div className="synqr-wheel-grid"><WheelColumn title="ЧАСЫ" values={Array.from({length:24},(_,i)=>i)} value={Number((draft||'09:00').slice(0,2))} format={pad2} onPick={(h:number)=>commit(pad2(h)+':'+(draft||'09:00').slice(3,5))}/><WheelColumn title="МИНУТЫ" values={Array.from({length:60},(_,i)=>i)} value={Number((draft||'09:00').slice(3,5))} format={pad2} onPick={(m:number)=>commit((draft||'09:00').slice(0,2)+':'+pad2(m))}/></div>}
+        {isDate&&p?<div className="synqr-wheel-grid"><WheelColumn title="МЕСЯЦ" values={Array.from({length:12},(_,i)=>i+1)} value={p.month} format={(v:number)=>pad2(v)} onPick={(m:number)=>commit(safeDate(p.year,m,p.day,min))}/><WheelColumn title="ДЕНЬ" values={Array.from({length:daysInMonth(p.year,p.month)},(_,i)=>i+1)} value={p.day} format={(v:number)=>pad2(v)} onPick={(d:number)=>commit(safeDate(p.year,p.month,d,min))}/></div>:<div className="synqr-wheel-grid">{(()=>{const allowed=allowedValues?.length?allowedValues as string[]:null;const hours=allowed?[...new Set(allowed.map(t=>Number(t.slice(0,2))))]:Array.from({length:24},(_,i)=>i);const hour=Number((draft||defaultTime).slice(0,2));const minutes=allowed?allowed.filter(t=>Number(t.slice(0,2))===hour).map(t=>Number(t.slice(3,5))):Array.from({length:60},(_,i)=>i);const minute=Number((draft||defaultTime).slice(3,5));return <><WheelColumn title="ЧАСЫ" values={hours} value={hour} format={pad2} onPick={(h:number)=>{const first=allowed?.find(t=>Number(t.slice(0,2))===h);commit(first||pad2(h)+':'+(draft||defaultTime).slice(3,5))}}/><WheelColumn title="МИНУТЫ" values={minutes} value={minute} format={pad2} onPick={(m:number)=>commit((draft||defaultTime).slice(0,2)+':'+pad2(m))}/></>})()}</div>}
         <div className="synqr-brand-modal-actions"><button type="button" className="synqr-brand-btn secondary" onClick={()=>setOpen(false)}>Отмена</button><button type="button" className="synqr-brand-btn primary" onClick={()=>{onChange?.({target:{value:draft}});setOpen(false)}}>Выбрать</button></div>
       </section>
     </div>}
