@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sb } from './store'
 import { BrandSelect, DateTimeField } from './ui'
-import { fromUtcToBusinessTime } from './time.js'
+import { fromUtcToBusinessTime, todayInZone, wallTimeToUtc } from './time.js'
+import { addIsoDays, listShiftDates, monthRange, resolveShiftStatus, shiftDayParts, shiftStatusSymbol } from './shift-graphs.js'
 
 type Business = {
   id: string
@@ -17,7 +18,7 @@ type Business = {
   break_start: string | null
   break_end: string | null
 }
-type ModuleId = 'overview'|'team'|'schedule'|'payroll'|'expenses'|'finance'|'inventory'|'tasks'|'analytics'|'settings'
+type ModuleId = 'overview'|'team'|'schedule'|'shifts'|'payroll'|'expenses'|'finance'|'inventory'|'tasks'|'analytics'|'settings'
 type Workspace = {
   bookings:any[]; services:any[]; employees:any[]; employeeServices:any[]; members:any[]; invites:any[]
   finance:any[]; budgets:any[]; debts:any[]; periods:any[]; payroll:any[]; tasks:any[]; inventory:any[]; movements:any[]; settings:any
@@ -25,7 +26,8 @@ type Workspace = {
 const modules:{id:ModuleId;title:string;code:string;desc:string;permission:string}[] = [
   {id:'overview',title:'Обзор',code:'OVERVIEW',desc:'Показатели и ближайшие события',permission:'business.view'},
   {id:'team',title:'Команда',code:'TEAM',desc:'Сотрудники, приглашения и права',permission:'team.view'},
-  {id:'schedule',title:'Расписание',code:'SCHEDULE',desc:'Рабочие дни, часы и смены',permission:'schedule.view'},
+  {id:'schedule',title:'Расписание',code:'SCHEDULE',desc:'Рабочие дни и часы работы',permission:'schedule.view'},
+  {id:'shifts',title:'Графики',code:'SHIFTS',desc:'Смены сотрудников и статусы выплат',permission:'schedule.view'},
   {id:'payroll',title:'Зарплаты',code:'PAYROLL',desc:'Расчёт начислений сотрудникам',permission:'payroll.view'},
   {id:'expenses',title:'Расходы',code:'EXPENSES',desc:'Затраты и категории',permission:'finance.view'},
   {id:'finance',title:'Финансы',code:'FINANCE',desc:'Доходы, расходы, долги и прибыль',permission:'finance.view'},
@@ -158,6 +160,13 @@ export default function SYNCORE({user}:{user:any}){
   const [scheduleDays,setScheduleDays]=useState<number[]>([1,2,3,4,5,6])
   const [scheduleBreakStart,setScheduleBreakStart]=useState('')
   const [scheduleBreakEnd,setScheduleBreakEnd]=useState('')
+  const [shiftRangeStart,setShiftRangeStart]=useState('')
+  const [shiftRangeEnd,setShiftRangeEnd]=useState('')
+  const [shiftRows,setShiftRows]=useState<any[]>([])
+  const [shiftBookings,setShiftBookings]=useState<any[]>([])
+  const [shiftLoading,setShiftLoading]=useState(false)
+  const [shiftError,setShiftError]=useState('')
+  const [selectedShiftDay,setSelectedShiftDay]=useState<{employee:any;date:string}|null>(null)
   const [currency,setCurrency]=useState('RUB')
   const [weekStart,setWeekStart]=useState('1')
 
@@ -178,7 +187,7 @@ export default function SYNCORE({user}:{user:any}){
       if(error) throw error
       if(!allowed){setPhase('denied');return}
       const fresh=await loadWorkspace(business.id)
-      setActiveBusiness(business);setData(fresh);setScheduleOpen(business.open_time||'09:00');setScheduleClose(business.close_time||'18:00');setScheduleDays(business.days||[1,2,3,4,5,6]);setScheduleBreakStart(business.break_start||'');setScheduleBreakEnd(business.break_end||'');setActiveModule('overview');setPhase('workspace')
+      setActiveBusiness(business);setData(fresh);const currentMonth=monthRange(todayInZone(business.timezone||'Europe/Moscow'));setShiftRangeStart(currentMonth.start);setShiftRangeEnd(currentMonth.end);setShiftRows([]);setShiftBookings([]);setShiftError('');setSelectedShiftDay(null);setScheduleOpen(business.open_time||'09:00');setScheduleClose(business.close_time||'18:00');setScheduleDays(business.days||[1,2,3,4,5,6]);setScheduleBreakStart(business.break_start||'');setScheduleBreakEnd(business.break_end||'');setActiveModule('overview');setPhase('workspace')
       if(fresh.settings){setCurrency(fresh.settings.currency||'RUB');setWeekStart(String(fresh.settings.week_starts_on??1))}
     }catch(e:any){setMessage(e?.message||'Не удалось загрузить данные бизнеса.');setPhase('error')}
   }
@@ -210,13 +219,42 @@ export default function SYNCORE({user}:{user:any}){
   },[user?.id])
 
   const backToProfile=()=>{location.hash=user?.role==='BUSINESS'?'#/cab':'#/me'}
-  const switchBusiness=()=>{setActiveBusiness(null);setData(emptyWorkspace);setInviteUrl('');setPhase('choosing')}
+  const switchBusiness=()=>{setActiveBusiness(null);setData(emptyWorkspace);setShiftRows([]);setShiftBookings([]);setSelectedShiftDay(null);setInviteUrl('');setPhase('choosing')}
   const isOwner=!!activeBusiness&&activeBusiness.owner_id===user?.id
   const member=data.members.find((m:any)=>m.user_id===user?.id)
   const permissions:string[]=isOwner?['*']:(member?.permissions||[])
   const can=(permission:string)=>permissions.includes('*')||permissions.includes(permission)||(permission.endsWith('.view')&&permissions.includes(permission.replace('.view','.manage')))
   const visibleModules=modules.filter(m=>can(m.permission))
   const timezone=activeBusiness?.timezone||'Europe/Moscow'
+  const shiftDates=useMemo(()=>{try{return shiftRangeStart&&shiftRangeEnd?listShiftDates(shiftRangeStart,shiftRangeEnd):[]}catch{return []}},[shiftRangeStart,shiftRangeEnd])
+  useEffect(()=>{
+    if(phase!=='workspace'||activeModule!=='shifts'||!activeBusiness||!shiftRangeStart||!shiftRangeEnd||!sb)return
+    let alive=true
+    const loadShiftData=async()=>{
+      setShiftLoading(true);setShiftError('');setShiftRows([]);setShiftBookings([])
+      try{
+        const dates=listShiftDates(shiftRangeStart,shiftRangeEnd)
+        if(!dates.length)throw new Error('Выберите период просмотра.')
+        const startsAt=wallTimeToUtc(shiftRangeStart,'00:00',timezone).toISOString()
+        const endsAt=wallTimeToUtc(addIsoDays(shiftRangeEnd,1),'00:00',timezone).toISOString()
+        const daysQuery=sb.from('syncore_shift_days').select('id,business_id,employee_id,shift_date,status,updated_at,updated_by').eq('business_id',activeBusiness.id).gte('shift_date',shiftRangeStart).lte('shift_date',shiftRangeEnd).order('shift_date',{ascending:true})
+        const bookingsQuery=sb.from('bookings').select('id,employee_id,starts_at,status,svc_name,price_rub,client_name').eq('business_id',activeBusiness.id).in('status',['done','pending','confirmed']).gte('starts_at',startsAt).lt('starts_at',endsAt).order('starts_at',{ascending:true})
+        const [days,bookings]=await Promise.all([fetchAllPages(daysQuery),fetchAllPages(bookingsQuery)])
+        if(!alive)return
+        setShiftRows(days);setShiftBookings(bookings)
+      }catch(e:any){
+        if(!alive)return
+        const code=e?.code
+        setShiftError(code==='42P01'||code==='PGRST205'
+          ? 'Таблица графиков ещё не создана в Supabase. Для работы раздела нужно применить миграцию 20261203100000_syncore_shift_graphs.'
+          : code==='42501'
+            ? 'Нет прав на просмотр графиков этого бизнеса. Проверьте разрешение «Просмотр расписания».'
+            : e?.message||'Не удалось загрузить график смен.')
+      }finally{if(alive)setShiftLoading(false)}
+    }
+    loadShiftData()
+    return()=>{alive=false}
+  },[phase,activeModule,activeBusiness?.id,timezone,shiftRangeStart,shiftRangeEnd])
   const activeServices=data.services.filter((s:any)=>s.is_active)
   const activeEmployees=data.employees.filter((e:any)=>e.is_active)
   const totalIncome=data.finance.filter((x:any)=>x.kind==='income').reduce((a:number,x:any)=>a+Number(x.amount),0)
@@ -225,6 +263,41 @@ export default function SYNCORE({user}:{user:any}){
   const completedBookings=data.bookings.filter((x:any)=>x.status==='done')
   const upcoming=data.bookings.filter((x:any)=>['pending','confirmed'].includes(x.status)&&new Date(x.starts_at)>=new Date()).sort((a:any,b:any)=>a.starts_at.localeCompare(b.starts_at)).slice(0,8)
   const lowStock=data.inventory.filter((x:any)=>Number(x.quantity)<=Number(x.min_quantity))
+  const getShiftStatus=(employeeId:string,date:string)=>resolveShiftStatus(date,activeBusiness?.days||[1,2,3,4,5,6],shiftRows,employeeId)
+  const selectedShiftBookings=useMemo(()=>{
+    if(!selectedShiftDay)return []
+    return shiftBookings.filter((booking:any)=>booking.employee_id===selectedShiftDay.employee.id&&fromUtcToBusinessTime(booking.starts_at,timezone).date===selectedShiftDay.date)
+  },[selectedShiftDay,shiftBookings,timezone])
+  const selectedShiftStatus=selectedShiftDay?getShiftStatus(selectedShiftDay.employee.id,selectedShiftDay.date):null
+  const saveShiftStatus=async(status:'paid'|'unpaid'|'absent')=>{
+    if(!selectedShiftDay||!can('schedule.manage')||!sb)return
+    setBusy(true);setMessage('')
+    try{
+      const {data:row,error}=await sb.from('syncore_shift_days').upsert({
+        business_id:activeBusiness!.id,
+        employee_id:selectedShiftDay.employee.id,
+        shift_date:selectedShiftDay.date,
+        status,
+        updated_by:user.id
+      },{onConflict:'business_id,employee_id,shift_date'}).select('id,business_id,employee_id,shift_date,status,updated_at,updated_by').single()
+      if(error)throw error
+      setShiftRows(prev=>[...prev.filter(x=>!(x.employee_id===row.employee_id&&x.shift_date===row.shift_date)),row])
+      setMessage('Статус смены сохранён.')
+    }catch(e:any){setMessage(e?.message||'Не удалось сохранить статус смены.')}
+    finally{setBusy(false)}
+  }
+  const setCurrentShiftMonth=()=>{
+    if(!activeBusiness)return
+    const currentMonth=monthRange(todayInZone(timezone))
+    setShiftRangeStart(currentMonth.start);setShiftRangeEnd(currentMonth.end)
+  }
+  const selectedShiftDone=selectedShiftBookings.filter((b:any)=>b.status==='done')
+  const selectedShiftUpcoming=selectedShiftBookings.filter((b:any)=>b.status==='pending'||b.status==='confirmed')
+  const selectedShiftTotal=selectedShiftDone.reduce((sum:number,b:any)=>sum+Number(b.price_rub||0),0)
+  const selectedShiftEmployee=selectedShiftDay?.employee
+  const selectedShiftDateLabel=selectedShiftDay?shiftDayParts(selectedShiftDay.date).long:''
+  const selectedShiftStatusLabel=selectedShiftStatus==='paid'?'Оплачено':selectedShiftStatus==='unpaid'?'Не оплачено':selectedShiftStatus==='absent'?'Отсутствовал':'Не задан'
+  const selectedShiftStatusSymbol=shiftStatusSymbol(selectedShiftStatus)||'—'
   const selectedPeriod=data.periods.find((p:any)=>p.id===selectedPeriodId)||data.periods[0]
   const selectedPeriodItems=data.payroll.filter((x:any)=>x.period_id===selectedPeriod?.id)
   const money=(v:any)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:currency||'RUB',maximumFractionDigits:0}).format(Number(v)||0)
@@ -325,7 +398,7 @@ export default function SYNCORE({user}:{user:any}){
   const saveSettings=async()=>{
     await notify(async()=>sb!.from('syncore_settings').upsert({business_id:activeBusiness!.id,currency,week_starts_on:Number(weekStart),updated_by:user.id}), 'Настройки сохранены.')
   }
-  const switchModule=(id:ModuleId)=>{setActiveModule(id);setMessage('')}
+  const switchModule=(id:ModuleId)=>{setActiveModule(id);setMessage('');setSelectedShiftDay(null)}
 
   return <div className="syn-core-page" data-theme={document.documentElement.dataset.synqrTheme||'dark'}>
     <div className="syn-core-inner">
@@ -379,6 +452,65 @@ export default function SYNCORE({user}:{user:any}){
           <article className={cardClass}><h3 className="font-extrabold">Индивидуальный график</h3><div className="mt-3"><SelectField label="Специалист" value={scheduleEmployee} onChange={(v:string)=>{setScheduleEmployee(v);const e=data.employees.find((x:any)=>x.id===v);setEmployeeOpen(e?.open_time||'');setEmployeeClose(e?.close_time||'')}} options={[{value:'',label:'Выберите специалиста'},...data.employees.map((e:any)=>({value:e.id,label:e.name}))]}/></div>{scheduleEmployee&&<><p className="mt-2 text-xs syn-core-muted">Оставьте оба поля пустыми, чтобы специалист использовал общий график бизнеса.</p><div className="mt-3 grid sm:grid-cols-2 gap-3"><Field label="Начало работы" value={employeeOpen} onChange={setEmployeeOpen} type="time"/><Field label="Окончание работы" value={employeeClose} onChange={setEmployeeClose} type="time"/></div><button disabled={busy||!can('schedule.manage')} className={primaryClass+' mt-3'} onClick={saveEmployeeSchedule}>Сохранить график специалиста</button></>}</article>
           <article className={cardClass}><h3 className="font-extrabold">Текущий график команды</h3>{data.employees.length?data.employees.map((e:any)=><div key={e.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--sc-panel2)] p-3"><div><strong>{e.name}</strong><p className="text-xs syn-core-muted">{e.is_active?'Активен':'Неактивен'} · {e.open_time&&e.close_time?'Индивидуальный график':'Общий график бизнеса'}</p></div><strong className="text-sm">{e.open_time||activeBusiness.open_time||'09:00'}–{e.close_time||activeBusiness.close_time||'18:00'}</strong></div>):<Empty>Специалисты ещё не добавлены.</Empty>}</article>
           <p className="syn-core-muted text-xs">Расписание сохраняется в исходных полях businesses и employees, которые уже использует система онлайн-записи. Сервер не позволит сохранить график, конфликтующий с будущими pending/confirmed записями.</p>
+        </section>}
+
+        {activeModule==='shifts'&&<section className="space-y-4">
+          <SectionTitle code="SHIFT GRAPHS" title="Графики" desc="Таблица смен сотрудников за выбранный период. Часовой пояс бизнеса: "+timezone+"." action={<button type="button" className={secondaryClass} onClick={setCurrentShiftMonth}>Текущий месяц</button>}/>
+          <article className={cardClass}>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <DateTimeField label="Начало периода" type="date" value={shiftRangeStart} allowYear onChange={(e:any)=>setShiftRangeStart(e.target.value)}/>
+              <DateTimeField label="Конец периода" type="date" value={shiftRangeEnd} allowYear onChange={(e:any)=>setShiftRangeEnd(e.target.value)}/>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs syn-core-muted">
+              <span>{shiftDates.length?shiftDates.length+' дней в выбранном периоде':'Проверьте выбранный период'}</span>
+              <span>Данные обновляются из Supabase</span>
+            </div>
+          </article>
+          {shiftError&&<ErrorText>{shiftError}</ErrorText>}
+          {shiftLoading&&<Empty>Загружаем график смен и записи за выбранный период…</Empty>}
+          {!shiftLoading&&!shiftError&&<article className={cardClass+' !p-0 overflow-hidden'}>
+            {activeEmployees.length?<>
+              <div className="syn-core-shift-scroll">
+                <table className="syn-core-shift-table">
+                  <thead><tr>
+                    <th className="employee-col">Сотрудник</th>
+                    {shiftDates.map(date=>{const parts=shiftDayParts(date);return <th key={date}><span>{parts.weekday}</span><strong>{parts.day}</strong><small>{parts.month}</small></th>})}
+                  </tr></thead>
+                  <tbody>{activeEmployees.map((employee:any)=><tr key={employee.id}>
+                    <th scope="row" className="employee-col"><span className="syn-core-shift-employee">{employee.photo?<img src={employee.photo} alt=""/>:employee.name.slice(0,1).toUpperCase()}</span><span className="min-w-0"><strong className="block truncate">{employee.name}</strong><small className="syn-core-muted">{employee.open_time&&employee.close_time?employee.open_time+'–'+employee.close_time:'Общий график'}</small></span></th>
+                    {shiftDates.map(date=>{const status=getShiftStatus(employee.id,date);const symbol=shiftStatusSymbol(status);return <td key={date}><button type="button" className={'syn-core-shift-cell '+(status?'is-'+status:'is-empty')} aria-label={employee.name+', '+shiftDayParts(date).long+': '+(status==='paid'?'оплачено':status==='unpaid'?'не оплачено':status==='absent'?'отсутствовал':'без смены')} onClick={()=>setSelectedShiftDay({employee,date})}><span>{symbol||'·'}</span></button></td>})}
+                  </tr>)}</tbody>
+                </table>
+              </div>
+              <div className="syn-core-shift-legend">
+                <span><b className="is-paid">+</b> Оплачено</span>
+                <span><b className="is-unpaid">−</b> Не оплачено</span>
+                <span><b className="is-absent">Н</b> Отсутствовал</span>
+              </div>
+            </>:<div className="p-5"><Empty>В этом бизнесе пока нет активных сотрудников.</Empty></div>}
+          </article>}
+          <p className="syn-core-muted text-xs">Для рабочих дней без отдельной отметки автоматически показывается «−». Выходные остаются пустыми. Отметки фиксируют статус оплаты смены сотруднику и не выполняют денежный перевод.</p>
+          {selectedShiftDay&&<div className="syn-core-shift-overlay" onClick={()=>setSelectedShiftDay(null)}>
+            <section className="syn-core-shift-modal" role="dialog" aria-modal="true" aria-labelledby="syn-core-shift-title" onClick={e=>e.stopPropagation()}>
+              <header className="syn-core-shift-modal-header"><div><small>SYNQR · SHIFT DETAILS</small><h2 id="syn-core-shift-title">{selectedShiftEmployee?.name} · {selectedShiftDateLabel}</h2></div><button type="button" aria-label="Закрыть" onClick={()=>setSelectedShiftDay(null)}>×</button></header>
+              <div className="syn-core-shift-status-panel">
+                <div><span className="syn-core-muted text-xs">Статус смены</span><strong className={'syn-core-shift-status is-'+(selectedShiftStatus||'empty')}>{selectedShiftStatusSymbol} {selectedShiftStatusLabel}</strong></div>
+                {can('schedule.manage')?<div className="syn-core-shift-actions">
+                  <button type="button" disabled={busy} className="is-unpaid" onClick={()=>saveShiftStatus('unpaid')}>− Не оплачено</button>
+                  <button type="button" disabled={busy} className="is-paid" onClick={()=>saveShiftStatus('paid')}>+ Оплачено</button>
+                  <button type="button" disabled={busy} className="is-absent" onClick={()=>saveShiftStatus('absent')}>Н Отсутствовал</button>
+                </div>:<p className="syn-core-muted text-xs">Для изменения статуса нужно право управления расписанием.</p>}
+              </div>
+              <div className="syn-core-shift-detail-section">
+                <div className="flex flex-wrap items-center justify-between gap-2"><h3>Выполненные услуги</h3><strong className="text-[#12B8A6]">{rub(selectedShiftTotal)}</strong></div>
+                {selectedShiftDone.length?selectedShiftDone.map((booking:any)=><div key={booking.id} className="syn-core-shift-booking"><div><strong>{booking.svc_name||'Услуга'}</strong><small>{timeLabel(booking.starts_at,timezone)} · {booking.client_name||'Клиент'}</small></div><b>{rub(booking.price_rub)}</b></div>):<Empty>В этот день нет завершённых услуг сотрудника.</Empty>}
+              </div>
+              <div className="syn-core-shift-detail-section">
+                <h3>Предстоящие записи</h3>
+                {selectedShiftUpcoming.length?selectedShiftUpcoming.map((booking:any)=><div key={booking.id} className="syn-core-shift-booking"><div><strong>{booking.svc_name||'Услуга'}</strong><small>{timeLabel(booking.starts_at,timezone)} · {booking.client_name||'Клиент'}</small></div><b>{rub(booking.price_rub)}</b></div>):<Empty>Предстоящих записей на этот день нет.</Empty>}
+              </div>
+            </section>
+          </div>}
         </section>}
 
         {activeModule==='payroll'&&<section className="space-y-4">
