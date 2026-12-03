@@ -776,6 +776,7 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 .synqr-cab-business-cover{min-height:150px}
 :root[data-synqr-theme="dark"] .synqr-cab-business-profile{background:linear-gradient(145deg,#0C1C3C,#071329)!important;border-color:rgba(65,130,220,.32)!important;color:#F4F8FF}
 :root[data-synqr-theme="dark"] .synqr-cab-business-profile .text-slate-500,:root[data-synqr-theme="dark"] .synqr-cab-business-profile .text-slate-600{color:#B9C9E8!important}
+:root[data-synqr-theme="dark"] .synqr-cab-business-profile [class~="text-[#10234A]"]{color:#F4F8FF!important}
 :root[data-synqr-theme="dark"] .synqr-cab-business-profile .border-white{border-color:#0C1C3C!important}
 :root[data-synqr-theme="light"] .synqr-cab-business-profile{background:linear-gradient(145deg,#FFFFFF,#F5F8FF)!important;border-color:rgba(21,94,239,.16)!important;color:#10234A}
 .synqr-specialist-memberships .synqr-specialist-membership-card{display:block}

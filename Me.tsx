@@ -161,7 +161,7 @@ export default function Me({ db, save, user }: any) {
             <div className="synqr-profile-online"><span /> Онлайн</div>
             {bio ? <button type="button" className="synqr-profile-bio" onClick={() => { setEditNameDraft(displayName || user.name || ''); setEditBioDraft(bio); setEditProfile(true) }}>{bio}</button> : <button type="button" className="synqr-profile-bio muted" onClick={() => { setEditNameDraft(displayName || user.name || ''); setEditBioDraft(''); setEditProfile(true) }}>Добавить описание профиля</button>}
             <span className={'synqr-role-pill '+roleTone}>{roleLabel}</span>
-            {businessMemberships.some((x:any)=>x.role==='specialist') && <span className="synqr-role-pill specialist">Специалист SYNQR</span>}
+            {businessMemberships.some((x:any)=>x.role==='specialist' && x.employee?.is_active === true) && <span className="synqr-role-pill specialist">Специалист SYNQR</span>}
           </div>
         </section>
 
@@ -198,10 +198,10 @@ export default function Me({ db, save, user }: any) {
                 <span className="synqr-business-info"><strong>{business?.name || 'Бизнес SYNQR'}</strong><small>{business?.city || 'Город не указан'}</small><small className="synqr-business-state"><i />{roleName}{employee?.name ? ' · '+employee.name : ''}</small></span>
                 <span className="synqr-business-arrow">›</span>
               </a>
-              {membership.role === 'specialist' && syname && visibility === 'public' && <a className="synqr-specialist-profile-link" href={'#/u/'+syname}>Мой профиль специалиста ↗</a>}
+              {membership.role === 'specialist' && membership.employee?.is_active === true && syname && visibility === 'public' && <a className="synqr-specialist-profile-link" href={'#/u/'+syname}>Мой профиль специалиста ↗</a>}
             </div>
           })}
-          {businessMemberships.some((x:any)=>x.role==='specialist') && (!syname || visibility !== 'public') && <p className="synqr-specialist-profile-hint">Чтобы клиенты могли открыть твою публичную карточку специалиста, создай SYNAME и включи публичную видимость профиля. Регистрация остаётся обычной — статус специалиста появляется только после принятия приглашения от бизнеса.</p>}
+          {businessMemberships.some((x:any)=>x.role==='specialist') && (!syname || visibility !== 'public' || businessMemberships.some((x:any)=>x.role==='specialist' && (!x.employee || !x.employee.is_active))) && <p className="synqr-specialist-profile-hint">Для публичной карточки нужен открытый SYNAME и активная карточка сотрудника в бизнесе. Регистрация остаётся обычной — статус специалиста появляется только после принятия приглашения от бизнеса.</p>}
         </section>}
 
         <section className="synqr-profile-actions-grid">
