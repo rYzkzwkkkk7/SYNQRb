@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { sb, run } from './store'
-import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, PLANS, rub, fmtD } from './ui'
+import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, PLANS, rub, fmtD, BrandSelect } from './ui'
 import { live, offer } from './Promo'
 
 const A = async (p: any, ok: string, set: (s: string) => void) => { try { await run(p); set(ok) } catch (e: any) { set(e.message) } }
-const sel = (v: string, on: any, opts: any[]) => <select className={inp} value={v} onChange={on}>{opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+const sel = (v: string, on: any, opts: any[]) => <BrandSelect className={inp} value={v} onChange={on}>{opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</BrandSelect>
 
 export function Tariffs({ db }: any) {
   const [m, setM] = useState(''), [e, setE] = useState<any>({}), [a, setA] = useState({ biz: '', plan: 'START', days: '30' })
