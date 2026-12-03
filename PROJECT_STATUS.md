@@ -190,5 +190,5 @@
 - В окне дня отображаются завершённые услуги и записи pending/confirmed; статусы смены: `+` оплачено сотруднику, `−` не оплачено, `Н` отсутствие.
 - Добавлены helper-функции и unit-тесты для диапазонов дат/статусов.
 - Добавлена миграция `supabase/migrations/20261203100000_syncore_shift_graphs.sql` с RLS и проверкой принадлежности сотрудника бизнесу.
-- PR #41: https://github.com/rYzkzwkkkk7/SYNQRb/pull/41 — Draft; CI запущен.
+- PR #41: https://github.com/rYzkzwkkkk7/SYNQRb/pull/41 — Ready for review. Проверенный кодовый commit `ca51c8ebe28e5d7afd9454a4884ecc38df7e074e`: 21 unit tests, TypeScript, Vite build, npm audit и Wrangler dry-run — success (Build run `47004609827`, PR checks run `47004609824`).
 - Важно: миграция не применялась к production Supabase; production deploy и merge не выполнялись. Перед применением миграции требуется отдельное подтверждение владельца проекта.
