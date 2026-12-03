@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { QRSection } from './qr'
+import CRM from './CRM'
 import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, uid, fmtD, newBiz, go, BrandSelect } from './ui'
 import { todayInZone } from './time.js'
 import { ImageUpload } from './Upload'
@@ -74,7 +75,7 @@ export default function Cab({ db, save, user }: any) {
     </div></div>
   const sorted = bk.slice().sort((a: any, b: any) => (b.date + b.time).localeCompare(a.date + a.time))
   const days = [...new Set(bk.map((x: any) => x.date))].sort() as string[]
-  const tabs = [['dash', 'Обзор'], ['profile', 'Бизнес'], ['svc', 'Услуги'], ['sched', 'Расписание'], ['team', 'Команда'], ['bk', 'Записи'], ['qr', 'QR'], ['plan', 'Тариф'], ['support', 'Поддержка']]
+  const tabs = [['dash', 'Обзор'], ['profile', 'Бизнес'], ['svc', 'Услуги'], ['sched', 'Расписание'], ['team', 'Команда'], ['bk', 'Записи'], ['crm', 'CRM и календарь'], ['qr', 'QR'], ['plan', 'Тариф'], ['support', 'Поддержка']]
   return <>
     <a href="#/cab" className="synqr-cab-back" aria-label="Закрыть управление бизнесом" title="Закрыть">←</a>
     <section className="synqr-cab-business-profile overflow-hidden rounded-[28px] border border-blue-100 bg-white shadow-[0_14px_34px_-22px_rgba(21,94,239,.4)]">
@@ -95,7 +96,7 @@ export default function Cab({ db, save, user }: any) {
     {ownedBusinesses.length > 1 && <button type="button" className={sec + ' w-full'} onClick={()=>setBusinessPickerOpen(true)}>Сменить бизнес · {mine.name}</button>}
     <a href="#/nexus" className={sec + ' block text-center'}>NEXUS — связи и партнёрства ↗</a>
     {mine.status !== 'approved' && <p className="text-sm text-amber-700 bg-amber-50 rounded-xl p-3">{mine.status === 'pending' ? 'Компания на проверке: клиенты увидят её в каталоге после одобрения администратором.' : 'Компания не опубликована (' + BS[mine.status].toLowerCase() + '). Обратитесь в раздел «Поддержка» в верхней части экрана.'}</p>}
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 synqr-cab-section-menu">{tabs.map(([k, l]) => <button key={k} type="button" onClick={() => { if (k === 'support') { go('support'); return } setTab(k); setSectionOpen(true); setMsg('') }} className="synqr-cab-section-item"><span>{({dash:'▦',profile:'⚙',svc:'✦',sched:'◷',team:'♙',bk:'▣',qr:'▥',plan:'◇',support:'◖'} as any)[k]}</span><b>{l}</b><i>›</i></button>)}</div>
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 synqr-cab-section-menu">{tabs.map(([k, l]) => <button key={k} type="button" onClick={() => { if (k === 'support') { go('support'); return } setTab(k); setSectionOpen(true); setMsg('') }} className="synqr-cab-section-item"><span>{({dash:'▦',profile:'⚙',svc:'✦',sched:'◷',team:'♙',bk:'▣',crm:'▤',qr:'▥',plan:'◇',support:'◖'} as any)[k]}</span><b>{l}</b><i>›</i></button>)}</div>
 
     {sectionOpen && <div className="synqr-cab-section-backdrop" onClick={()=>setSectionOpen(false)}>
       <section className="synqr-cab-section-modal" role="dialog" aria-modal="true" aria-labelledby="synqr-cab-section-title" onClick={e=>e.stopPropagation()}>
@@ -141,7 +142,8 @@ export default function Cab({ db, save, user }: any) {
       {bk.length === 0 && <Empty t="Записей пока нет. Поделитесь ссылкой или QR-кодом." />}
       {view === 'list' ? sorted.map(row) : days.map((d) => <div key={d} className="space-y-2"><h3 className="font-bold text-sm text-slate-500">{fmtD(d)}</h3>{bk.filter((x: any) => x.date === d).sort((a: any, b: any) => a.time.localeCompare(b.time)).map(row)}</div>)}
     </>}
-    {tab === 'qr' && <QRSection db={db} user={user} />}
+    {tab === 'crm' && <CRM db={db} save={save} business={mine} user={user} />}
+    {tab === 'qr' && <QRSection db={db} user={user} />
     {tab === 'plan' && <>
       <div className={card + ' space-y-1 text-sm'}><div className="flex justify-between"><b>Текущий тариф: {mine.plan}</b><Badge t="Активна" /></div><div>Начало: {fmtD(mine.planStart)} · Окончание: {mine.planEnd ? fmtD(mine.planEnd) : 'не ограничено'}</div><div className="text-xs text-slate-500">Оплата пока не автоматизирована. Нажми «Запросить подключение» — тариф активируется вручную после подтверждения.</div></div>
       {Object.keys(PLANS).map((k) => <div key={k} className={card + ' text-sm ' + (k === mine.plan ? 'border-brand' : '')}><div className="flex justify-between"><b>{k}</b><b>{rub(PLANS[k].price)}/мес</b></div>Услуг: {lim(PLANS[k].svc)} · Сотрудников: {lim(PLANS[k].emp)}<br />Secure Booking (предоплата): {PLANS[k].secure ? 'в плане, платежи пока недоступны' : 'нет'}{(PLANS[k].features || []).map((f: string) => <div key={f} className="text-xs text-slate-500">• {f}</div>)}<a className={sec + ' inline-flex mt-2'} href={'https://t.me/wlooxe?text=' + encodeURIComponent('Здравствуйте! Хочу запросить тариф ' + k + ' для бизнеса «' + mine.name + '».')} target="_blank" rel="noreferrer">Запросить подключение в Telegram ↗</a></div>)}
