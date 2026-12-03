@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { sb, run } from './store'
 import { ImageUpload } from './Upload'
 import { card, pri, sec, inp, Field, Area, Pill, Badge, Empty, Msg } from './ui'
@@ -32,6 +32,10 @@ export default function Nexus({ db, user }: any) {
   const [fusionTo, setFusionTo] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirmMessage,setConfirmMessage]=useState('')
+  const confirmResolver=useRef<((ok:boolean)=>void)|null>(null)
+  const askConfirm=(message:string)=>new Promise<boolean>(resolve=>{confirmResolver.current=resolve;setConfirmMessage(message)})
+  const resolveConfirm=(ok:boolean)=>{setConfirmMessage('');confirmResolver.current?.(ok);confirmResolver.current=null}
   const myBusinesses = db.biz.filter((b: any) => b.owner === user.id)
   const approvedBusinesses = myBusinesses.filter((b: any) => b.status === 'approved')
   const myIds = myBusinesses.map((b: any) => b.id)
@@ -183,7 +187,7 @@ export default function Nexus({ db, user }: any) {
     finally { setBusy(false) }
   }
   const removeStaff = async (id: string) => {
-    if (!window.confirm('Удалить участника из команды CLUSTER?')) return
+    if (!await askConfirm('Удалить участника из команды CLUSTER?')) return
     setBusy(true); setMessage('')
     try {
       await run(sb!.from('business_group_staff').delete().eq('id', id))
@@ -193,7 +197,7 @@ export default function Nexus({ db, user }: any) {
     finally { setBusy(false) }
   }
   const removeGroupBusiness = async (id: string) => {
-    if (!window.confirm('Удалить бизнес из CLUSTER?')) return
+    if (!await askConfirm('Удалить бизнес из CLUSTER?')) return
     setBusy(true); setMessage('')
     try {
       await run(sb!.from('business_group_members').delete().eq('id', id))
@@ -344,6 +348,7 @@ export default function Nexus({ db, user }: any) {
       <div className={card+' space-y-2'}><b>Мои партнёрства</b>{fusion.filter((x)=>myIds.includes(x.from_business_id)||myIds.includes(x.to_business_id)).map((x)=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>{businesses.find((b)=>b.id===(myIds.includes(x.from_business_id)?x.to_business_id:x.from_business_id))?.name || 'Бизнес'}</span>{status(x.status)}</div>)}</div>
     </>}
     {busy && <p className="text-xs text-slate-400 text-center">Сохраняем изменения…</p>}
+    {confirmMessage && <div className="synqr-system-dialog-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)resolveConfirm(false)}}><section className="synqr-system-dialog" role="alertdialog" aria-modal="true"><header><span>●</span><b>SYNQR</b><button type="button" onClick={()=>resolveConfirm(false)} aria-label="Закрыть">×</button></header><p>{confirmMessage}</p><div className="grid grid-cols-2 gap-3"><button type="button" className="synqr-system-dialog-cancel" onClick={()=>resolveConfirm(false)}>Отмена</button><button type="button" className="synqr-system-dialog-ok" onClick={()=>resolveConfirm(true)}>Удалить</button></div></section></div>}
   </div>
 }
 
