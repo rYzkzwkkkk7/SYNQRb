@@ -7,7 +7,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $func$
 declare
   v_actor uuid := auth.uid();
   v_actor_role text;
@@ -71,6 +71,6 @@ begin
   values ('Удалён аккаунт ' || p_target_user::text || '; удалено бизнесов: ' || cardinality(v_business_ids)::text, case when v_actor = p_target_user then null else v_actor end);
   delete from public.profiles where id = p_target_user;
 end;
-$$;
+$func$;
 revoke all on function public.delete_synqr_account(uuid) from public;
 grant execute on function public.delete_synqr_account(uuid) to authenticated;
