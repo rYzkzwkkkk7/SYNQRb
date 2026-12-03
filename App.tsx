@@ -334,7 +334,7 @@ function Auth({ db, save, setUser, pre }: any) {
 
   const verifySignupCode = async () => {
     if (!sb) return setMsg('Подтверждение почты недоступно в демо-режиме.')
-    if (!/^\\d{6}$/.test(otp)) return setMsg('Введите шестизначный код из письма.')
+    if (!/^\d{6}$/.test(otp)) return setMsg('Введите шестизначный код из письма.')
     setOtpBusy(true)
     setMsg('')
     try {
@@ -384,7 +384,7 @@ function Auth({ db, save, setUser, pre }: any) {
           placeholder="000000"
           maxLength={6}
           value={otp}
-          onChange={(e) => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))}
+          onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
           disabled={otpBusy}
         />
       </label>
