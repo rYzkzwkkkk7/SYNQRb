@@ -98,7 +98,7 @@ async function loadWorkspace(businessId:string):Promise<Workspace>{
     else if(n==='employees'||n==='services'||n==='syncore_inventory_items') q=q.order('name',{ascending:true})
     return q
   }))
-  const failed=results.find((r:any)=>!Array.isArray(r)&&r.error)
+  const failed=results.find((r:any)=>!Array.isArray(r)&&(r as any).error) as any
   if(failed?.error) throw failed.error
   const rows=results.map((r:any)=>Array.isArray(r)?r:(r.data||[]))
   const employeeIds=rows[2].map((employee:any)=>employee.id)
