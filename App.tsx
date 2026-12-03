@@ -348,7 +348,7 @@ function Auth({ db, save, setUser, pre }: any) {
         <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700"><input className="mt-0.5 h-4 w-4 shrink-0 accent-[#155EEF]" type="checkbox" checked={acknowledgedPrivacy} onChange={e=>setAcknowledgedPrivacy(e.target.checked)}/><span>Я ознакомился с <a className="font-bold text-[#155EEF] underline" href="#/privacy" target="_blank" rel="noreferrer">Политикой конфиденциальности</a>.</span></label>
         <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700"><input className="mt-0.5 h-4 w-4 shrink-0 accent-[#155EEF]" type="checkbox" checked={consentedPersonalData} onChange={e=>setConsentedPersonalData(e.target.checked)}/><span>Даю отдельное согласие на обработку персональных данных в соответствии с <a className="font-bold text-[#155EEF] underline" href="#/personal-data-consent" target="_blank" rel="noreferrer">текстом согласия</a>.</span></label>
         <p className="text-[10px] leading-relaxed text-slate-500">Для регистрации нужны все три подтверждения. В демо-режиме они не сохраняются на сервере.</p>
-      </div>
+      </div>}
       {msg && <p className={'text-sm ' + (msg.startsWith('Письмо') ? 'text-aqua' : 'text-red-600')}>{msg}</p>}
       <button className={pri + ' w-full'} onClick={submit}>{mode === 'login' ? 'Войти' : mode === 'register' ? 'Создать аккаунт' : 'Отправить письмо'}</button>
       <div className="flex justify-between text-sm text-brand">
