@@ -32,6 +32,7 @@ export default function Nexus({ db, user }: any) {
   const [fusionTo, setFusionTo] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<any>(null)
   const myBusinesses = db.biz.filter((b: any) => b.owner === user.id)
   const approvedBusinesses = myBusinesses.filter((b: any) => b.status === 'approved')
   const myIds = myBusinesses.map((b: any) => b.id)
@@ -182,26 +183,16 @@ export default function Nexus({ db, user }: any) {
     } catch (e: any) { setMessage(safeErr(e)) }
     finally { setBusy(false) }
   }
-  const removeStaff = async (id: string) => {
-    if (!window.confirm('Удалить участника из команды CLUSTER?')) return
-    setBusy(true); setMessage('')
-    try {
-      await run(sb!.from('business_group_staff').delete().eq('id', id))
-      setMessage('Участник удалён из команды.')
-      await load()
-    } catch (e: any) { setMessage(safeErr(e)) }
-    finally { setBusy(false) }
-  }
-  const removeGroupBusiness = async (id: string) => {
-    if (!window.confirm('Удалить бизнес из CLUSTER?')) return
-    setBusy(true); setMessage('')
-    try {
-      await run(sb!.from('business_group_members').delete().eq('id', id))
-      setMessage('Бизнес удалён из CLUSTER.')
-      await load()
-    } catch (e: any) { setMessage(safeErr(e)) }
-    finally { setBusy(false) }
-  }
+  const removeStaff = async (id: string) => setConfirmAction({message:'Удалить участника из команды CLUSTER?',confirm:async()=>{
+    setConfirmAction(null);setBusy(true);setMessage('')
+    try{await run(sb!.from('business_group_staff').delete().eq('id',id));setMessage('Участник удалён из команды.');await load()}
+    catch(e:any){setMessage(safeErr(e))}finally{setBusy(false)}
+  }})
+  const removeGroupBusiness = async (id: string) => setConfirmAction({message:'Удалить бизнес из CLUSTER?',confirm:async()=>{
+    setConfirmAction(null);setBusy(true);setMessage('')
+    try{await run(sb!.from('business_group_members').delete().eq('id',id));setMessage('Бизнес удалён из CLUSTER.');await load()}
+    catch(e:any){setMessage(safeErr(e))}finally{setBusy(false)}
+  }})
 
   const incoming = links.filter((x) => x.to_business_id && myIds.includes(x.to_business_id) && x.status === 'pending')
   const loopa = links.filter((x) => x.kind === 'loopa')
@@ -410,5 +401,6 @@ export function PublicMemberProfile({ syname, user, db }: any) {
       </section>}
       {error&&<p className="text-sm">{error}</p>}
     </div>
+    <BrandConfirm open={!!confirmAction} message={confirmAction?.message} onCancel={()=>setConfirmAction(null)} onConfirm={()=>confirmAction?.confirm?.()} />
   </div>
 }
