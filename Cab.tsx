@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { QRSection } from './qr'
-import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, uid, fmtD, newBiz, go } from './ui'
+import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Notes, PLANS, ST, BS, WD, lim, rub, t2m, uid, fmtD, newBiz, go, BrandSelect } from './ui'
 import { todayInZone } from './time.js'
 import { ImageUpload } from './Upload'
 
@@ -27,7 +27,7 @@ export default function Cab({ db, save, user }: any) {
   }
   const profileForm = <div className={card + ' space-y-3'}>
     <Field l="Название" value={f.name} onChange={set('name')} />
-    <label className="block"><span className="text-xs text-slate-500">Категория</span><select className={inp} value={f.cat} onChange={set('cat')}>{db.cats.map((c: string) => <option key={c}>{c}</option>)}</select></label>
+    <label className="block"><span className="text-xs text-slate-500">Категория</span><BrandSelect className={inp} value={f.cat} onChange={set('cat')}>{db.cats.map((c: string) => <option key={c}>{c}</option>)}</BrandSelect></label>
     <Area l="Описание" value={f.desc} onChange={set('desc')} />
     <Field l="Город" value={f.city} onChange={set('city')} /><Field l="Адрес" value={f.addr} onChange={set('addr')} /><Field l="Телефон" value={f.phone} onChange={set('phone')} />
     <Field l="Часовой пояс бизнеса (IANA)" value={f.timezone || 'Europe/Moscow'} onChange={set('timezone')} placeholder="Europe/Moscow" />
@@ -152,7 +152,7 @@ export default function Cab({ db, save, user }: any) {
     </div>}
     {businessPickerOpen && <div className="synqr-dialog-backdrop" onClick={()=>setBusinessPickerOpen(false)}><section className="synqr-dialog" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
       <h3>Выбрать бизнес</h3>
-      <label className="text-sm font-semibold">Активная компания<select className={inp+' mt-2'} value={mine.id} onChange={e=>{setSelectedBiz(e.target.value);setBusinessPickerOpen(false)}}>{ownedBusinesses.map((b:any)=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+      <label className="text-sm font-semibold">Активная компания<BrandSelect className={inp+' mt-2'} value={mine.id} onChange={e=>{setSelectedBiz(e.target.value);setBusinessPickerOpen(false)}}>{ownedBusinesses.map((b:any)=><option key={b.id} value={b.id}>{b.name}</option>)}</BrandSelect></label>
       <button className={sec+' w-full'} onClick={()=>setBusinessPickerOpen(false)}>Закрыть</button>
     </section></div>}
   </>
