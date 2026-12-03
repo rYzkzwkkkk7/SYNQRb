@@ -16,6 +16,7 @@ const SupportCenterPage = lazy(() => import('./Support').then((m) => ({ default:
 const SupportDeskPage = lazy(() => import('./Support').then((m) => ({ default: m.SupportDesk })))
 const SYNCORE = lazy(() => import('./SYNCORE'))
 const LegalPage = lazy(() => import('./Legal'))
+const Notifications = lazy(() => import('./Notifications'))
 
 const useRoute = () => {
   const [h, setH] = useState(location.hash || '#/')
@@ -181,6 +182,7 @@ export default function App() {
   if (!st.ready) page = <Empty t="Загрузка…" />
   else if (r[0] === 'u') page = <PublicMemberProfile syname={r[1]} user={user} db={db} />
   else if (['legal','terms','privacy','personal-data-consent','rules','business-rules','booking-rules','payments','public-offer','refunds','cookies'].includes(r[0])) page = <LegalPage doc={r[0]} />
+  else if (r[0] === 'notifications') page = !user ? need('X') : <Notifications db={db} save={save} user={user} />
   else if (r[0] === 'support') page = !user
     ? <div className="space-y-4"><div className={card + ' space-y-3'}><h1 className="text-xl font-black">Поддержка SYNQR</h1><p className="text-sm text-slate-500">Войдите в аккаунт, чтобы создать обращение и вести переписку с командой SYNQR.</p><a href="#/auth" className={pri + ' inline-flex'}>Войти или зарегистрироваться</a></div><div className={card + ' space-y-3'}><h2 className="font-bold">Правила и документы</h2><p className="text-sm text-slate-500">Изучите условия платформы, правила поведения и порядок модерации.</p><div className="flex flex-wrap gap-3 text-sm font-semibold text-brand"><a href="#/rules">Правила SYNQR ↗</a><a href="#/terms">Соглашение ↗</a><a href="#/privacy">Политика конфиденциальности ↗</a><a href="#/legal">Все документы ↗</a></div></div></div>
     : ['ADMIN', 'OWNER'].includes(user.role) ? <SupportDeskPage user={user} /> : <SupportCenterPage user={user} />
@@ -213,6 +215,7 @@ export default function App() {
         <a href="#/" aria-label="SYNQR — главная" className="flex items-center shrink-0 text-[22px] font-black tracking-tight">
           <span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span>
         </a>
+        <a href="#/notifications" aria-label={`Уведомления: ${unread} непрочитанных`} title="Уведомления" className="relative shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-full border border-sky-100 bg-white text-ink hover:border-brand/40 hover:text-brand transition-colors"><Ico n="bell" s={20}/>{unread>0&&<span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-500 px-1 text-center text-[10px] font-bold text-white">{unread>9?'9+':unread}</span>}</a>
         <a href="#/support" aria-label="Поддержка" title="Поддержка" className={'shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-full border border-sky-100 bg-white text-ink hover:border-brand/40 hover:text-brand transition-colors ' + (r[0] === 'support' ? 'border-brand/40 text-brand' : '')}><Ico n="headphones" s={20}/></a>
         <nav className="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
           <a className="synqr-toplink" href="#/">Обзор</a><a className="synqr-toplink" href="#/catalog">Каталог</a><a className="synqr-toplink" href="#/promo">Акции</a><a className="synqr-toplink" href="#/qr">QR & Smart Link</a>{user && <a className="synqr-toplink" href="#/nexus">NEXUS</a>}

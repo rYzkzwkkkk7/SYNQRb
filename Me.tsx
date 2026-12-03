@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { sb, run } from './store'
 import { ImageUpload } from './Upload'
-import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go, BrandSelect } from './ui'
+import BusinessLoyalty from './BusinessLoyalty'
+import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go, BrandSelect, Ico } from './ui'
 import { todayInZone } from './time.js'
 
 const panel = 'rounded-[26px] border border-[#1E3C70] bg-[linear-gradient(145deg,#0C1C3C,#071329)] text-white shadow-[0_14px_36px_-20px_rgba(0,100,255,.55)]'
@@ -142,6 +143,7 @@ export default function Me({ db, save, user }: any) {
         <button type="button" className="synqr-profile-round" aria-label="Назад" onClick={() => history.length > 1 ? history.back() : go('')}>←</button>
         <a href="#/" className="synqr-profile-wordmark" aria-label="SYNQR"><span className="synqr-profile-s">S</span><span>SYNQR</span></a>
         <div className="synqr-profile-header-actions">
+          <a href="#/notifications" className="synqr-profile-round relative" aria-label={`Уведомления: ${unread} непрочитанных`}><Ico n="bell" s={20}/>{unread>0&&<span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-500 px-1 text-center text-[10px] font-bold text-white">{unread>9?'9+':unread}</span>}</a>
           <button type="button" className="synqr-profile-round" aria-label="Настройки профиля" onClick={() => setSettings(true)}>⚙</button>
           {(myBusinesses.length > 0 || hasSyncoreAccess) && <a href="#/syncore" className="synqr-profile-core-link"><strong>SYNCORE</strong><small>Управление бизнесом</small></a>}
         </div>
@@ -173,6 +175,7 @@ export default function Me({ db, save, user }: any) {
           <div><strong>{coins.toLocaleString('ru-RU')}</strong><span>SYNQRE</span></div>
         </section>
 
+        <BusinessLoyalty db={db} user={user} />
         <section className="synqr-profile-businesses">
           <button type="button" className="synqr-business-heading" onClick={() => goTab('biz')}>
             <span className="synqr-business-link-icon">↗</span>

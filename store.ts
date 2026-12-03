@@ -24,7 +24,7 @@ const svcRow = (bid: string) => (s: any) => ({ id: s.id, business_id: bid, name:
 const empRow = (bid: string) => (e: any) => ({ id: e.id, business_id: bid, name: e.name, is_active: e.active, photo: e.photo || null, open_time: e.open || null, close_time: e.close || null })
 const bkRow = (next: any) => (x: any) => { const biz = next.biz.find((b: any) => b.id === x.bizId); const s = wallTimeToUtc(x.date, x.time, biz?.timezone || 'Europe/Moscow'); return { id: x.id, business_id: x.bizId, service_id: x.svcId, employee_id: x.empId || null, client_id: x.clientId, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + x.min * 60000).toISOString(), status: x.status, svc_name: x.svcName, price_rub: x.price, duration_min: x.min, emp_name: x.empName || null, client_name: x.clientName, client_phone: x.clientPhone || next.prof?.[x.clientId]?.phone || null } }
 const rvRow = (x: any) => ({ id: x.id, business_id: x.bizId, client_id: x.clientId, booking_id: x.bookingId, rating: x.rating, comment: x.text, client_name: x.clientName })
-const ntRow = (n: any) => ({ id: n.id, user_id: n.userId, title: n.text, is_read: n.read })
+const ntRow = (n: any) => ({ id: n.id, user_id: n.userId, title: n.title || n.text, body: n.body || null, is_read: n.read })
 const fbRow = (x: any) => ({ id: x.id, user_id: x.userId, user_name: x.userName, type: x.type, topic: x.topic, message: x.text, status: x.status, reply: x.reply || null })
 const lgRow = (l: any) => ({ id: l.id, message: l.text })
 
@@ -78,7 +78,7 @@ async function sync(prev: any, next: any, me: string) {
 async function load() {
   const t = (n: string, o?: string) => { const q = sb!.from(n).select('*'); return o ? q.order(o) : q }
   const ses = await sb!.auth.getSession(), meId = ses.data.session?.user.id
-  const [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz, mp, he]: any[] = await Promise.all([t('business_categories', 'id'), t('businesses', 'created_at'), t('services'), t('employees'), t('employee_services'), t('subscriptions'), t('bookings'), t('reviews', 'created_at'), t('favorites'), t('notifications', 'created_at'), t('feedback', 'created_at'), t('admin_logs', 'created_at'), t('profiles'), t('subscription_plans'), t('promotions', 'created_at'), t('synqre_rules'), t('synqre_ledger', 'created_at'), t('synqre_perks'), t('promo_codes', 'created_at'), t('promo_redemptions', 'created_at'), t('referrals'), t('admin_permissions'), t('user_blocks'), t('verification_requests'), t('public_busy_slots'), t('member_profiles'), meId ? t('user_hidden_entities', 'created_at') : Promise.resolve({ data: [], error: null })])
+  const [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz, mp, he]: any[] = await Promise.all([t('business_categories', 'id'), t('businesses', 'created_at'), t('services'), t('employees'), t('employee_services'), t('subscriptions'), t('bookings'), t('reviews', 'created_at'), t('favorites'), t('notifications').order('created_at', { ascending: false }).limit(100), t('feedback', 'created_at'), t('admin_logs', 'created_at'), t('profiles'), t('subscription_plans'), t('promotions', 'created_at'), t('synqre_rules'), t('synqre_ledger', 'created_at'), t('synqre_perks'), t('promo_codes', 'created_at'), t('promo_redemptions', 'created_at'), t('referrals'), t('admin_permissions'), t('user_blocks'), t('verification_requests'), t('public_busy_slots'), t('member_profiles'), meId ? t('user_hidden_entities', 'created_at') : Promise.resolve({ data: [], error: null })])
   const bad = [c, b, sv, em, es, sub, bk, rv, fv, nt, fb, lg, pr, pl, pm, rl, sl, pk, pc, rd, rf, ap, ub, vr, bz, mp, he].find((x) => x.error); if (bad) throw bad.error
   CATS = c.data
   const d = empty(), today = new Date().toISOString().slice(0, 10)
@@ -111,7 +111,7 @@ async function load() {
     if (!have.has(key)) { d.bookings.push(slot); have.add(key) }
   })
   d.reviews = rv.data.map((r: any) => ({ id: r.id, bizId: r.business_id, bookingId: r.booking_id, clientId: r.client_id, clientName: r.client_name || '', rating: r.rating, text: r.comment || '', date: (r.created_at || '').slice(0, 10) }))
-  d.notes = nt.data.map((r: any) => ({ id: r.id, userId: r.user_id, text: r.body ? r.title + ' — ' + r.body : r.title, read: r.is_read, date: (r.created_at || '').slice(0, 16).replace('T', ' ') }))
+  d.notes = nt.data.map((r: any) => ({ id: r.id, userId: r.user_id, title: r.title, body: r.body || '', text: r.body ? r.title + ' — ' + r.body : r.title, read: r.is_read, date: (r.created_at || '').slice(0, 16).replace('T', ' ') }))
   d.feedback = fb.data.map((r: any) => ({ id: r.id, userId: r.user_id, userName: r.user_name || '', type: r.type, topic: r.topic, text: r.message, status: r.status, reply: r.reply || '', date: (r.created_at || '').slice(0, 16).replace('T', ' ') })).reverse()
   d.log = lg.data.map((r: any) => ({ id: r.id, text: r.message, date: (r.created_at || '').slice(0, 16).replace('T', ' ') })).reverse()
   fv.data.forEach((r: any) => { (d.fav[r.user_id] = d.fav[r.user_id] || []).push(r.business_id) })
