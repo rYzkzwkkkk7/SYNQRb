@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sb, run } from './store'
 import { ImageUpload } from './Upload'
-import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go, BrandSelect , BrandSelect } from './ui'
+import { Field, Pill, Empty, Msg, Notes, ST, rub, today, fmtD, freeSlots, go, BrandSelect } from './ui'
 import { todayInZone } from './time.js'
 
 const panel = 'rounded-[26px] border border-[#1E3C70] bg-[linear-gradient(145deg,#0C1C3C,#071329)] text-white shadow-[0_14px_36px_-20px_rgba(0,100,255,.55)]'
