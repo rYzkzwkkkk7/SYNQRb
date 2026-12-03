@@ -630,7 +630,7 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 /* SYNQR branded native-control replacement: light and dark themes */
 :root{--synqr-modal-bg:#FFFFFF;--synqr-modal-panel:#F5F8FF;--synqr-modal-text:#101828;--synqr-modal-muted:#64748B;--synqr-modal-border:rgba(21,94,239,.18);--synqr-modal-shadow:0 24px 70px rgba(16,24,40,.18)}
 :root[data-synqr-theme="dark"]{--synqr-modal-bg:#071832;--synqr-modal-panel:#0B2146;--synqr-modal-text:#F5F8FF;--synqr-modal-muted:#B9C9E8;--synqr-modal-border:rgba(0,207,255,.25);--synqr-modal-shadow:0 24px 80px rgba(0,0,0,.48)}
-.synqr-profile-page[data-theme="dark"]{--synqr-modal-bg:#071832;--synqr-modal-panel:#0B2146;--synqr-modal-text:#F5F8FF;--synqr-modal-muted:#B9C9E8;--synqr-modal-border:rgba(0,207,255,.25)}
+.synqr-profile-page:not([data-theme="light"]){--synqr-modal-bg:#071832;--synqr-modal-panel:#0B2146;--synqr-modal-text:#F5F8FF;--synqr-modal-muted:#B9C9E8;--synqr-modal-border:rgba(0,207,255,.25)}
 .synqr-profile-page[data-theme="light"]{--synqr-modal-bg:#FFFFFF;--synqr-modal-panel:#F5F8FF;--synqr-modal-text:#101828;--synqr-modal-muted:#64748B;--synqr-modal-border:rgba(21,94,239,.18)}
 .synqr-brand-modal-backdrop{position:fixed;inset:0;z-index:180;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(1,8,28,.68);backdrop-filter:blur(14px);overflow-y:auto}
 .synqr-brand-modal{width:min(100%,520px);max-height:min(88svh,720px);overflow:auto;border:1px solid var(--synqr-modal-border);border-radius:26px;padding:22px;background:var(--synqr-modal-bg);color:var(--synqr-modal-text);box-shadow:var(--synqr-modal-shadow);display:flex;flex-direction:column;gap:18px}
@@ -665,3 +665,6 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 .synqr-admin-modal p,.synqr-booking-modal p,.synqr-cab-section-modal p,.synqr-dialog p,.synqr-business-manager-modal p,.synqr-profile-modal p{color:var(--synqr-modal-muted)}
 :root[data-synqr-theme="dark"] .synqr-admin-modal,:root[data-synqr-theme="dark"] .synqr-booking-modal,:root[data-synqr-theme="dark"] .synqr-cab-section-modal,:root[data-synqr-theme="dark"] .synqr-dialog,:root[data-synqr-theme="dark"] .synqr-business-manager-modal{color:#F5F8FF!important}
 @media(max-width:480px){.synqr-brand-modal{padding:17px;border-radius:22px}.synqr-wheel-grid{gap:8px}.synqr-wheel-column{padding:7px}.synqr-wheel-list{height:210px}.synqr-brand-modal-actions>*{flex:1}}
+
+.syn-core-shell[data-theme="dark"]{--synqr-modal-bg:#071832;--synqr-modal-panel:#0B2146;--synqr-modal-text:#F5F8FF;--synqr-modal-muted:#B9C9E8;--synqr-modal-border:rgba(0,207,255,.25)}
+.syn-core-shell[data-theme="light"]{--synqr-modal-bg:#FFFFFF;--synqr-modal-panel:#F5F8FF;--synqr-modal-text:#101828;--synqr-modal-muted:#64748B;--synqr-modal-border:rgba(21,94,239,.18)}
