@@ -5,7 +5,7 @@ Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
  try{
-  const url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||Deno.env.get("SUPABASE_SECRET_KEY")!;
+  const url=Deno.env.get("SUPABASE_URL")!; const secretSet=Deno.env.get("SUPABASE_SECRET_KEYS"); let key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||Deno.env.get("SUPABASE_SECRET_KEY"); if(!key&&secretSet){const parsed=JSON.parse(secretSet);key=parsed.default||Object.values(parsed)[0] as string;}
   const auth=req.headers.get("Authorization")||"",token=auth.replace(/^Bearer\s+/i,"");
   if(!url||!key||!token)return reply({error:"Authentication required"},401);
   const admin=createClient(url,key,{auth:{persistSession:false}});
