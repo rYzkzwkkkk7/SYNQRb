@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { sb, useDB, run } from './store'
 import FrozenScreen from './FrozenScreen'
 import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Coin, Qubi, BrandSelect } from './ui'
@@ -193,7 +194,7 @@ export default function App() {
   else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
   else if (r[0] === 'cab') page = need('BUSINESS') || (r[1] === 'manage' ? <><Me db={db} save={save} user={user} /><div className="synqr-business-manager-backdrop" onClick={() => go('cab')}><section className="synqr-business-manager-modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><Cab db={db} save={save} user={user} /></section></div></> : <Me db={db} save={save} user={user} />)
-  else if (r[0] === 'me') page = need('CLIENT') || <Me db={db} save={save} user={user} />
+  else if (r[0] === 'me') page = !user ? <GuestProfile /> : <Me db={db} save={save} user={user} />
   else if (r[0] === 'admin') page = !user ? need('ADMIN') : !['ADMIN', 'OWNER'].includes(user.role) ? <div className={card}>Нет доступа к этому разделу.</div> : <Admin db={db} save={save} user={user} sub={r[2]} onSwitch={switchToTestAccount} />
   else if (r[0] === 'promo') page = <Promo db={db} user={user} />
   else if (r[0] === 'wallet') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <Wallet db={db} user={user} />
@@ -210,9 +211,10 @@ export default function App() {
 
   return (
     <div className={"synqr-shell min-h-screen w-full " + (r[0] === "syncore" ? "pb-0" : "pb-28 md:pb-10")}>
+      <div className="synqr-snowfall" aria-hidden="true"><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✧</span><span>❄</span><span>·</span></div>
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
       {activeBlock && <div className="bg-red-100 text-red-800 text-sm px-4 py-2"><b>Аккаунт заблокирован.</b> {activeBlock.reason || 'Доступ к действиям временно ограничен.'} {activeBlock.until ? 'До ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'} Обратитесь в поддержку.</div>}
-      {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
+      {st.err && <div className="synqr-error-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="synqr-error-title"><section className="synqr-error-card"><Qubi pose="think" h={118} /><p className="text-[10px] font-black uppercase tracking-[.18em] text-brand">QUBI · SYSTEM ALERT</p><h2 id="synqr-error-title" className="mt-1 text-2xl font-black">Ой! Что-то пошло не так</h2><p className="mt-2 text-sm opacity-75">{st.err}</p><div className="mt-5 grid gap-2 sm:grid-cols-2"><button className="synqr-winter-primary" onClick={st.clear}>Попробовать снова</button><a className="synqr-winter-secondary" href="#/support">Написать в поддержку</a></div></section></div>}
       {!['me','u','b','syncore'].includes(r[0]) && !(r[0] === 'cab' && r[1] !== 'manage') && <header className="synqr-topbar relative px-3 md:px-8 py-3 md:py-4 flex items-center gap-3 md:gap-5">
         <a href="#/" aria-label="SYNQR — главная" className="flex items-center shrink-0 text-[21px] md:text-[22px] font-black tracking-tight"><span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span></a>
         <nav className="hidden lg:flex items-center gap-0 text-[13px] font-semibold text-slate-600"><a className="synqr-toplink" href="#/">Обзор</a><a className="synqr-toplink" href="#/catalog">Каталог</a><a className="synqr-toplink" href="#/qr">QR & Smart Link</a>{user && <a className="synqr-toplink" href="#/nexus">NEXUS</a>}</nav>
@@ -248,7 +250,7 @@ export default function App() {
 }
 
 function Auth({ db, save, setUser, pre }: any) {
-  const [mode, setMode] = useState(pre ? 'register' : 'choose')
+  const [mode, setMode] = useState(pre === 'login' ? 'login' : pre ? 'register' : 'choose')
   const [loginKind, setLoginKind] = useState<'regular' | 'admin'>('regular')
   const [f, setF] = useState<any>({ email: '', pass: '', name: '', role: pre === 'business' ? 'BUSINESS' : 'CLIENT', company: '', cat: db.cats[0], city: '', addr: '', phone: '', desc: '' })
   const [msg, setMsg] = useState('')
@@ -256,13 +258,16 @@ function Auth({ db, save, setUser, pre }: any) {
   const [otp, setOtp] = useState('')
   const [resendWait, setResendWait] = useState(0)
   const [otpBusy, setOtpBusy] = useState(false)
+  const [businessModalOpen, setBusinessModalOpen] = useState(false)
+  const [businessSuccess, setBusinessSuccess] = useState(false)
+  const [businessSlug] = useState(() => uid().slice(0, 8))
   useEffect(() => {
     if (authStep !== 'otp' || resendWait <= 0) return
     const timer = window.setTimeout(() => setResendWait((value) => Math.max(0, value - 1)), 1000)
     return () => window.clearTimeout(timer)
   }, [authStep, resendWait])
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
-  const done = async (u: any) => {
+  const done = async (u: any, showBusinessSuccess = false) => {
     let final = u
     // The database profile is the single source of truth for account roles.
     if (sb) {
@@ -283,11 +288,12 @@ function Auth({ db, save, setUser, pre }: any) {
       return setMsg('Этот аккаунт имеет статус администратора. Войдите через кнопку «Войти как администратор».')
     }
     setUser(final)
+    if (showBusinessSuccess && final.role === 'BUSINESS') { setBusinessSuccess(true); return }
     const pendingSyncoreInvite = typeof window !== 'undefined' ? sessionStorage.getItem('synqr_syncore_invite_token') : null
     if (pendingSyncoreInvite) { go('syncore'); return }
     go(final.role === 'BUSINESS' ? 'cab' : isAdmin ? 'admin' : '')
   }
-  const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) }, id)
+  const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { slug: businessSlug, name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) }, id)
 
   const submit = async () => {
     setMsg('')
@@ -319,7 +325,7 @@ function Auth({ db, save, setUser, pre }: any) {
           return
         }
         if (biz) mkBiz(res.data.user.id)
-        return done(mapU(res.data.user))
+        return done(mapU(res.data.user), biz)
       }
       let u = db.users.find((x: any) => x.email === f.email)
       if (!reg) { if (!u || u.pass !== f.pass) return setMsg('Неверный email или пароль') }
@@ -328,7 +334,7 @@ function Auth({ db, save, setUser, pre }: any) {
         u = { id: uid(), email: f.email, pass: f.pass, name: f.name, role: biz ? 'BUSINESS' : 'CLIENT',  }
         save((d: any) => d.users.push(u)); if (biz) mkBiz(u.id)
       }
-      localStorage.setItem('synqr_session', u.id); done(u)
+      localStorage.setItem('synqr_session', u.id); done(u, biz)
     } catch (e: any) { setMsg(e.message) }
   }
 
@@ -342,7 +348,7 @@ function Auth({ db, save, setUser, pre }: any) {
       if (error || !data.user || !data.session) return setMsg('Код неверный или срок его действия истёк. Проверьте код или запросите новый.')
       if (f.role === 'BUSINESS') mkBiz(data.user.id)
       setAuthStep('form')
-      await done(mapU(data.user))
+      await done(mapU(data.user), f.role === 'BUSINESS')
     } catch {
       setMsg('Не удалось проверить код. Проверьте подключение и попробуйте ещё раз.')
     } finally {
@@ -365,6 +371,21 @@ function Auth({ db, save, setUser, pre }: any) {
       setOtpBusy(false)
     }
   }
+
+  const businessUrl = typeof window !== 'undefined' ? window.location.origin + '/#/b/' + businessSlug : 'https://synqr.ru/#/b/' + businessSlug
+
+  if (businessSuccess) return (
+    <section className="synqr-business-success mx-auto my-6 w-full max-w-xl rounded-[30px] border p-6 text-center md:p-8">
+      <div className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-full bg-emerald-500/10 text-3xl text-emerald-500">✓</div>
+      <p className="text-xs font-black uppercase tracking-[.18em] text-brand">SYNQR · бизнес-профиль</p>
+      <h1 className="mt-2 text-3xl font-black">Готово!</h1>
+      <p className="mx-auto mt-2 max-w-md text-sm opacity-75">Заявка на создание бизнеса отправлена на модерацию. QR-код и ссылка уже подготовлены — публичная карточка станет доступна после одобрения.</p>
+      <div className="mx-auto my-5 inline-flex rounded-2xl bg-white p-3 shadow-lg"><QRCodeSVG value={businessUrl} size={176} level="M" /></div>
+      <a className="synqr-business-link block break-all text-sm font-semibold" href={businessUrl} target="_blank" rel="noreferrer">{businessUrl}</a>
+      <p className="mt-3 text-xs opacity-65">Пока заявка на проверке, ссылка не отображается в общем каталоге.</p>
+      <button className={pri + ' mt-6 w-full'} onClick={() => go('cab')}>Перейти в профиль бизнеса</button>
+    </section>
+  )
 
   if (authStep === 'otp') return (
     <div className={card + ' space-y-4'}>
@@ -413,13 +434,18 @@ function Auth({ db, save, setUser, pre }: any) {
       {mode === 'register' && <Field l={f.role === 'BUSINESS' ? 'Имя владельца' : 'Имя'} value={f.name} onChange={set('name')} />}
       <Field l="Email" type="email" value={f.email} onChange={set('email')} />
       {mode !== 'reset' && <Field l="Пароль" type="password" value={f.pass} onChange={set('pass')} />}
-      {mode === 'register' && f.role === 'BUSINESS' && <>
-        <Field l="Название компании" value={f.company} onChange={set('company')} />
-        <label className="block"><span className="text-xs text-slate-500">Категория</span><BrandSelect className={inp} value={f.cat} onChange={set('cat')}>{db.cats.map((c: string) => <option key={c}>{c}</option>)}</BrandSelect></label>
-        <Field l="Город" value={f.city} onChange={set('city')} /><Field l="Телефон" value={f.phone} onChange={set('phone')} />
-        <Field l="Адрес (необязательно)" value={f.addr} onChange={set('addr')} /><Area l="Описание компании" value={f.desc} onChange={set('desc')} />
-        <p className="text-xs text-slate-500">После регистрации компания получит статус «На проверке» и появится в каталоге после одобрения администратором.</p>
-      </>}
+      {mode === 'register' && f.role === 'BUSINESS' && <div className="synqr-business-form-card rounded-2xl border p-4 space-y-2">
+        <div className="flex items-center justify-between gap-3"><div><b className="text-sm">Карточка бизнеса</b><p className="mt-1 text-xs opacity-70">Данные отправятся на модерацию после подтверждения почты.</p></div><span className="text-xl" aria-hidden="true">❄</span></div>
+        <button type="button" className={sec + ' w-full'} onClick={() => setBusinessModalOpen(true)}>{f.company.trim() ? 'Продолжить заполнение карточки' : 'Заполнить данные бизнеса'}</button>
+        <p className="text-xs opacity-65">{f.company.trim() && f.city.trim() && f.phone.trim() && f.desc.trim().length >= 10 ? 'Основные данные заполнены' : 'Название, категория, город, телефон и описание обязательны'}</p>
+      </div>}
+      {businessModalOpen && <div className="synqr-business-onboarding-backdrop" onClick={() => setBusinessModalOpen(false)}>
+        <section className="synqr-business-onboarding" role="dialog" aria-modal="true" aria-labelledby="synqr-business-onboarding-title" onClick={e => e.stopPropagation()}>
+          <header className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.16em] text-brand">Шаг 1 · карточка бизнеса</p><h2 id="synqr-business-onboarding-title" className="mt-1 text-xl font-black">Расскажите о бизнесе</h2><p className="mt-1 text-xs opacity-70">Эти сведения увидит команда модерации SYNQR.</p></div><button type="button" className="rounded-full px-3 py-1 text-xl" aria-label="Закрыть" onClick={() => setBusinessModalOpen(false)}>×</button></header>
+          <div className="mt-4 grid gap-3"><Field l="Название компании" value={f.company} onChange={set('company')} /><label className="block"><span className="text-xs text-slate-500">Категория</span><BrandSelect className={inp} value={f.cat} onChange={set('cat')}>{db.cats.map((c: string) => <option key={c}>{c}</option>)}</BrandSelect></label><div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><Field l="Город" value={f.city} onChange={set('city')} /><Field l="Телефон" value={f.phone} onChange={set('phone')} /></div><Field l="Адрес (необязательно)" value={f.addr} onChange={set('addr')} /><Area l="Описание компании" value={f.desc} onChange={set('desc')} /></div>
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row"><button type="button" className={sec + ' flex-1'} onClick={() => setBusinessModalOpen(false)}>Позже</button><button type="button" className={pri + ' flex-1'} onClick={() => { if (f.company.trim().length < 2 || !f.city.trim() || f.phone.trim().length < 6 || f.desc.trim().length < 10) { setMsg('Заполните название, город, телефон и описание (от 10 символов).'); return } setMsg(''); setBusinessModalOpen(false) }}>Сохранить данные</button></div>
+        </section>
+      </div>}
       {mode === 'register' && <div className="synqr-consent-box rounded-2xl border border-sky-100 bg-sky-50/70 p-3.5 space-y-2.5">
         <div className="text-xs font-bold uppercase tracking-[.12em] text-slate-500">Документы SYNQR</div>
         <p className="text-xs leading-relaxed text-slate-600">Предварительные редакции доступны для ознакомления. На этом этапе регистрация не требует подтверждения этих документов.</p>
@@ -467,6 +493,18 @@ function BizCard({ b, db, user, save }: any) {
   </div>
 }
 
+function GuestProfile() {
+  return <section className="synqr-guest-profile mx-auto my-8 flex min-h-[min(68svh,620px)] w-full max-w-2xl flex-col items-center justify-center rounded-[32px] border px-6 py-10 text-center md:px-12">
+    <div className="synqr-guest-icon mb-5 grid h-20 w-20 place-items-center rounded-[28px]"><Ico n="user" s={34} /></div>
+    <p className="text-[10px] font-black uppercase tracking-[.2em] text-brand">SYNQR · ваш профиль</p>
+    <h1 className="mt-3 text-3xl font-black tracking-tight md:text-4xl">Ваш профиль ждёт вас</h1>
+    <p className="mt-3 max-w-md text-sm leading-relaxed opacity-75">Войдите в SYNQR, чтобы просматривать записи, избранное, уведомления и управлять своим аккаунтом.</p>
+    <a href="#/auth/login" className="synqr-guest-login mt-7 inline-flex min-h-14 w-full max-w-xs items-center justify-center rounded-full px-7 text-base font-extrabold">Войти в аккаунт</a>
+    <p className="mt-5 text-sm opacity-70">Ещё нет аккаунта? <a href="#/auth/register" className="font-bold text-brand underline underline-offset-4">Зарегистрироваться</a></p>
+    <div className="mt-7 flex items-center gap-2 text-xs opacity-55"><span>❄</span><span>Ваши возможности — в одном месте</span><span>❄</span></div>
+  </section>
+}
+
 function Home({ db, user, save, all, q }: any) {
   const [g, setG] = useState(-1), [city, setCity] = useState(''), [sort, setSort] = useState('pop')
   const ok = db.biz.filter((b: any) => b.status === 'approved')
@@ -479,24 +517,16 @@ function Home({ db, user, save, all, q }: any) {
   const filtering = all || q || g >= 0
   const Grid = ({ items }: any) => <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5">{items.map((b: any) => <BizCard key={b.id} b={b} db={db} user={user} save={save} />)}</div>
   return <>
-    <section className="synqr-hero relative overflow-hidden rounded-[30px] text-white p-6 md:p-10 min-h-[250px] md:min-h-[340px]">
-      <div className="synqr-hero-grid" aria-hidden="true" />
-      <div className="relative z-10 max-w-[680px]">
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] md:text-xs font-semibold tracking-[.12em] uppercase"><span className="h-1.5 w-1.5 rounded-full bg-[#70F0D8]"/> Цифровая экосистема бизнеса</div>
-        <h1 className="mt-5 text-[30px] md:text-[52px] leading-[1.02] font-black tracking-tight">ОДИН QR.<br/><span className="text-[#A9F3E8]">ВЕСЬ БИЗНЕС</span> — В ОДНОМ МЕСТЕ.</h1>
-        <p className="mt-4 max-w-md text-white/80 text-sm md:text-base leading-relaxed">Профиль, услуги, запись и связь с клиентами — без лишних звонков и переписок.</p>
-        <a href="#/catalog" className="mt-6 inline-flex items-center gap-2 rounded-full bg-white text-[#101828] font-bold px-5 py-3 text-sm shadow-lg hover:-translate-y-0.5 transition">Открыть каталог <span aria-hidden>→</span></a>
+    <section className="synqr-winter-banner relative overflow-hidden rounded-[30px] text-white p-6 md:p-10 min-h-[270px] md:min-h-[370px]">
+      <div className="synqr-winter-banner-content relative z-10 max-w-[610px]">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] md:text-xs font-bold tracking-[.14em] uppercase"><span className="h-1.5 w-1.5 rounded-full bg-[#7AF4E4]"/> SYNQR · зимний сезон</div>
+        <h1 className="mt-5 text-[30px] md:text-[52px] leading-[1.02] font-black tracking-tight">ЗИМА — ВРЕМЯ<br/><span className="text-[#9DEFFF]">НОВЫХ ВОЗМОЖНОСТЕЙ</span></h1>
+        <p className="mt-4 max-w-md text-white/85 text-sm md:text-base leading-relaxed">Один QR-код объединяет страницу бизнеса, услуги, запись и связь с клиентами.</p>
+        <div className="mt-6 flex flex-wrap gap-3">{!user ? <><a href="#/auth/register" className="synqr-winter-primary">Зарегистрироваться</a><a href="#/auth/login" className="synqr-winter-secondary">Войти</a></> : <><a href="#/catalog" className="synqr-winter-primary">Открыть каталог</a><a href={user.role === 'BUSINESS' ? '#/cab' : '#/me'} className="synqr-winter-secondary">Мой профиль</a></>}</div>
       </div>
-      <Qubi pose="qr" h={230} className="synqr-hero-mascot absolute right-4 md:right-12 bottom-0 floaty" />
-      <div className="synqr-hero-mark absolute right-8 top-8 hidden md:block" aria-hidden="true">S<span>Q</span>R</div>
+      <Qubi pose="qr" h={270} className="synqr-winter-mascot absolute right-3 md:right-10 bottom-0 floaty" />
+      <div className="synqr-winter-stamp" aria-hidden="true">❄</div>
     </section>
-    {!filtering && <section className="synqr-poster-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
-      <a href="#/catalog" className="synqr-poster synqr-poster-business"><span className="synqr-poster-kicker">DISCOVER</span><strong>БИЗНЕС<br/>РЯДОМ</strong><small>Находи нужное. Записывайся в пару касаний.</small><span className="synqr-poster-arrow">↗</span></a>
-      <a href="#/qr" className="synqr-poster synqr-poster-qr"><span className="synqr-poster-kicker">ONE SCAN</span><strong>ТВОЙ QR.<br/>ТВОИ ПРАВИЛА.</strong><small>Одна ссылка объединяет весь бизнес.</small><span className="synqr-poster-arrow">↗</span></a>
-      <a href="#/auth/business" className="synqr-poster synqr-poster-grow"><span className="synqr-poster-kicker">GROW SMARTER</span><strong>РАЗВИВАЙ<br/>СВОЁ ДЕЛО</strong><small>Создай цифровую страницу и принимай записи.</small><span className="synqr-poster-arrow">↗</span></a>
-      <a href={user ? '#/nexus' : '#/auth'} className="synqr-poster synqr-poster-network"><span className="synqr-poster-kicker">CONNECTED BUSINESS</span><strong>СВЯЗИ<br/>ОТКРЫВАЮТ<br/>ВОЗМОЖНОСТИ</strong><small>NEXUS объединяет клиентов, команды и бизнес-партнёрства.</small><span className="synqr-poster-arrow">↗</span></a>
-    </section>}
-    {!user && <div className="grid grid-cols-2 gap-3"><a href="#/auth/client" className={card + ' text-center font-bold text-brand !py-3'}>Я клиент</a><a href="#/auth/business" className={card + ' text-center font-bold text-brand !py-3'}>Я предприниматель</a></div>}
     <div className="grid grid-cols-5 gap-1.5">
       {[...GROUPS.map((x: any) => [x[0], x[1]]), ['Ещё', 'grid']].map(([l, ic], i) => <button key={l} onClick={() => setG(g === i ? -1 : i)} className="flex flex-col items-center gap-1.5">
         <span className={'w-[62px] h-[62px] rounded-3xl flex items-center justify-center ' + (g === i ? 'bg-brand text-white' : 'bg-sky-50 text-brand')}><Ico n={ic} s={28} /></span>
