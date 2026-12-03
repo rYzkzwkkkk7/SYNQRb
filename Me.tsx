@@ -164,6 +164,7 @@ export default function Me({ db, save, user }: any) {
             <div className="synqr-profile-online"><span /> Онлайн</div>
             {bio ? <button type="button" className="synqr-profile-bio" onClick={() => { setEditNameDraft(displayName || user.name || ''); setEditBioDraft(bio); setEditProfile(true) }}>{bio}</button> : <button type="button" className="synqr-profile-bio muted" onClick={() => { setEditNameDraft(displayName || user.name || ''); setEditBioDraft(''); setEditProfile(true) }}>Добавить описание профиля</button>}
             <span className={'synqr-role-pill '+roleTone}>{roleLabel}</span>
+            {['ADMIN','OWNER'].includes(user.role) && <a href="#/admin" className="synqr-role-pill admin inline-flex items-center gap-2" aria-label="Открыть панель администратора">Админ <span aria-hidden="true">↗</span></a>}
             {businessMemberships.some((x:any)=>x.role==='specialist' && x.employee?.is_active === true) && <span className="synqr-role-pill specialist">Специалист SYNQR</span>}
           </div>
         </section>
@@ -238,6 +239,7 @@ export default function Me({ db, save, user }: any) {
           <button onClick={()=>{setSettings(false);setSettingsSection('avatar')}}><span>◎</span><b>Аватар</b><small>Загрузить или заменить фото</small><i>›</i></button>
           <button onClick={()=>{setSettings(false);setSettingsSection('cover')}}><span>▰</span><b>Баннер профиля</b><small>Изменить обложку</small><i>›</i></button>
           <button onClick={()=>{setSettings(false);setSettingsSection('personal')}}><span>♙</span><b>Личные данные</b><small>Имя, телефон, город и видимость</small><i>›</i></button>
+          <button onClick={()=>{setSettings(false);setSettingsSection('connections')}}><span>⌁</span><b>Способы входа и связи</b><small>Email и подключение Telegram</small><i>›</i></button>
           <button onClick={()=>{setSettings(false);setSyDraft(syname);setSyModal(true)}}><span>@</span><b>SYNAME</b><small>{syname?'Изменить уникальный адрес':'Создать уникальный адрес'}</small><i>›</i></button>
         </div>
       </section></div>}
@@ -252,6 +254,12 @@ export default function Me({ db, save, user }: any) {
       {settingsSection==='cover' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
         <header><div><small>SYNQR MEDIA</small><h2>Баннер профиля</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
         <ImageUpload label="Загрузить или заменить баннер" kind="member-cover" user={user} current={cover} onDone={url=>{setCover(url);persistMemberPatch({cover_url:url});setSettingsSection(null)}} ratio={3} out={1200}/>
+      </section></div>}
+      {settingsSection==='connections' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
+        <header><div><small>SYNQR ACCOUNT</small><h2>Способы входа и связи</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
+        <div className="rounded-2xl border border-slate-200/20 p-3 space-y-1"><b>Email</b><p className="text-sm opacity-75 break-all">{user.email || 'Не указан'}</p><small className="opacity-60">Для изменения email используется подтверждение Supabase Auth.</small></div>
+        <button className={blue+' w-full'} onClick={async()=>{const next=window.prompt('Новый email для аккаунта',user.email||'');if(!next)return;if(!/^\\S+@\\S+\\.\\S+$/.test(next.trim())){setM('Введите корректный email.');return}if(!sb){setM('Email можно изменить только в подключённом аккаунте.');return}const {error}=await sb.auth.updateUser({email:next.trim()});setM(error?error.message:'Письмо подтверждения отправлено на новый адрес. Изменение вступит в силу после подтверждения.')}}>Изменить email</button>
+        <div className="rounded-2xl border border-slate-200/20 p-3 space-y-2"><b>Telegram</b><p className="text-sm opacity-75">Подключение Telegram для входа и уведомлений будет доступно после включения безопасной серверной привязки аккаунта.</p><span className="text-xs opacity-60">Сейчас Telegram-бот SYNQR работает отдельно от авторизации профиля.</span></div>
       </section></div>}
       {settingsSection==='personal' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
         <header><div><small>SYNQR IDENTITY</small><h2>Личные данные</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
