@@ -335,6 +335,7 @@ export default function Nexus({ db, user }: any) {
       <div className={card+' space-y-2'}><b>Мои партнёрства</b>{fusion.filter((x)=>myIds.includes(x.from_business_id)||myIds.includes(x.to_business_id)).map((x)=><div key={x.id} className="flex justify-between gap-2 text-sm"><span>{businesses.find((b)=>b.id===(myIds.includes(x.from_business_id)?x.to_business_id:x.from_business_id))?.name || 'Бизнес'}</span>{status(x.status)}</div>)}</div>
     </>}
     {busy && <p className="text-xs text-slate-400 text-center">Сохраняем изменения…</p>}
+    <BrandConfirm open={!!confirmAction} message={confirmAction?.message} onCancel={()=>setConfirmAction(null)} onConfirm={()=>confirmAction?.confirm?.()} />
   </div>
 }
 
@@ -401,6 +402,5 @@ export function PublicMemberProfile({ syname, user, db }: any) {
       </section>}
       {error&&<p className="text-sm">{error}</p>}
     </div>
-    <BrandConfirm open={!!confirmAction} message={confirmAction?.message} onCancel={()=>setConfirmAction(null)} onConfirm={()=>confirmAction?.confirm?.()} />
   </div>
 }
