@@ -1,10 +1,13 @@
 -- Secure account deletion: removes businesses owned by the account and all dependent rows.
+create unique index if not exists profiles_telegram_id_unique
+  on public.profiles (telegram_id) where telegram_id is not null;
+
 create or replace function public.delete_synqr_account(p_target_user uuid)
 returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $$
+as $
 declare
   v_actor uuid := auth.uid();
   v_actor_role text;
@@ -18,6 +21,10 @@ begin
   if v_target_role is null then raise exception 'Account not found'; end if;
   if v_actor <> p_target_user and v_actor_role not in ('OWNER','ADMIN') then
     raise exception 'Not allowed';
+  end if;
+  if v_actor <> p_target_user and v_actor_role = 'ADMIN'
+     and not exists (select 1 from public.admin_permissions where user_id = v_actor and perm = 'block_users') then
+    raise exception 'Missing permission: block_users';
   end if;
   if v_target_role = 'OWNER' then raise exception 'Owner account is protected'; end if;
   if v_actor_role = 'ADMIN' and v_target_role = 'ADMIN' then
