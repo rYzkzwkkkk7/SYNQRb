@@ -41,10 +41,12 @@ export default function App() {
   const [db, save, st] = useDB(user)
   const [tg, setTg] = useState<any>(null)
   const [q, setQ] = useState('')
+  const [navMoreOpen, setNavMoreOpen] = useState(false)
   const [toast, setToast] = useState<number | null>(null)
   const [testMode, setTestMode] = useState('')
   const ownerSessionRef = useRef<any>(null)
   const r = useRoute()
+  useEffect(() => { setNavMoreOpen(false) }, [r.join('/')])
 
   const switchToTestAccount = async (role: 'CLIENT' | 'BUSINESS') => {
     if (!sb) return
@@ -211,19 +213,14 @@ export default function App() {
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
       {activeBlock && <div className="bg-red-100 text-red-800 text-sm px-4 py-2"><b>Аккаунт заблокирован.</b> {activeBlock.reason || 'Доступ к действиям временно ограничен.'} {activeBlock.until ? 'До ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'} Обратитесь в поддержку.</div>}
       {st.err && <div className="bg-red-100 text-red-800 text-sm px-4 py-2 flex justify-between"><span>{st.err}</span><button onClick={st.clear}>✕</button></div>}
-      {!['me','u','b','syncore'].includes(r[0]) && !(r[0] === 'cab' && r[1] !== 'manage') && <header className="synqr-topbar px-4 md:px-8 py-4 flex items-center gap-4 md:gap-8">
-        <a href="#/" aria-label="SYNQR — главная" className="flex items-center shrink-0 text-[22px] font-black tracking-tight">
-          <span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span>
-        </a>
-        <a href="#/notifications" aria-label={`Уведомления: ${unread} непрочитанных`} title="Уведомления" className="relative shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-full border border-sky-100 bg-white text-ink hover:border-brand/40 hover:text-brand transition-colors"><Ico n="bell" s={20}/>{unread>0&&<span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-500 px-1 text-center text-[10px] font-bold text-white">{unread>9?'9+':unread}</span>}</a>
-        <a href="#/support" aria-label="Поддержка" title="Поддержка" className={'shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-full border border-sky-100 bg-white text-ink hover:border-brand/40 hover:text-brand transition-colors ' + (r[0] === 'support' ? 'border-brand/40 text-brand' : '')}><Ico n="headphones" s={20}/></a>
-        <nav className="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
-          <a className="synqr-toplink" href="#/">Обзор</a><a className="synqr-toplink" href="#/catalog">Каталог</a><a className="synqr-toplink" href="#/promo">Акции</a><a className="synqr-toplink" href="#/qr">QR & Smart Link</a>{user && <a className="synqr-toplink" href="#/nexus">NEXUS</a>}
-        </nav>
-        <label className="flex-1 min-w-0 max-w-2xl ml-auto flex items-center gap-2 rounded-full bg-white border border-sky-100 px-4 py-2.5 text-slate-400 shadow-sm"><Ico n="search" s={18} />
-          <input className="w-full min-w-0 bg-transparent outline-none text-sm text-ink placeholder:text-slate-400" placeholder="Найти бизнес или услугу…" value={q} onChange={(e) => { setQ(e.target.value); if (r[0] !== '' && r[0] !== 'catalog') go('catalog') }} /></label>
+      {!['me','u','b','syncore'].includes(r[0]) && !(r[0] === 'cab' && r[1] !== 'manage') && <header className="synqr-topbar relative px-3 md:px-8 py-3 md:py-4 flex items-center gap-3 md:gap-5">
+        <a href="#/" aria-label="SYNQR — главная" className="flex items-center shrink-0 text-[21px] md:text-[22px] font-black tracking-tight"><span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span></a>
+        <nav className="hidden lg:flex items-center gap-0 text-[13px] font-semibold text-slate-600"><a className="synqr-toplink" href="#/">Обзор</a><a className="synqr-toplink" href="#/catalog">Каталог</a><a className="synqr-toplink" href="#/qr">QR & Smart Link</a>{user && <a className="synqr-toplink" href="#/nexus">NEXUS</a>}</nav>
+        <label className="synqr-topbar-search ml-auto flex-1 min-w-0 flex items-center gap-2 rounded-full bg-white border border-sky-100 px-3 md:px-4 py-2.5 text-slate-400 shadow-sm"><Ico n="search" s={18}/><input className="w-full min-w-0 bg-transparent outline-none text-sm text-ink placeholder:text-slate-400" placeholder="Найти бизнес или услугу…" value={q} onChange={(e) => { setQ(e.target.value); if (r[0] !== '' && r[0] !== 'catalog') go('catalog') }}/></label>
         <a href={user ? '#/' + mine[0] : '#/auth'} className="hidden md:inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-brand/40"><Ico n="user" s={18}/>{user ? 'Профиль' : 'Войти'}</a>
-        {user && <button aria-label={testMode ? "Вернуться владельцу" : "Выйти"} title={testMode ? "Вернуться в админ-панель" : "Выйти"} className="text-slate-500 shrink-0" onClick={testMode ? returnToOwner : out}><Ico n={testMode ? "arrow-left" : "logout"} s={20} /></button>}
+        <div className="relative shrink-0"><button type="button" aria-label="Дополнительное меню" aria-expanded={navMoreOpen} onClick={() => setNavMoreOpen(v => !v)} className="synqr-topbar-more"><span className="text-xl leading-none" aria-hidden="true">•••</span><span className="hidden sm:inline">Ещё</span></button>
+          {navMoreOpen && <div className="synqr-topbar-menu"><a href="#/promo">Акции</a>{user && <a href="#/notifications">Уведомления{unread > 0 ? <span className="synqr-topbar-count">{unread > 9 ? '9+' : unread}</span> : null}</a>}<a href="#/support">Поддержка</a>{user && <button type="button" onClick={testMode ? returnToOwner : out}>{testMode ? 'Вернуться владельцу' : 'Выйти из аккаунта'}</button>}</div>}
+        </div>
       </header>}
       {testMode && <div className="mx-auto max-w-6xl px-4 pt-3"><div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-3 text-sm text-amber-950"><div className="flex flex-wrap items-center justify-between gap-2"><span><b>Режим тестирования:</b> {testMode === 'CLIENT' ? 'обычный клиент' : 'обычный предприниматель'}. Вы вошли как отдельный пользователь без прав владельца.</span><span className="text-xs text-amber-800">Сессия владельца сохранена в этой вкладке</span></div><div className="flex flex-wrap gap-2"><button disabled={testMode === 'CLIENT'} className="rounded-xl border border-amber-300 bg-white px-3 py-2 font-semibold disabled:opacity-50" onClick={() => switchToTestAccount('CLIENT')}>Клиент</button><button disabled={testMode === 'BUSINESS'} className="rounded-xl border border-amber-300 bg-white px-3 py-2 font-semibold disabled:opacity-50" onClick={() => switchToTestAccount('BUSINESS')}>Бизнес</button><button className="rounded-xl bg-gradient-to-r from-brand to-[#2F86FF] px-4 py-2 font-semibold text-white shadow-sm" onClick={returnToOwner}>Админ-панель</button></div></div></div>}
       <main className={"synqr-main mx-auto space-y-6 "+(["me","u","b","syncore"].includes(r[0]) || (r[0] === 'cab' && r[1] !== 'manage')?"synqr-main--profile":"px-4 md:px-8")}><Suspense fallback={<Empty t="Загрузка…" />}>{page}</Suspense></main>

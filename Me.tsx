@@ -140,10 +140,9 @@ export default function Me({ db, save, user }: any) {
   return <div className="synqr-profile-page" data-theme={theme}>
     <div className="synqr-profile-inner">
       <header className={"synqr-profile-header" + ((myBusinesses.length > 0 || hasSyncoreAccess) ? " synqr-profile-header--syncore" : "")}>
-        <button type="button" className="synqr-profile-round" aria-label="Назад" onClick={() => history.length > 1 ? history.back() : go('')}>←</button>
-        <a href="#/" className="synqr-profile-wordmark" aria-label="SYNQR"><span className="synqr-profile-s">S</span><span>SYNQR</span></a>
+        {tab === 'profile' ? <button type="button" className="synqr-profile-round" aria-label="Назад" onClick={() => history.length > 1 ? history.back() : go('')}>←</button> : <button type="button" className="synqr-profile-round" aria-label="Вернуться в профиль" onClick={() => setTab('profile')}>←</button>}
+        <a href="#/" className="synqr-profile-wordmark" aria-label="SYNQR">SYNQR</a>
         <div className="synqr-profile-header-actions">
-          <a href="#/notifications" className="synqr-profile-round relative" aria-label={`Уведомления: ${unread} непрочитанных`}><Ico n="bell" s={20}/>{unread>0&&<span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-500 px-1 text-center text-[10px] font-bold text-white">{unread>9?'9+':unread}</span>}</a>
           <button type="button" className="synqr-profile-round" aria-label="Настройки профиля" onClick={() => setSettings(true)}>⚙</button>
           {(myBusinesses.length > 0 || hasSyncoreAccess) && <a href="#/syncore" className="synqr-profile-core-link"><strong>SYNCORE</strong><small>Управление бизнесом</small></a>}
         </div>
@@ -222,7 +221,6 @@ export default function Me({ db, save, user }: any) {
       </>}
 
       {tab !== 'profile' && <section className="synqr-profile-subpage">
-        <button className="synqr-profile-back" onClick={() => setTab('profile')}>← Вернуться в профиль</button>
         {tab==='biz' && <div className="space-y-3"><h2>Мои бизнесы</h2>{myBusinesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className="synqr-subrow"><b>{b.name}</b><span>{b.city} · {b.cat}</span></a>)}{!myBusinesses.length&&<Empty t="Бизнесы пока не подключены."/>}</div>}
         {tab==='links' && <div className="space-y-3"><h2>Активность и связи</h2><p>История действий и связи доступны в NEXUS.</p><button className={blue} onClick={()=>location.hash='#/nexus'}>Открыть NEXUS</button></div>}
         {tab==='blocked' && <section className="space-y-3"><h2>Заблокированные аккаунты</h2><p>Скрытые люди и бизнесы не показываются в каталоге и не могут отправлять предложения NEXUS.</p>{(db.hiddenEntities||[]).length===0&&<p>Ты пока никого не блокировал.</p>}{(db.hiddenEntities||[]).map((x:any)=>{const person=(db.memberProfiles||[]).find((p:any)=>p.user_id===x.target_user_id);const business=db.biz.find((b:any)=>b.id===x.target_business_id);const label=person?(person.display_name||'@'+person.syname):business?.name||'Аккаунт';return <div key={x.id} className="synqr-subrow"><span><b>{label}</b><small>{person?'@'+person.syname:'Бизнес'}</small></span><button onClick={()=>unblockEntity(x.id)}>Разблокировать</button></div>})}</section>}
