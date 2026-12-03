@@ -740,3 +740,45 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 .synqr-legal-section p{margin-top:10px;color:var(--legal-muted);font-size:14px;line-height:1.8}.synqr-legal-paper{color:var(--legal-text)}.synqr-legal-paper .border-t{border-color:var(--legal-line)}
 .synqr-footer>div{border-color:rgba(21,94,239,.12);background:rgba(255,255,255,.78)}.synqr-consent-box{border-color:rgba(21,94,239,.16);background:rgba(21,94,239,.045)}.synqr-consent-box label{color:#34445C}
 @media(max-width:767px){.synqr-legal{padding-top:14px}.synqr-legal-hero{border-radius:22px;padding:22px}.synqr-legal-paper{padding:18px}.synqr-legal-nav{position:static}.synqr-legal-section h2{font-size:16px}.synqr-legal-section p{font-size:13px;line-height:1.75}}
+
+
+/* SYNQR public business profile — structured storefront in both global themes. */
+.synqr-business-public{--biz-page:#020B2B;--biz-panel:rgba(7,23,54,.94);--biz-card:#081A39;--biz-border:rgba(79,143,235,.28);--biz-text:#F5F8FF;--biz-muted:#AFC2E4;border:1px solid var(--biz-border);background:radial-gradient(ellipse at 50% 0%,rgba(0,111,255,.17),transparent 44%),linear-gradient(145deg,#020817,#06163B 52%,#020B2B);color:var(--biz-text);box-shadow:0 24px 70px -48px rgba(0,110,255,.65)}
+.synqr-business-public[data-theme="light"]{--biz-page:#F5F8FF;--biz-panel:rgba(255,255,255,.96);--biz-card:#FFFFFF;--biz-border:rgba(21,94,239,.17);--biz-text:#101828;--biz-muted:#526582;background:radial-gradient(ellipse at 50% 0%,rgba(0,174,255,.12),transparent 44%),linear-gradient(145deg,#FBFDFF,#EAF3FF 56%,#F5F8FF)}
+.synqr-business-public .synqr-business-hero{background:var(--biz-panel)!important;border-color:var(--biz-border)!important;box-shadow:0 20px 50px -38px rgba(0,110,255,.65)}
+.synqr-business-public .synqr-business-cover{min-height:190px}
+.synqr-business-public .synqr-business-cover>img{object-position:center 45%}
+.synqr-business-public .synqr-business-title{color:#FFFFFF;text-shadow:0 2px 18px rgba(0,0,0,.32)}
+.synqr-business-public .synqr-business-subtitle{color:#D8E8FF!important}
+.synqr-business-public .synqr-business-content{color:var(--biz-text)}
+.synqr-business-public .synqr-business-content p{color:var(--biz-muted)}
+.synqr-business-public .synqr-business-tabs{position:sticky;top:10px;z-index:20;border-color:var(--biz-border)!important;background:var(--biz-panel)!important;box-shadow:0 12px 30px -24px rgba(0,110,255,.65);backdrop-filter:blur(16px)}
+.synqr-business-public .synqr-business-section{color:var(--biz-text)}
+.synqr-business-public .synqr-business-service-card,.synqr-business-public .synqr-business-team-card,.synqr-business-public .synqr-business-review-card{border-color:var(--biz-border)!important;background:var(--biz-card)!important;color:var(--biz-text);box-shadow:0 12px 30px -24px rgba(0,110,255,.55)}
+.synqr-business-public .synqr-business-service-card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.synqr-business-public .synqr-business-service-card:hover,.synqr-business-public .synqr-business-team-card:hover{transform:translateY(-2px);border-color:#155EEF!important}
+.synqr-business-public .synqr-business-service-card strong{color:#55D8F4}
+.synqr-business-public .synqr-business-team-card{display:flex;min-width:0;flex-direction:column;align-items:center;gap:7px;padding:18px 12px;border:1px solid var(--biz-border);border-radius:22px;text-align:center;text-decoration:none;transition:transform .18s ease,border-color .18s ease}
+.synqr-business-public .synqr-business-team-avatar{display:grid;width:82px;height:82px;place-items:center;overflow:hidden;border:2px solid rgba(0,207,255,.45);border-radius:24px;background:linear-gradient(135deg,#155EEF,#12B8A6);color:#FFFFFF;font-size:28px;font-weight:900}
+.synqr-business-public .synqr-business-team-avatar img{width:100%;height:100%;object-fit:cover}
+.synqr-business-public .synqr-business-team-role{color:var(--biz-muted)}
+.synqr-business-public .synqr-business-team-syname{color:#12B8A6;font-size:11px;font-weight:750}
+.synqr-business-public .synqr-business-team-services{color:var(--biz-muted);font-size:11px;line-height:1.4}
+.synqr-business-public .synqr-business-team-open{margin-top:5px;color:#55D8F4;font-size:11px;font-weight:800}
+.synqr-business-public[data-theme="light"] .synqr-business-title{color:#FFFFFF}
+.synqr-business-public[data-theme="light"] .synqr-business-subtitle{color:#EAF4FF!important}
+.synqr-business-public[data-theme="light"] .synqr-business-service-card strong{color:#087F8C}
+.synqr-business-public[data-theme="light"] .synqr-business-team-syname,.synqr-business-public[data-theme="light"] .synqr-business-team-open{color:#087F8C}
+.synqr-business-public[data-theme="light"] .synqr-business-team-avatar{border-color:rgba(21,94,239,.25)}
+.synqr-business-public .synqr-business-booking-cta{min-height:54px;letter-spacing:.01em}
+@media(max-width:520px){.synqr-business-public{border-radius:22px;padding:10px}.synqr-business-public .synqr-business-cover{min-height:180px}.synqr-business-public .synqr-business-tabs{top:6px}.synqr-business-public .synqr-business-team-card{padding:14px 8px;border-radius:18px}.synqr-business-public .synqr-business-team-avatar{width:68px;height:68px;border-radius:20px}}
+.synqr-cab-business-profile{color:#10234A}
+.synqr-cab-business-cover{min-height:150px}
+:root[data-synqr-theme="dark"] .synqr-cab-business-profile{background:linear-gradient(145deg,#0C1C3C,#071329)!important;border-color:rgba(65,130,220,.32)!important;color:#F4F8FF}
+:root[data-synqr-theme="dark"] .synqr-cab-business-profile .text-slate-500,:root[data-synqr-theme="dark"] .synqr-cab-business-profile .text-slate-600{color:#B9C9E8!important}
+:root[data-synqr-theme="dark"] .synqr-cab-business-profile .border-white{border-color:#0C1C3C!important}
+:root[data-synqr-theme="light"] .synqr-cab-business-profile{background:linear-gradient(145deg,#FFFFFF,#F5F8FF)!important;border-color:rgba(21,94,239,.16)!important;color:#10234A}
+.synqr-specialist-memberships .synqr-specialist-membership-card{display:block}
+.synqr-specialist-memberships .synqr-specialist-profile-link{display:block;margin:0 14px 12px;color:#12B8A6;font-size:11px;font-weight:800}
+.synqr-specialist-profile-hint{margin-top:10px;padding:12px 14px;border:1px solid rgba(18,184,166,.25);border-radius:16px;background:rgba(18,184,166,.08);color:var(--pf-muted);font-size:12px;line-height:1.55}
+.synqr-profile-page .synqr-role-pill.specialist{border:1px solid rgba(18,184,166,.35);background:rgba(18,184,166,.12);color:#12B8A6}

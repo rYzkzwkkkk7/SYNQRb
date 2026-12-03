@@ -343,6 +343,7 @@ export default function Nexus({ db, user }: any) {
 export function PublicMemberProfile({ syname, user, db }: any) {
   const [profile, setProfile] = useState<any>(null)
   const [businesses, setBusinesses] = useState<any[]>([])
+  const [workplaces, setWorkplaces] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [blockBusy, setBlockBusy] = useState(false)
@@ -354,10 +355,14 @@ export function PublicMemberProfile({ syname, user, db }: any) {
       if (!live) return
       if (error || !data) { setError('Публичный профиль не найден. Возможно, он скрыт владельцем.'); setLoading(false); return }
       setProfile(data)
-      const res = await sb.from('businesses').select('id,name,slug,city,description,image_url').eq('owner_id', data.user_id).eq('status', 'approved').order('created_at', { ascending: false })
+      const [businessResult, workplaceResult] = await Promise.all([
+        sb.from('businesses').select('id,name,slug,city,description,image_url').eq('owner_id', data.user_id).eq('status', 'approved').order('created_at', { ascending: false }),
+        sb.rpc('get_public_specialist_profiles', { p_user_id: data.user_id, p_business_id: null })
+      ])
       if (!live) return
-      if (res.error) setError('Не удалось загрузить бизнесы профиля.')
-      else setBusinesses(res.data || [])
+      if (businessResult.error) setError('Не удалось загрузить бизнесы профиля.')
+      else setBusinesses(businessResult.data || [])
+      setWorkplaces(workplaceResult.error ? [] : workplaceResult.data || [])
       setLoading(false)
     }
     load()
@@ -388,13 +393,26 @@ export function PublicMemberProfile({ syname, user, db }: any) {
           <div className="synqr-profile-handle client">@{profile.syname}</div>
           {frozen ? <span className="synqr-role-pill admin">❄ Заморожен</span> : <div className={'synqr-profile-online '+(!isSelf?'synqr-status-unknown':'')}><span/>{isSelf?'Онлайн':'Статус не определён'}</div>}
           {profile.bio&&<p className="synqr-profile-bio">{profile.bio}</p>}
-          <span className="synqr-role-pill">Участник SYNQR</span>
+          {workplaces.length > 0 ? <span className="synqr-role-pill specialist">Специалист SYNQR · {workplaces.length} {workplaces.length === 1 ? 'бизнес' : 'бизнеса'}</span> : <span className="synqr-role-pill">Участник SYNQR</span>}
         </div>
       </section>
-      <section className="synqr-profile-stats"><div><strong>{businesses.length}</strong><span>Бизнесов</span></div><div><strong>{frozen?'—':'NEXUS'}</strong><span>Связи</span></div><div><strong>SYNAME</strong><span>Профиль</span></div></section>
-      <section className="synqr-profile-businesses"><div className="synqr-business-heading"><span className="synqr-business-link-icon">↗</span><span><strong>Бизнесы профиля</strong><small>{businesses.length} опубликовано</small></span></div>
-        {businesses.length?businesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className="synqr-business-card"><span className="synqr-business-thumb">{b.image_url?<img src={b.image_url} alt=""/>:<b>{b.name?.slice(0,1)}</b>}</span><span className="synqr-business-info"><strong>{b.name}</strong><small>{b.city}</small><small>{b.description}</small></span><span className="synqr-business-arrow">›</span></a>):<div className="synqr-profile-empty-business">У этого участника пока нет опубликованных бизнесов.</div>}
+      <section className="synqr-profile-stats">
+        <div><strong>{businesses.length}</strong><span>Бизнесов</span></div>
+        <div><strong>{workplaces.length}</strong><span>Мест работы</span></div>
+        <div><strong>{frozen?'—':'NEXUS'}</strong><span>Связи</span></div>
       </section>
+      <section className="synqr-profile-businesses">
+        <div className="synqr-business-heading"><span className="synqr-business-link-icon">↗</span><span><strong>Бизнесы профиля</strong><small>{businesses.length} опубликовано</small></span></div>
+        {businesses.length ? businesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className="synqr-business-card"><span className="synqr-business-thumb">{b.image_url?<img src={b.image_url} alt=""/>:<b>{b.name?.slice(0,1)}</b>}</span><span className="synqr-business-info"><strong>{b.name}</strong><small>{b.city}</small><small>{b.description}</small></span><span className="synqr-business-arrow">›</span></a>) : <div className="synqr-profile-empty-business">У этого участника пока нет опубликованных бизнесов.</div>}
+      </section>
+      {workplaces.length > 0 && <section className="synqr-profile-businesses synqr-specialist-workplaces">
+        <div className="synqr-business-heading"><span className="synqr-business-link-icon">✦</span><span><strong>Работаю как специалист</strong><small>{workplaces.length} подтверждённых подключений</small></span></div>
+        {workplaces.map((w:any)=><a key={w.business_id+'-'+w.employee_id} href={'#/b/'+w.business_slug} className="synqr-business-card synqr-specialist-workplace-card">
+          <span className="synqr-business-thumb">{w.business_image_url?<img src={w.business_image_url} alt=""/>:<b>{w.business_name?.slice(0,1)}</b>}</span>
+          <span className="synqr-business-info"><strong>{w.business_name}</strong><small>{w.employee_name} · {w.business_city || 'Город не указан'}</small><small>{(w.services || []).map((s:any)=>s.name).filter(Boolean).join(' · ') || 'Услуги уточняются'}</small></span>
+          <span className="synqr-business-arrow">›</span>
+        </a>)}
+      </section>}
       {user&&user.id!==profile.user_id&&<section className="synqr-public-actions">
         <button disabled={blockBusy} className="synqr-public-block" onClick={toggleBlock}>{blockBusy?'Сохраняем…':hidden?'Разблокировать':'Заблокировать'}</button>
         <button className="synqr-public-report" onClick={()=>location.hash='#/support'}>Пожаловаться · Поддержка</button>
