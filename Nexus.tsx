@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sb, run } from './store'
 import { ImageUpload } from './Upload'
-import { card, pri, sec, inp, Field, Area, Pill, Badge, Empty, Msg , BrandSelect } from './ui'
+import { card, pri, sec, inp, Field, Area, Pill, Badge, Empty, Msg , BrandSelect, BrandConfirm } from './ui'
 
 const stateLabel: any = { pending: 'Ожидает ответа', accepted: 'Активна', declined: 'Отклонена' }
 const safeErr = (e: any) => e?.code === '23505' ? 'Такой SYNAME уже занят или запрос уже существует.' : e?.message || 'Не удалось выполнить действие.'
