@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sb } from './store'
+import { DateTimeField } from './ui'
 import { fromUtcToBusinessTime } from './time.js'
 
 type Business = {
@@ -50,7 +51,7 @@ const rolePermissions:Record<string,string[]> = {
   specialist:['business.view','team.view','schedule.view','tasks.view']
 }
 function ErrorText({children}:any){return children?<p role="alert" className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-400">{children}</p>:null}
-function Field({label,value,onChange,type='text',placeholder='',min,step}:any){return <label className="block min-w-0"><span className="mb-1.5 block text-xs font-semibold syn-core-muted">{label}</span><input className={inputClass} type={type} value={value} min={min} step={step} placeholder={placeholder} onChange={e=>onChange(e.target.value)}/></label>}
+function Field({label,value,onChange,type='text',placeholder='',min,step}:any){if(['date','time','datetime-local'].includes(type))return <DateTimeField label={label} type={type} value={value} min={min} onChange={(e:any)=>onChange(e.target.value)}/>;return <label className="block min-w-0"><span className="mb-1.5 block text-xs font-semibold syn-core-muted">{label}</span><input className={inputClass} type={type} value={value} min={min} step={step} placeholder={placeholder} onChange={e=>onChange(e.target.value)}/></label>}
 function SelectField({label,value,onChange,options,disabled}:any){return <label className="block min-w-0"><span className="mb-1.5 block text-xs font-semibold syn-core-muted">{label}</span><select disabled={disabled} className={inputClass} value={value} onChange={e=>onChange(e.target.value)}>{options.map((o:any)=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
 function Empty({children}:any){return <div className="rounded-2xl border border-dashed border-[var(--sc-border)] bg-[var(--sc-panel2)] p-5 text-center text-sm syn-core-muted">{children}</div>}
 function Stat({label,value,note}:any){return <article className={cardClass}><div className="text-2xl sm:text-3xl font-black text-[#12B8A6] tabular-nums">{value}</div><h3 className="mt-2 text-sm font-bold">{label}</h3><p className="syn-core-muted mt-1 text-[11px]">{note}</p></article>}
