@@ -252,9 +252,6 @@ function Auth({ db, save, setUser, pre }: any) {
   const [loginKind, setLoginKind] = useState<'regular' | 'admin'>('regular')
   const [f, setF] = useState<any>({ email: '', pass: '', name: '', role: pre === 'business' ? 'BUSINESS' : 'CLIENT', company: '', cat: db.cats[0], city: '', addr: '', phone: '', desc: '' })
   const [msg, setMsg] = useState('')
-  const [acceptedTerms, setAcceptedTerms] = useState(false)
-  const [acknowledgedPrivacy, setAcknowledgedPrivacy] = useState(false)
-  const [consentedPersonalData, setConsentedPersonalData] = useState(false)
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
   const done = async (u: any) => {
     let final = u
@@ -291,7 +288,6 @@ function Auth({ db, save, setUser, pre }: any) {
       const { error } = await sb.auth.resetPasswordForEmail(f.email)
       return setMsg(error ? error.message : 'Письмо со ссылкой отправлено на почту.')
     }
-    if (mode === 'register' && (!acceptedTerms || !acknowledgedPrivacy || !consentedPersonalData)) return setMsg('Для регистрации подтвердите соглашение, ознакомление с политикой и согласие на обработку данных.')
     if (mode === 'register' && f.pass.length < 8) return setMsg('Для нового аккаунта пароль должен содержать минимум 8 символов')
     if (mode === 'login' && f.pass.length < 6) return setMsg('Введите пароль не короче 6 символов')
     const reg = mode === 'register', biz = reg && f.role === 'BUSINESS'
@@ -300,7 +296,7 @@ function Auth({ db, save, setUser, pre }: any) {
     try {
       if (sb) {
         const res: any = !reg ? await sb.auth.signInWithPassword({ email: f.email, password: f.pass })
-          : await sb.auth.signUp({ email: f.email, password: f.pass, options: { data: { name: f.name, role: f.role, synqr_legal_acceptances: { terms: '1.0', rules: '1.0', privacy: '1.0', 'personal-data-consent': '1.0' } } } })
+          : await sb.auth.signUp({ email: f.email, password: f.pass, options: { data: { name: f.name, role: f.role } } })
         if (res.error) return setMsg(res.error.message)
         if (!res.data.session) return setMsg('Проверьте почту и подтвердите email, затем войдите.')
         if (biz) mkBiz(res.data.user.id)
@@ -310,7 +306,7 @@ function Auth({ db, save, setUser, pre }: any) {
       if (!reg) { if (!u || u.pass !== f.pass) return setMsg('Неверный email или пароль') }
       else {
         if (u) return setMsg('Этот email уже зарегистрирован')
-        u = { id: uid(), email: f.email, pass: f.pass, name: f.name, role: biz ? 'BUSINESS' : 'CLIENT', legal_acceptances: { terms: '1.0', rules: '1.0', privacy: '1.0', 'personal-data-consent': '1.0', accepted_at: new Date().toISOString() } }
+        u = { id: uid(), email: f.email, pass: f.pass, name: f.name, role: biz ? 'BUSINESS' : 'CLIENT',  }
         save((d: any) => d.users.push(u)); if (biz) mkBiz(u.id)
       }
       localStorage.setItem('synqr_session', u.id); done(u)
@@ -342,12 +338,15 @@ function Auth({ db, save, setUser, pre }: any) {
         <Field l="Адрес (необязательно)" value={f.addr} onChange={set('addr')} /><Area l="Описание компании" value={f.desc} onChange={set('desc')} />
         <p className="text-xs text-slate-500">После регистрации компания получит статус «На проверке» и появится в каталоге после одобрения администратором.</p>
       </>}
-      {mode === 'register' && <div className="synqr-consent-box space-y-3 rounded-2xl border border-sky-100 bg-sky-50/70 p-3.5">
-        <div className="text-xs font-bold uppercase tracking-[.12em] text-slate-500">Документы и согласия</div>
-        <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700"><input className="mt-0.5 h-4 w-4 shrink-0 accent-[#155EEF]" type="checkbox" checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)}/><span>Принимаю <a className="font-bold text-[#155EEF] underline" href="#/terms" target="_blank" rel="noreferrer">Пользовательское соглашение</a> и обязуюсь соблюдать <a className="font-bold text-[#155EEF] underline" href="#/rules" target="_blank" rel="noreferrer">Правила использования SYNQR</a>.</span></label>
-        <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700"><input className="mt-0.5 h-4 w-4 shrink-0 accent-[#155EEF]" type="checkbox" checked={acknowledgedPrivacy} onChange={e=>setAcknowledgedPrivacy(e.target.checked)}/><span>Я ознакомился с <a className="font-bold text-[#155EEF] underline" href="#/privacy" target="_blank" rel="noreferrer">Политикой конфиденциальности</a>.</span></label>
-        <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700"><input className="mt-0.5 h-4 w-4 shrink-0 accent-[#155EEF]" type="checkbox" checked={consentedPersonalData} onChange={e=>setConsentedPersonalData(e.target.checked)}/><span>Даю отдельное согласие на обработку персональных данных в соответствии с <a className="font-bold text-[#155EEF] underline" href="#/personal-data-consent" target="_blank" rel="noreferrer">текстом согласия</a>.</span></label>
-        <p className="text-[10px] leading-relaxed text-slate-500">Для регистрации нужны все три подтверждения. В демо-режиме они не сохраняются на сервере.</p>
+      {mode === 'register' && <div className="synqr-consent-box rounded-2xl border border-sky-100 bg-sky-50/70 p-3.5 space-y-2.5">
+        <div className="text-xs font-bold uppercase tracking-[.12em] text-slate-500">Документы SYNQR</div>
+        <p className="text-xs leading-relaxed text-slate-600">Предварительные редакции доступны для ознакомления. На этом этапе регистрация не требует подтверждения этих документов.</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-[#155EEF]">
+          <a className="underline" href="#/terms" target="_blank" rel="noreferrer">Соглашение</a>
+          <a className="underline" href="#/privacy" target="_blank" rel="noreferrer">Конфиденциальность</a>
+          <a className="underline" href="#/personal-data-consent" target="_blank" rel="noreferrer">Обработка данных</a>
+          <a className="underline" href="#/legal" target="_blank" rel="noreferrer">Все документы</a>
+        </div>
       </div>}
       {msg && <p className={'text-sm ' + (msg.startsWith('Письмо') ? 'text-aqua' : 'text-red-600')}>{msg}</p>}
       <button className={pri + ' w-full'} onClick={submit}>{mode === 'login' ? 'Войти' : mode === 'register' ? 'Создать аккаунт' : 'Отправить письмо'}</button>
