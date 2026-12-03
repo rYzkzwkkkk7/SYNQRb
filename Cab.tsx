@@ -143,7 +143,7 @@ export default function Cab({ db, save, user }: any) {
       {view === 'list' ? sorted.map(row) : days.map((d) => <div key={d} className="space-y-2"><h3 className="font-bold text-sm text-slate-500">{fmtD(d)}</h3>{bk.filter((x: any) => x.date === d).sort((a: any, b: any) => a.time.localeCompare(b.time)).map(row)}</div>)}
     </>}
     {tab === 'crm' && <CRM db={db} save={save} business={mine} user={user} />}
-    {tab === 'qr' && <QRSection db={db} user={user} />
+    {tab === 'qr' && <QRSection db={db} user={user} />}
     {tab === 'plan' && <>
       <div className={card + ' space-y-1 text-sm'}><div className="flex justify-between"><b>Текущий тариф: {mine.plan}</b><Badge t="Активна" /></div><div>Начало: {fmtD(mine.planStart)} · Окончание: {mine.planEnd ? fmtD(mine.planEnd) : 'не ограничено'}</div><div className="text-xs text-slate-500">Оплата пока не автоматизирована. Нажми «Запросить подключение» — тариф активируется вручную после подтверждения.</div></div>
       {Object.keys(PLANS).map((k) => <div key={k} className={card + ' text-sm ' + (k === mine.plan ? 'border-brand' : '')}><div className="flex justify-between"><b>{k}</b><b>{rub(PLANS[k].price)}/мес</b></div>Услуг: {lim(PLANS[k].svc)} · Сотрудников: {lim(PLANS[k].emp)}<br />Secure Booking (предоплата): {PLANS[k].secure ? 'в плане, платежи пока недоступны' : 'нет'}{(PLANS[k].features || []).map((f: string) => <div key={f} className="text-xs text-slate-500">• {f}</div>)}<a className={sec + ' inline-flex mt-2'} href={'https://t.me/wlooxe?text=' + encodeURIComponent('Здравствуйте! Хочу запросить тариф ' + k + ' для бизнеса «' + mine.name + '».')} target="_blank" rel="noreferrer">Запросить подключение в Telegram ↗</a></div>)}

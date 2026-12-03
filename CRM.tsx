@@ -11,7 +11,7 @@ const monthShift=(value:string,n:number)=>{const d=new Date(value+'T12:00:00');d
 const statusName:Record<string,string>={pending:'Ожидает',confirmed:'Подтверждена',done:'Завершена',cancelled:'Отменена',rejected:'Отклонена',noshow:'Не пришёл'}
 const shortDays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 
-export default function CRM({db,save,business,user}:any){
+export default function CRM({db,business,user}:any){
   const [view,setView]=useState<'day'|'week'|'month'>('week')
   const [date,setDate]=useState(()=>todayInZone(business.timezone||'Europe/Moscow'))
   const [employee,setEmployee]=useState('')
