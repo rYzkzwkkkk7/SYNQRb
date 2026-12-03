@@ -13,7 +13,7 @@ test('supports leap days and validates calendar dates', () => {
 
 test('rejects reversed and excessively long periods', () => {
   assert.throws(() => listShiftDates('2026-12-02', '2026-12-01'), /before/)
-  assert.throws(() => listShiftDates('2026-01-01', '2027-01-02'), /366 days/)
+  assert.throws(() => listShiftDates('2026-01-01', '2027-01-02'), /366 дней/)
 })
 
 test('calculates the current month range', () => {
