@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { sb, run } from './store'
-import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, PLANS, rub, fmtD, BrandSelect } from './ui'
+import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, PLANS, rub, fmtD, BrandSelect , BrandSelect } from './ui'
 import { live, offer } from './Promo'
 
 const A = async (p: any, ok: string, set: (s: string) => void) => { try { await run(p); set(ok) } catch (e: any) { set(e.message) } }
