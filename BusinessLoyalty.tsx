@@ -20,7 +20,7 @@ export default function BusinessLoyalty({db,user}:any){
       setTransactions(t||[])
       setOffers(o||[])
     }
-    load()
+    load().catch(()=>{if(alive){setTransactions([]);setOffers([])}})
     return()=>{alive=false}
   },[user?.id])
   const balances=useMemo(()=>{

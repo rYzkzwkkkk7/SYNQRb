@@ -54,7 +54,8 @@ drop policy if exists business_loyalty_transactions_manage on public.business_lo
 create policy business_loyalty_transactions_manage on public.business_loyalty_transactions for insert to authenticated
 with check ((exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))
   or public.syncore_has_permission(business_id,'loyalty.manage')) and created_by=(select auth.uid())
-  and exists(select 1 from public.bookings bk where bk.business_id=business_loyalty_transactions.business_id and bk.client_id=business_loyalty_transactions.client_id)\n  and (business_loyalty_transactions.booking_id is null or exists(select 1 from public.bookings bk where bk.id=business_loyalty_transactions.booking_id and bk.business_id=business_loyalty_transactions.business_id and bk.client_id=business_loyalty_transactions.client_id and bk.status='done')));
+  and exists(select 1 from public.bookings bk where bk.business_id=business_loyalty_transactions.business_id and bk.client_id=business_loyalty_transactions.client_id)
+  and (business_loyalty_transactions.booking_id is null or exists(select 1 from public.bookings bk where bk.id=business_loyalty_transactions.booking_id and bk.business_id=business_loyalty_transactions.business_id and bk.client_id=business_loyalty_transactions.client_id and bk.status='done')));
 
 
 create or replace function public.guard_business_loyalty_points()
