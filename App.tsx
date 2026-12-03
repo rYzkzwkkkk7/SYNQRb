@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { sb, useDB, run } from './store'
 import FrozenScreen from './FrozenScreen'
-import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Coin, Qubi } from './ui'
+import { card, pri, sec, inp, Field, Area, Pill, Logo, Empty, rating, rub, uid, go, newBiz, Ico, Coin, Qubi, BrandSelect } from './ui'
 
 const Promo = lazy(() => import('./Promo'))
 const Wallet = lazy(() => import('./Wallet'))
@@ -322,7 +322,7 @@ function Auth({ db, save, setUser, pre }: any) {
       {mode !== 'reset' && <Field l="Пароль" type="password" value={f.pass} onChange={set('pass')} />}
       {mode === 'register' && f.role === 'BUSINESS' && <>
         <Field l="Название компании" value={f.company} onChange={set('company')} />
-        <label className="block"><span className="text-xs text-slate-500">Категория</span><select className={inp} value={f.cat} onChange={set('cat')}>{db.cats.map((c: string) => <option key={c}>{c}</option>)}</select></label>
+        <label className="block"><span className="text-xs text-slate-500">Категория</span><BrandSelect className={inp} value={f.cat} onChange={set('cat')}>{db.cats.map((c: string) => <option key={c}>{c}</option>)}</BrandSelect></label>
         <Field l="Город" value={f.city} onChange={set('city')} /><Field l="Телефон" value={f.phone} onChange={set('phone')} />
         <Field l="Адрес (необязательно)" value={f.addr} onChange={set('addr')} /><Area l="Описание компании" value={f.desc} onChange={set('desc')} />
         <p className="text-xs text-slate-500">После регистрации компания получит статус «На проверке» и появится в каталоге после одобрения администратором.</p>
@@ -399,7 +399,7 @@ function Home({ db, user, save, all, q }: any) {
         <span className={'w-[62px] h-[62px] rounded-3xl flex items-center justify-center ' + (g === i ? 'bg-brand text-white' : 'bg-sky-50 text-brand')}><Ico n={ic} s={28} /></span>
         <span className="text-[11.5px] text-center leading-tight text-ink">{l}</span></button>)}
     </div>
-    {all && <div className="flex gap-2"><select className={inp} value={city} onChange={(e) => setCity(e.target.value)}><option value="">Все города</option>{cities.map((x) => <option key={x}>{x}</option>)}</select><select className={inp} value={sort} onChange={(e) => setSort(e.target.value)}><option value="pop">Популярные</option><option value="rate">По рейтингу</option><option value="name">По названию</option></select></div>}
+    {all && <div className="flex gap-2"><BrandSelect className={inp} value={city} onChange={(e) => setCity(e.target.value)}><option value="">Все города</option>{cities.map((x) => <option key={x}>{x}</option>)}</BrandSelect><BrandSelect className={inp} value={sort} onChange={(e) => setSort(e.target.value)}><option value="pop">Популярные</option><option value="rate">По рейтингу</option><option value="name">По названию</option></BrandSelect></div>}
     {filtering ? (list.length ? <Grid items={list} /> : <Empty t="Ничего не найдено. Измените запрос или фильтры." />) : <>
       <div className="flex justify-between items-center"><h2 className="text-xl font-black">Популярные компании</h2><a href="#/catalog" className="text-brand font-semibold text-sm">Все →</a></div>
       <Grid items={list.slice(0, 4)} />
