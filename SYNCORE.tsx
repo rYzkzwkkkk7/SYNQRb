@@ -252,7 +252,7 @@ export default function SYNCORE({user}:{user:any}){
         const startsAt=wallTimeToUtc(shiftRangeStart,'00:00',timezone).toISOString()
         const endsAt=wallTimeToUtc(addIsoDays(shiftRangeEnd,1),'00:00',timezone).toISOString()
         const daysQuery=sb.from('syncore_shift_days').select('id,business_id,employee_id,shift_date,status,updated_at,updated_by').eq('business_id',activeBusiness.id).gte('shift_date',shiftRangeStart).lte('shift_date',shiftRangeEnd).order('shift_date',{ascending:true})
-        const bookingsQuery=sb.from('bookings').select('id,employee_id,starts_at,status,svc_name,price_rub,client_name').eq('business_id',activeBusiness.id).in('status',['done','pending','confirmed']).gte('starts_at',startsAt).lt('starts_at',endsAt).order('starts_at',{ascending:true})
+        const bookingsQuery=sb.from('bookings').select('id,employee_id,starts_at,ends_at,status,svc_name,price_rub,client_name').eq('business_id',activeBusiness.id).in('status',['done','pending','confirmed']).gte('starts_at',startsAt).lt('starts_at',endsAt).order('starts_at',{ascending:true})
         const [days,bookings]=await Promise.all([fetchAllPages(daysQuery),fetchAllPages(bookingsQuery)])
         if(!alive)return
         setShiftRows(days);setShiftBookings(bookings)
@@ -497,8 +497,8 @@ export default function SYNCORE({user}:{user:any}){
                 </table>
               </div>
               <div className="syn-core-shift-legend">
-                <span><b className="is-paid">+</b> Оплачено</span>
                 <span><b className="is-unpaid">−</b> Не оплачено</span>
+                <span><b className="is-paid">+</b> Оплачено</span>
                 <span><b className="is-absent">Н</b> Отсутствовал</span>
               </div>
             </>:<div className="p-5"><Empty>В этом бизнесе пока нет активных сотрудников.</Empty></div>}
@@ -517,11 +517,11 @@ export default function SYNCORE({user}:{user:any}){
               </div>
               <div className="syn-core-shift-detail-section">
                 <div className="flex flex-wrap items-center justify-between gap-2"><h3>Выполненные услуги</h3><strong className="text-[#12B8A6]">{rub(selectedShiftTotal)}</strong></div>
-                {selectedShiftDone.length?selectedShiftDone.map((booking:any)=><div key={booking.id} className="syn-core-shift-booking"><div><strong>{booking.svc_name||'Услуга'}</strong><small>{timeLabel(booking.starts_at,timezone)} · {booking.client_name||'Клиент'}</small></div><b>{rub(booking.price_rub)}</b></div>):<Empty>В этот день нет завершённых услуг сотрудника.</Empty>}
+                {selectedShiftDone.length?selectedShiftDone.map((booking:any)=><div key={booking.id} className="syn-core-shift-booking"><div><strong>{booking.svc_name||'Услуга'}</strong><small>{timeLabel(booking.starts_at,timezone)}–{timeLabel(booking.ends_at,timezone)} · {booking.client_name||'Клиент'}</small></div><b>{rub(booking.price_rub)}</b></div>):<Empty>В этот день нет завершённых услуг сотрудника.</Empty>}
               </div>
               <div className="syn-core-shift-detail-section">
                 <h3>Предстоящие записи</h3>
-                {selectedShiftUpcoming.length?selectedShiftUpcoming.map((booking:any)=><div key={booking.id} className="syn-core-shift-booking"><div><strong>{booking.svc_name||'Услуга'}</strong><small>{timeLabel(booking.starts_at,timezone)} · {booking.client_name||'Клиент'}</small></div><b>{rub(booking.price_rub)}</b></div>):<Empty>Предстоящих записей на этот день нет.</Empty>}
+                {selectedShiftUpcoming.length?selectedShiftUpcoming.map((booking:any)=><div key={booking.id} className="syn-core-shift-booking"><div><strong>{booking.svc_name||'Услуга'}</strong><small>{timeLabel(booking.starts_at,timezone)}–{timeLabel(booking.ends_at,timezone)} · {booking.client_name||'Клиент'}</small></div><b>{rub(booking.price_rub)}</b></div>):<Empty>Предстоящих записей на этот день нет.</Empty>}
               </div>
             </section>
           </div>}
