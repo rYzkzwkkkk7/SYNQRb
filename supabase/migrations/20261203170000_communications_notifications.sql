@@ -201,3 +201,10 @@ begin
   perform cron.schedule('synqr-booking-reminders','*/15 * * * *','select public.dispatch_booking_reminders();');
 end;
 $schedule_reminders$;
+
+
+-- Connect the event handler to booking writes. The function itself filters no-op updates.
+drop trigger if exists bookings_notify_events on public.bookings;
+create trigger bookings_notify_events
+after insert or update on public.bookings
+for each row execute function public.notify_booking_event();
