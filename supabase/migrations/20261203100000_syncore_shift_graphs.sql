@@ -6,7 +6,7 @@ create table if not exists public.syncore_shift_days (
   business_id uuid not null references public.businesses(id) on delete cascade,
   employee_id uuid not null references public.employees(id) on delete cascade,
   shift_date date not null,
-  status text not null default 'unpaid' check (status in ('paid','unpaid','absent')),
+  status text not null check (status in ('paid','unpaid','absent')),
   updated_by uuid not null references public.profiles(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
