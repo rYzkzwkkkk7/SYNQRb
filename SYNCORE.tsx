@@ -4,6 +4,7 @@ import { BrandSelect, DateTimeField } from './ui'
 import { fromUtcToBusinessTime, todayInZone, wallTimeToUtc } from './time.js'
 import { addIsoDays, listShiftDates, monthRange, resolveShiftStatus, shiftDayParts, shiftStatusSymbol } from './shift-graphs.js'
 import { aggregateBy, aggregateDays, toCsv } from './syncore-analytics.js'
+import SYNCORELoyalty from './SYNCORELoyalty'
 
 type Business = {
   id: string
@@ -19,7 +20,7 @@ type Business = {
   break_start: string | null
   break_end: string | null
 }
-type ModuleId = 'overview'|'team'|'schedule'|'shifts'|'payroll'|'expenses'|'finance'|'inventory'|'tasks'|'analytics'|'settings'
+type ModuleId = 'overview'|'team'|'schedule'|'shifts'|'payroll'|'expenses'|'finance'|'inventory'|'tasks'|'analytics'|'loyalty'|'settings'
 type Workspace = {
   bookings:any[]; services:any[]; employees:any[]; employeeServices:any[]; members:any[]; invites:any[]
   finance:any[]; budgets:any[]; debts:any[]; periods:any[]; payroll:any[]; tasks:any[]; inventory:any[]; movements:any[]; settings:any
@@ -35,6 +36,7 @@ const modules:{id:ModuleId;title:string;code:string;desc:string;permission:strin
   {id:'inventory',title:'Склад',code:'INVENTORY',desc:'Материалы, остатки и движения',permission:'inventory.view'},
   {id:'tasks',title:'Задачи',code:'TASKS',desc:'Поручения и контроль работы',permission:'tasks.view'},
   {id:'analytics',title:'Аналитика',code:'ANALYTICS',desc:'Отчёты и динамика бизнеса',permission:'analytics.view'},
+  {id:'loyalty',title:'Лояльность',code:'LOYALTY',desc:'Баллы и персональные предложения',permission:'loyalty.view'},
   {id:'settings',title:'Настройки',code:'SETTINGS',desc:'Параметры и права системы',permission:'business.view'}
 ]
 const emptyWorkspace:Workspace={bookings:[],services:[],employees:[],employeeServices:[],members:[],invites:[],finance:[],budgets:[],debts:[],periods:[],payroll:[],tasks:[],inventory:[],movements:[],settings:null}
@@ -48,8 +50,8 @@ const primaryClass='rounded-xl bg-[#155EEF] px-4 py-2.5 text-sm font-bold text-w
 const secondaryClass='rounded-xl border border-[var(--sc-border)] bg-[var(--sc-panel2)] px-3 py-2 text-sm font-semibold text-[var(--sc-text)] disabled:opacity-50'
 const cardClass='syn-core-card p-4 sm:p-5'
 const rolePermissions:Record<string,string[]> = {
-  manager:['business.view','team.view','team.manage','schedule.view','schedule.manage','finance.view','finance.manage','payroll.view','payroll.manage','tasks.view','tasks.manage','inventory.view','inventory.manage','analytics.view','settings.manage'],
-  accountant:['business.view','finance.view','finance.manage','payroll.view','payroll.manage','analytics.view'],
+  manager:['business.view','team.view','team.manage','schedule.view','schedule.manage','finance.view','finance.manage','payroll.view','payroll.manage','tasks.view','tasks.manage','inventory.view','inventory.manage','analytics.view','loyalty.view','loyalty.manage','settings.manage'],
+  accountant:['business.view','finance.view','finance.manage','payroll.view','payroll.manage','analytics.view','loyalty.view'],
   scheduler:['business.view','team.view','schedule.view','schedule.manage','tasks.view'],
   specialist:['business.view','team.view','schedule.view','tasks.view']
 }
@@ -375,7 +377,7 @@ export default function SYNCORE({user}:{user:any}){
     if(inviteRole==='specialist'&&!inviteEmployee)return setMessage('Выберите карточку сотрудника, к которой будет привязан специалист.')
     setBusy(true);setMessage('')
     try{
-      const {data:result,error}=await sb!.rpc('syncore_create_invite',{p_business_id:activeBusiness!.id,p_email:inviteEmail,p_role:inviteRole,p_employee_id:inviteEmployee||null,p_permissions:null})
+      const {data:result,error}=await sb!.rpc('syncore_create_invite',{p_business_id:activeBusiness!.id,p_email:inviteEmail,p_role:inviteRole,p_employee_id:inviteEmployee||null,p_permissions:rolePermissions[inviteRole]||null})
       if(error)throw error
       const row=Array.isArray(result)?result[0]:result
       if(!row?.invite_token)throw new Error('Сервер не вернул ссылку приглашения.')
@@ -641,6 +643,8 @@ export default function SYNCORE({user}:{user:any}){
           <p className="syn-core-muted text-xs">Записи и финансовые операции загружаются постранично из доступных данных выбранного бизнеса. Стоимость завершённых услуг рассчитывается по цене записи и не означает, что клиент оплатил её. Доходы и расходы отражают только вручную внесённые операции. Выгрузки CSV формируются в браузере.</p>
         </section>}
 
+        {activeModule==='loyalty'&&<SYNCORELoyalty business={activeBusiness} user={user} bookings={data.bookings} can={can}/>}
+
         {activeModule==='settings'&&<section className="space-y-4">
           <SectionTitle code="SETTINGS" title="Настройки SYNCORE" desc="Региональные параметры и доступы к системе."/>
           <article className={cardClass}><h3 className="font-extrabold">Региональные настройки</h3><div className="mt-3 grid sm:grid-cols-2 gap-3"><SelectField label="Валюта управленческого учёта" value={currency} onChange={setCurrency} options={[{value:'RUB',label:'Российский рубль · RUB'}]}/><SelectField label="Первый день недели" value={weekStart} onChange={setWeekStart} options={dayNames.map((d,i)=>({value:String((i+1)%7),label:d}))}/></div><button disabled={busy||!can('settings.manage')} className={primaryClass+' mt-3'} onClick={saveSettings}>Сохранить настройки</button><p className="mt-2 text-xs syn-core-muted">Часовой пояс берётся из настроек бизнеса SYNQR и не дублируется.</p></article>
@@ -666,7 +670,7 @@ function FinanceList({rows,money,timezone,onDelete,canEdit}:any){
 function MemberPermissions({member,owner,onSave,onRemove}:any){
   const [selected,setSelected]=useState<string[]>(member.permissions||[])
   const [expanded,setExpanded]=useState(false)
-  const groups=[['Команда','team.view','team.manage'],['Расписание','schedule.view','schedule.manage'],['Финансы','finance.view','finance.manage'],['Зарплаты','payroll.view','payroll.manage'],['Задачи','tasks.view','tasks.manage'],['Склад','inventory.view','inventory.manage'],['Аналитика','analytics.view'],['Настройки','settings.manage']]
+  const groups=[['Команда','team.view','team.manage'],['Расписание','schedule.view','schedule.manage'],['Финансы','finance.view','finance.manage'],['Зарплаты','payroll.view','payroll.manage'],['Задачи','tasks.view','tasks.manage'],['Склад','inventory.view','inventory.manage'],['Аналитика','analytics.view'],['Лояльность','loyalty.view','loyalty.manage'],['Настройки','settings.manage']]
   const toggle=(permission:string)=>setSelected(prev=>{
     if(permission.endsWith('.manage')){
       if(prev.includes(permission))return prev.filter(x=>x!==permission)
