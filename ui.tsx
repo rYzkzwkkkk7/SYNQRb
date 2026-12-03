@@ -57,7 +57,8 @@ function WheelPickerField({ label, type, value, onChange, min, max, disabled }: 
   const dateAllowed=(d:number)=>{const s=dateString(year,month,d);return (!dateMin||s>=dateMin)&&(!dateMax||s<=dateMax)}
   const selectedDate=dateString(year,month,Math.min(day,daysInMonth))
   const dateValid=dateAllowed(Math.min(day,daysInMonth))
-  const display=type==='time'?(value||'Выберите время'):value?type==='date'?value:value.replace('T',' '):'Выберите дату и время'
+  const formatDate=(raw:string)=>{const parts=raw.slice(0,10).split('-');return parts.length===3?parts[2]+'.'+parts[1]+'.'+parts[0]:raw}
+  const display=type==='time'?(value||'Выберите время'):value?type==='date'?formatDate(value):formatDate(value)+' · '+value.slice(11,16):'Выберите дату и время'
   const openPicker=()=>{
     const now=new Date()
     const raw=String(value||'')
@@ -77,7 +78,7 @@ function WheelPickerField({ label, type, value, onChange, min, max, disabled }: 
     {open&&<div className="synqr-picker-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false)}}><section className="synqr-picker" data-theme={theme} role="dialog" aria-modal="true" aria-label="Выбор даты и времени">
       <header className="synqr-picker-header"><span className="synqr-picker-icon">{stage==='date'?'▦':'◷'}</span><div><h3>{stage==='date'?'Выберите дату':'Выберите время'}</h3><p>{stage==='date'?'Месяц и день':'Часы и минуты'}</p></div><button type="button" onClick={()=>setOpen(false)} aria-label="Закрыть">×</button></header>
       {stage==='date'?<>{yearLabel}<div className="synqr-wheel-grid"><WheelColumn label="Месяц" values={months.map((_,i)=>i+1)} value={month} onChange={setMonthSafe}/><WheelColumn label="День" values={Array.from({length:daysInMonth},(_,i)=>i+1).filter(dateAllowed)} value={Math.min(day,daysInMonth)} onChange={setDay}/></div></>:<div className="synqr-wheel-grid synqr-time-grid"><WheelColumn label="Часы" values={Array.from({length:24},(_,i)=>i)} value={hour} onChange={setHour}/><WheelColumn label="Минуты" values={Array.from({length:60},(_,i)=>i)} value={minute} onChange={setMinute}/></div>}
-      <div className="synqr-picker-summary"><span>✓</span><b>{type==='time'?'':String(Math.min(day,daysInMonth))+' '+months[month-1]+' · '}{type==='date'?'':String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')}</b></div>
+      <div className="synqr-picker-summary"><span>✓</span><b>{type==='time'?'':String(Math.min(day,daysInMonth))+' '+months[month-1]+' '+year+' · '}{type==='date'?'':String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')}</b></div>
       <footer className="synqr-picker-actions"><button type="button" className="synqr-picker-cancel" onClick={()=>setOpen(false)}>Отмена</button>{type==='datetime-local'&&stage==='date'?<button type="button" className="synqr-picker-confirm" disabled={!dateValid} onClick={()=>setStage('time')}>Далее</button>:<button type="button" className="synqr-picker-confirm" disabled={type!=='time'&&!dateValid} onClick={commit}>Выбрать</button>}</footer>
     </section></div>}
   </div>
