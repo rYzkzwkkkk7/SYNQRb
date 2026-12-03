@@ -295,6 +295,21 @@ function Auth({ db, save, setUser, pre }: any) {
   }
   const mkBiz = (id: string) => save((d: any) => { if (!d.biz.some((b: any) => b.owner === id)) d.biz.push(newBiz(id, { slug: businessSlug, name: f.company.trim(), cat: f.cat, city: f.city.trim(), addr: f.addr, phone: f.phone, desc: f.desc, ownerName: f.name })) }, id)
 
+  const telegramLogin = async () => {
+    setMsg('')
+    const initData = (window as any).Telegram?.WebApp?.initData
+    if (!initData) return setMsg('Откройте SYNQR через Telegram, чтобы войти этим способом.')
+    if (!sb) return setMsg('Авторизация Telegram доступна после подключения сервера.')
+    setOtpBusy(true)
+    try {
+      const { data, error } = await sb.functions.invoke('telegram-auth', { body: { action: 'login', initData } })
+      if (error || !data?.token_hash) throw new Error(data?.error || error?.message || 'Не удалось выполнить вход через Telegram')
+      const { data: signed, error: signError } = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' })
+      if (signError || !signed.user) throw signError || new Error('Не удалось создать сессию')
+      await done(signed.user)
+    } catch (e: any) { setMsg(e.message || 'Ошибка входа через Telegram') }
+    finally { setOtpBusy(false) }
+  }
   const submit = async () => {
     setMsg('')
     if (!/^\S+@\S+\.\S+$/.test(f.email)) return setMsg('Введите корректный email')
@@ -421,6 +436,7 @@ function Auth({ db, save, setUser, pre }: any) {
       <div><h1 className="text-xl font-bold">Добро пожаловать в SYNQR</h1><p className="text-sm text-slate-500 mt-1">Выберите способ входа в аккаунт.</p></div>
       <button className={pri + ' w-full'} onClick={() => { setLoginKind('regular'); setMode('login'); setMsg('') }}>Войти</button>
       <button className={sec + ' w-full'} onClick={() => { setLoginKind('admin'); setMode('login'); setMsg('') }}>Войти как администратор</button>
+      <button className={sec + ' w-full'} disabled={otpBusy} onClick={telegramLogin}>Войти через Telegram</button>
       <div className="text-center text-sm"><button className="text-brand font-semibold" onClick={() => { setLoginKind('regular'); setMode('register'); setMsg('') }}>Создать аккаунт</button></div>
     </div>
   )
