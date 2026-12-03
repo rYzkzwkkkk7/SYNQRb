@@ -38,7 +38,7 @@ export default function SYNCORELoyalty({business,user,bookings,can}:any){
       fetchAll(sb.from('business_loyalty_transactions').select('*').eq('business_id',business.id).order('created_at',{ascending:false})),
       fetchAll(sb.from('business_personal_offers').select('*').eq('business_id',business.id).order('created_at',{ascending:false}))
     ])
-    if(s.error||t.error||o.error)throw s.error||t.error||o.error
+    if(s.error)throw s.error
     setSettings(s.data||{enabled:false,points_per_100_rub:1})
     setTransactions(t||[]);setOffers(o||[])
   }
