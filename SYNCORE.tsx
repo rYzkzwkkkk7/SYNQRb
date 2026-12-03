@@ -415,7 +415,7 @@ export default function SYNCORE({user}:{user:any}){
   const switchModule=(id:ModuleId)=>{setActiveModule(id);setMessage('');setSelectedShiftDay(null)}
 
   return <div className="syn-core-page" data-theme={document.documentElement.dataset.synqrTheme||'dark'}>
-    <div className="syn-core-inner">
+    <div className={activeModule==='shifts'?'syn-core-inner syn-core-inner--wide':'syn-core-inner'}>
       <header className="syn-core-topbar">
         <a href={user?.role==='BUSINESS'?'#/cab':'#/me'} className="syn-core-back">← Профиль</a>
         <div className="syn-core-brand">SYN<span>CORE</span></div>
