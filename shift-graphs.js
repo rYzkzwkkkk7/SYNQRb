@@ -31,15 +31,9 @@ export function monthRange(value) {
   return { start, end }
 }
 
-export function isBusinessWorkday(value, businessDays) {
-  const weekday = parseIsoDate(value).getUTCDay()
-  return Array.isArray(businessDays) && businessDays.includes(weekday)
-}
-
-export function resolveShiftStatus(value, businessDays, rows, employeeId) {
+export function resolveShiftStatus(value, rows, employeeId) {
   const saved = (rows || []).find(row => row.employee_id === employeeId && row.shift_date === value)
-  if (saved) return saved.status
-  return isBusinessWorkday(value, businessDays) ? 'unpaid' : null
+  return saved?.status ?? null
 }
 
 export function shiftStatusSymbol(status) {
