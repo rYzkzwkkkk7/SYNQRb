@@ -71,3 +71,5 @@ Production deploy выполняется GitHub Actions в Cloudflare Workers. �
 Сборка и деплой сами по себе не доказывают, что все сценарии прошли end-to-end.
 
 Комплексные этапы CRM, аналитики, лояльности, уведомлений и SYNQR AI собраны в PR #51. Они ещё не опубликованы в production и не применены к production Supabase.
+
+<!-- deployment trigger: 2026-12-04 -->
