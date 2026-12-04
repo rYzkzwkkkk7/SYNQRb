@@ -363,7 +363,7 @@ function Auth({ db, save, setUser, pre }: any) {
   }
 
   const verifyTelegramLoginCode = async () => {
-    if (!sb || !telegramChallengeId || !/^\\d{6}$/.test(telegramLoginCode)) return setMsg('Введите шестизначный код из Telegram.')
+    if (!sb || !telegramChallengeId || !/^\d{6}$/.test(telegramLoginCode)) return setMsg('Введите шестизначный код из Telegram.')
     setOtpBusy(true); setMsg('')
     try {
       const { data, error } = await sb.functions.invoke('telegram-auth', { body: { action: 'verify-login-code', challenge_id: telegramChallengeId, code: telegramLoginCode } })
@@ -428,7 +428,7 @@ function Auth({ db, save, setUser, pre }: any) {
   if (authStep === 'telegram-2fa') return (
     <div className={card + ' space-y-4'}>
       <div><p className="text-xs font-semibold uppercase tracking-[.12em] text-brand">SYNQR · второй этап</p><h1 className="text-xl font-bold mt-1">Подтвердите вход через Telegram</h1><p className="text-sm text-slate-500 mt-2">Мы отправили шестизначный код в привязанный Telegram. Код действует 5 минут.</p></div>
-      <label className="block"><span className="text-xs text-slate-500">Код из Telegram</span><input className={inp + ' text-center text-2xl font-bold tracking-[.45em]'} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={telegramLoginCode} onChange={e=>setTelegramLoginCode(e.target.value.replace(/\\D/g,'').slice(0,6))} disabled={otpBusy}/></label>
+      <label className="block"><span className="text-xs text-slate-500">Код из Telegram</span><input className={inp + ' text-center text-2xl font-bold tracking-[.45em]'} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={telegramLoginCode} onChange={e=>setTelegramLoginCode(e.target.value.replace(/\D/g,'').slice(0,6))} disabled={otpBusy}/></label>
       {msg && <p role="status" className="text-sm text-red-600">{msg}</p>}
       <button className={pri+' w-full'} onClick={verifyTelegramLoginCode} disabled={otpBusy||telegramLoginCode.length!==6}>{otpBusy?'Проверяем…':'Подтвердить и войти'}</button>
       <button className={sec+' w-full'} onClick={()=>{setAuthStep('form');setTelegramChallengeId('');setTelegramLoginCode('');setMsg('')}} disabled={otpBusy}>Отмена</button>
