@@ -8,10 +8,16 @@ async function db(t:string,method="GET",p:Record<string,string>={},b?:unknown,pr
 const get=(t:string,p:Record<string,string>)=>db(t,"GET",p),post=(t:string,b:unknown,p:Record<string,string>={})=>db(t,"POST",p,b,"resolution=merge-duplicates,return=representation"),patch=(t:string,p:Record<string,string>,b:unknown)=>db(t,"PATCH",p,b),del=(t:string,p:Record<string,string>)=>db(t,"DELETE",p);
 async function tg(m:string,p:Record<string,unknown>){const r=await fetch(API+"/bot"+env("TELEGRAM_BOT_TOKEN")+"/"+m,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),signal:AbortSignal.timeout(12000)}),x=await r.json();if(!r.ok||!x.ok)throw Error(x.description||"Telegram API error");return x.result}
 const menu=(rows:any[])=>({inline_keyboard:rows});
+const SYNQR_EMOJI_IDS=["5222156215861160319","5219779797571381895","5222173331305832652","5220045398348969302","5220018219795923515","5220058369150200511","5219754392839825279","5222060309241441775","5222110208171484906","5222256443217978653","5219940648391585079","5222212011781304554","5221939697969834030","5221930141667600096","5222214550106976078","5219685080657605843","5222377479691347852","5220110312484679898","5222081934401777396","5221989725748899277","5222476147975039919"];
+function premiumHeading(title:string){
+ const groups:[string,number][]=[["ПРОФИЛЬ",1],["ПОМОЩИ",2],["ПЛАТФОРМЕ",3],["АВТОРИЗАЦИИ",4],["ЗАЩИТЫ",5],["СТАТИСТИКА",6],["ПОЛЬЗОВАТЕЛИ",7],["КОМАНДА",8],["АДМИН",9],["SYNQR",10]];
+ const slot=groups.find(([k])=>title.toUpperCase().includes(k))?.[1]??0;
+ return '<tg-emoji emoji-id="'+SYNQR_EMOJI_IDS[slot]+'">🔹</tg-emoji> <b>'+esc(title)+'</b>';
+}
 async function say(c:number,t:string,x:Record<string,unknown>={}){return tg("sendMessage",{chat_id:c,text:t,...x})}
 async function sayPoster(c:number,title:string,body:string,rows:any[]=[]){
  const p=await get("bot_content",{select:"file_id,content_type",content_key:"eq.poster_default",limit:"1"});
- const caption="<b>"+esc(title)+"</b>"+(body?"\\n\\n"+body:"");
+ const caption=premiumHeading(title)+(body?"\\n\\n"+body:"");
  const opts={chat_id:c,caption,parse_mode:"HTML",reply_markup:rows.length?menu(rows):undefined};
  if(p[0]?.content_type==="photo"&&p[0]?.file_id)return tg("sendPhoto",{...opts,photo:p[0].file_id});
  return say(c,caption,{parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});
