@@ -26,6 +26,10 @@ export default function Me({ db, save, user }: any) {
   const [visibility, setVisibility] = useState('public')
   const [rs, setRs] = useState<any>(null), [nd, setNd] = useState(today()), [nt, setNt] = useState(''), [m, setM] = useState('')
   const [telegramLinking, setTelegramLinking] = useState(false)
+  const [telegramCode, setTelegramCode] = useState('')
+  const [telegramLinked, setTelegramLinked] = useState(false)
+  const [telegramTwoFactor, setTelegramTwoFactor] = useState(false)
+  const [telegramActivity, setTelegramActivity] = useState<any[]>([])
   const [theme, setTheme] = useState<'dark'|'light'>(() => { try { return localStorage.getItem('synqr_profile_theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' } })
   const [editTarget, setEditTarget] = useState<'avatar'|'cover'|null>(null)
   const [editProfile, setEditProfile] = useState(false)
@@ -108,6 +112,40 @@ export default function Me({ db, save, user }: any) {
     } finally {
       setTelegramLinking(false)
     }
+  }
+
+  useEffect(() => {
+    if (!sb) return
+    let alive = true
+    const loadTelegramSecurity = async () => {
+      const [{ data: profile }, { data: activity }] = await Promise.all([
+        sb.from('profiles').select('telegram_id,telegram_2fa_enabled').eq('id', user.id).maybeSingle(),
+        sb.from('telegram_account_activity').select('event,created_at,details').eq('user_id', user.id).order('created_at', { ascending: false }).limit(8)
+      ])
+      if (!alive) return
+      setTelegramLinked(!!profile?.telegram_id)
+      setTelegramTwoFactor(!!profile?.telegram_2fa_enabled)
+      setTelegramActivity(activity || [])
+    }
+    loadTelegramSecurity()
+    return () => { alive = false }
+  }, [user.id])
+  const verifyTelegramCode = async () => {
+    if (!sb || !/^\\d{6}$/.test(telegramCode)) return setM('Введите шестизначный код из Telegram.')
+    setTelegramLinking(true); setM('')
+    try {
+      const { data, error } = await sb.functions.invoke('telegram-auth', { body: { action: 'verify-code', code: telegramCode } })
+      if (error || !data?.ok) {
+        let detail = data?.error || error?.message || 'Не удалось привязать Telegram.'
+        try { const response = (error as any)?.context; if (response?.json) { const payload = await response.clone().json(); if (payload?.error) detail = payload.error } } catch {}
+        throw new Error(detail)
+      }
+      setTelegramCode(''); setTelegramLinked(true); setM('Telegram успешно привязан. Бот отправил подтверждение в Telegram.')
+      const { data: profile } = await sb.from('profiles').select('telegram_id,telegram_2fa_enabled').eq('id', user.id).maybeSingle()
+      const { data: activity } = await sb.from('telegram_account_activity').select('event,created_at,details').eq('user_id', user.id).order('created_at', { ascending: false }).limit(8)
+      setTelegramLinked(!!profile?.telegram_id); setTelegramTwoFactor(!!profile?.telegram_2fa_enabled); setTelegramActivity(activity || [])
+    } catch (e: any) { setM(e.message || 'Ошибка привязки Telegram.') }
+    finally { setTelegramLinking(false) }
   }
 
   const unblockEntity = async (id: string) => {
@@ -206,6 +244,13 @@ export default function Me({ db, save, user }: any) {
         </section>
 
         <BusinessLoyalty db={db} user={user} />
+        <section className={panel + ' p-4 space-y-3'}>
+          <div className="flex items-center justify-between gap-3"><div><h2 className="font-bold">Безопасность аккаунта</h2><p className="text-xs text-slate-300 mt-1">Подключение Telegram и история защиты</p></div><span className={'text-xs rounded-full px-3 py-1 ' + (telegramLinked ? 'bg-emerald-500/15 text-emerald-200' : 'bg-amber-500/15 text-amber-200')}>{telegramLinked ? 'Telegram подключён' : 'Не подключён'}</span></div>
+          {!telegramLinked && <div className="space-y-2"><p className="text-sm text-slate-300">1. Откройте бота <a className="text-cyan-300 underline" href="https://t.me/synqragent" target="_blank" rel="noreferrer">@synqragent</a> и отправьте команду <b>/auth</b>.</p><p className="text-sm text-slate-300">2. Введите полученный шестизначный код:</p><input className={field + ' text-center text-2xl tracking-[.4em]'} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={telegramCode} onChange={e => setTelegramCode(e.target.value.replace(/\\D/g,'').slice(0,6))} /><button type="button" className={blue + ' w-full'} disabled={telegramLinking || telegramCode.length!==6} onClick={verifyTelegramCode}>{telegramLinking ? 'Проверяем…' : 'Подтвердить и привязать Telegram'}</button></div>}
+          {telegramLinked && <div className="space-y-2"><p className="text-sm text-emerald-200">Telegram связан с этим аккаунтом.</p><p className="text-xs text-slate-300">Команда /auth в боте показывает недавние действия и позволяет запросить одноразовый вход или отвязать Telegram.</p><p className="text-xs text-slate-400">Двухэтапная проверка: {telegramTwoFactor ? 'включена' : 'пока не включена'}.</p></div>}
+          {telegramActivity.length>0 && <div className="border-t border-white/10 pt-3"><b className="text-sm">Недавние действия</b><div className="mt-2 space-y-2">{telegramActivity.map((a:any,i:number)=><div key={i} className="flex justify-between gap-3 text-xs text-slate-300"><span>{({telegram_linked:'Telegram привязан',telegram_unlinked:'Telegram отвязан',login:'Вход в аккаунт',password_login:'Вход по паролю',telegram_2fa_enabled:'Включена Telegram 2FA',telegram_2fa_disabled:'Отключена Telegram 2FA'} as any)[a.event] || a.event}</span><time>{new Date(a.created_at).toLocaleString('ru-RU')}</time></div>)}</div></div>}
+        </section>
+
         <section className="synqr-profile-businesses">
           <button type="button" className="synqr-business-heading" onClick={() => goTab('biz')}>
             <span className="synqr-business-link-icon">↗</span>
