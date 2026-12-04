@@ -15,16 +15,63 @@ function premiumHeading(title:string){
  return '<tg-emoji emoji-id="'+SYNQR_EMOJI_IDS[slot]+'">🔹</tg-emoji> <b>'+esc(title)+'</b>';
 }
 async function say(c:number,t:string,x:Record<string,unknown>={}){return tg("sendMessage",{chat_id:c,text:t,...x})}
+async function posterPng(fileId:string,title:string){
+ const file=await tg("getFile",{file_id:fileId});
+ if(!file?.file_path)throw new Error("Telegram poster file path missing");
+ const imageResponse=await fetch("https://api.telegram.org/file/bot"+env("TELEGRAM_BOT_TOKEN")+"/"+file.file_path);
+ if(!imageResponse.ok)throw new Error("Cannot download poster image");
+ const imageBytes=new Uint8Array(await imageResponse.arrayBuffer());
+ if(imageBytes.length>8*1024*1024)throw new Error("Poster image is too large");
+ let binary="";
+ for(let i=0;i<imageBytes.length;i+=0x8000)binary+=String.fromCharCode(...imageBytes.subarray(i,i+0x8000));
+ const encoded=btoa(binary);
+ const mime=imageBytes[0]===0x89&&imageBytes[1]===0x50?"image/png":"image/jpeg";
+ const safeTitle=title.replace(/<[^>]*>/g,"").replace(/\p{Extended_Pictographic}/gu,"").replace(/[\uFE0F\u200D]/g,"").trim();
+ const fontSize=safeTitle.length>25?48:safeTitle.length>18?56:66;
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="720" viewBox="0 0 1280 720"><image x="0" y="0" width="1280" height="720" preserveAspectRatio="xMidYMid slice" href="data:'+mime+';base64,'+encoded+'"/><defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020B2B" stop-opacity="0"/><stop offset=".38" stop-color="#020B2B" stop-opacity=".18"/><stop offset="1" stop-color="#020B2B" stop-opacity=".88"/></linearGradient><linearGradient id="accent"><stop offset="0" stop-color="#155EEF"/><stop offset="1" stop-color="#12B8A6"/></linearGradient></defs><rect width="1280" height="720" fill="url(#shade)"/><rect x="88" y="578" width="92" height="7" rx="3.5" fill="url(#accent)"/><text x="88" y="660" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="'+fontSize+'" font-weight="700" letter-spacing="1.5">'+xmlText(safeTitle)+'</text></svg>';
+ const {Resvg,initWasm}=await import("npm:@resvg/resvg-wasm@2.6.2");
+ if(!resvgReady)resvgReady=initWasm(fetch("https://unpkg.com/@resvg/resvg-wasm@2.6.2/index_bg.wasm"));
+ await resvgReady;
+ let fontBuffers:Uint8Array[]=[];
+ try{
+  const fontResponse=await fetch("https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf");
+  if(fontResponse.ok)fontBuffers=[new Uint8Array(await fontResponse.arrayBuffer())];
+ }catch(e){console.warn("SYNQR Manrope font fallback",e);}
+ const renderer=new Resvg(svg,{fitTo:{mode:"width",value:1280},textRendering:1,font:{fontBuffers,defaultFontFamily:fontBuffers.length?"Manrope":"sans-serif"}});
+ try{return renderer.render().asPng();}finally{renderer.free();}
+}
+let resvgReady:Promise<void>|null=null;
+function xmlText(v:string){return v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;")}
+async function sendPosterPhoto(c:number,png:Uint8Array,caption:string,rows:any[]){
+ const form=new FormData();
+ form.append("chat_id",String(c));
+ form.append("photo",new Blob([png],{type:"image/png"}),"synqr-poster.png");
+ if(caption){form.append("caption",caption);form.append("parse_mode","HTML");}
+ if(rows.length)form.append("reply_markup",JSON.stringify(menu(rows)));
+ const response=await fetch(API+"/bot"+env("TELEGRAM_BOT_TOKEN")+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(20000)});
+ const result=await response.json();
+ if(!response.ok||!result.ok)throw new Error(result.description||"Telegram sendPhoto failed");
+ return result.result;
+}
 async function sayPoster(c:number,title:string,body:string,rows:any[]=[]){
  const p=await get("bot_content",{select:"file_id,content_type",content_key:"eq.poster_default",limit:"1"});
- const caption=premiumHeading(title)+(body?"\n\n"+body:"");
- const opts={chat_id:c,caption,parse_mode:"HTML",reply_markup:rows.length?menu(rows):undefined};
- const fallback=caption.replace(/<tg-emoji emoji-id="[^"]+">([^<]*)<\/tg-emoji>/g,"$1");
+ const caption=body||"";
  if(p[0]?.content_type==="photo"&&p[0]?.file_id){
-  try{return await tg("sendPhoto",{...opts,photo:p[0].file_id});}
-  catch(e){console.error("SYNQR poster fallback",e);}
+  try{
+   const png=await posterPng(p[0].file_id,title);
+   if(caption.length>950){
+    await sendPosterPhoto(c,png,"",[]);
+    return say(c,caption,{parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});
+   }
+   return await sendPosterPhoto(c,png,caption,rows);
+  }catch(e){
+   console.error("SYNQR poster render fallback",e);
+   const legacy=premiumHeading(title)+(body?"\n\n"+body:"");
+   try{return await tg("sendPhoto",{chat_id:c,photo:p[0].file_id,caption:legacy,parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});}catch(err){console.error("SYNQR poster send fallback",err);}
+  }
  }
- return say(c,fallback,{parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});
+ const text=premiumHeading(title)+(body?"\n\n"+body:"");
+ return say(c,text,{parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});
 }
 async function audit(a:number,action:string,target:number|null=null,details:unknown={}){await post("bot_admin_audit",{actor_id:a,action,target_id:target,details})}
 async function admin(id:number){const r=await get("bot_admins",{select:"*",telegram_user_id:"eq."+id,is_active:"eq.true",limit:"1"});return r[0]||null}
