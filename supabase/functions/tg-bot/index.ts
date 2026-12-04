@@ -32,7 +32,12 @@ async function posterPng(fileId:string,title:string){
  const {Resvg,initWasm}=await import("npm:@resvg/resvg-wasm@2.6.2");
  if(!resvgReady)resvgReady=initWasm(fetch("https://unpkg.com/@resvg/resvg-wasm@2.6.2/index_bg.wasm"));
  await resvgReady;
- const renderer=new Resvg(svg,{fitTo:{mode:"width",value:1280},textRendering:1});
+ let fontBuffers:Uint8Array[]=[];
+ try{
+  const fontResponse=await fetch("https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf");
+  if(fontResponse.ok)fontBuffers=[new Uint8Array(await fontResponse.arrayBuffer())];
+ }catch(e){console.warn("SYNQR Manrope font fallback",e);}
+ const renderer=new Resvg(svg,{fitTo:{mode:"width",value:1280},textRendering:1,font:{fontBuffers,defaultFontFamily:fontBuffers.length?"Manrope":"sans-serif"}});
  try{return renderer.render().asPng();}finally{renderer.free();}
 }
 let resvgReady:Promise<void>|null=null;
@@ -54,6 +59,10 @@ async function sayPoster(c:number,title:string,body:string,rows:any[]=[]){
  if(p[0]?.content_type==="photo"&&p[0]?.file_id){
   try{
    const png=await posterPng(p[0].file_id,title);
+   if(caption.length>950){
+    await sendPosterPhoto(c,png,"",[]);
+    return say(c,caption,{parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});
+   }
    return await sendPosterPhoto(c,png,caption,rows);
   }catch(e){
    console.error("SYNQR poster render fallback",e);
