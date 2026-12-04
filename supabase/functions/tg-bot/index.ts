@@ -17,7 +17,7 @@ function premiumHeading(title:string){
 async function say(c:number,t:string,x:Record<string,unknown>={}){return tg("sendMessage",{chat_id:c,text:t,...x})}
 async function sayPoster(c:number,title:string,body:string,rows:any[]=[]){
  const p=await get("bot_content",{select:"file_id,content_type",content_key:"eq.poster_default",limit:"1"});
- const caption=premiumHeading(title)+(body?"\\n\\n"+body:"");
+ const caption=premiumHeading(title)+(body?"\n\n"+body:"");
  const opts={chat_id:c,caption,parse_mode:"HTML",reply_markup:rows.length?menu(rows):undefined};
  const fallback=caption.replace(/<tg-emoji emoji-id="[^"]+">([^<]*)<\/tg-emoji>/g,"$1");
  if(p[0]?.content_type==="photo"&&p[0]?.file_id){
