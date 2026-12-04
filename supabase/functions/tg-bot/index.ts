@@ -81,7 +81,8 @@ async function playerProfile(c:number,id:number){
  return say(c,body,{parse_mode:"HTML",reply_markup:menu([[{text:"🌐 Открыть профиль на сайте",url:"https://synqr.ru/#/profile"}],[{text:"🔐 Безопасность",callback_data:"auth:panel"}],[{text:"🧭 Помощь",callback_data:"nav:help"}]])});
 }
 function esc(v:unknown){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
-\nasync function issueAuthCode(c:number,id:number,purpose:"link"|"login"="link"){
+
+async function issueAuthCode(c:number,id:number,purpose:"link"|"login"="link"){
  const p=await get("profiles",{select:"id",telegram_id:"eq."+id,limit:"1"});
  if(p[0]&&purpose==="link")return authPanel(c,id);
  const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
