@@ -25,6 +25,7 @@ export default function Me({ db, save, user }: any) {
   const [cover, setCover] = useState('')
   const [visibility, setVisibility] = useState('public')
   const [rs, setRs] = useState<any>(null), [nd, setNd] = useState(today()), [nt, setNt] = useState(''), [m, setM] = useState('')
+  const [telegramLinking, setTelegramLinking] = useState(false)
   const [theme, setTheme] = useState<'dark'|'light'>(() => { try { return localStorage.getItem('synqr_profile_theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' } })
   const [editTarget, setEditTarget] = useState<'avatar'|'cover'|null>(null)
   const [editProfile, setEditProfile] = useState(false)
@@ -79,6 +80,25 @@ export default function Me({ db, save, user }: any) {
     loadBusinessMemberships()
     return () => { alive = false }
   }, [user.id])
+
+  const linkTelegram = async () => {
+    setM('')
+    if (!sb) return setM('Не удалось подключиться к серверу. Обновите страницу и попробуйте снова.')
+    const initData = (window as any).Telegram?.WebApp?.initData
+    if (!initData) return setM('Откройте SYNQR через меню вашего Telegram-бота. Привязка доступна только внутри Telegram.')
+    setTelegramLinking(true)
+    try {
+      const { data, error } = await sb.functions.invoke('telegram-auth', { body: { action: 'link', initData } })
+      if (error) setM(error.message || 'Не удалось связать Telegram с аккаунтом.')
+      else if (data?.error) setM(data.error)
+      else if (data?.ok) setM('Telegram успешно привязан. Теперь можно получать уведомления SYNQR в Telegram.')
+      else setM('Сервер не подтвердил привязку. Попробуйте ещё раз.')
+    } catch (e: any) {
+      setM(e?.message || 'Ошибка соединения при привязке Telegram.')
+    } finally {
+      setTelegramLinking(false)
+    }
+  }
 
   const unblockEntity = async (id: string) => {
     if (!sb) return
@@ -259,7 +279,7 @@ export default function Me({ db, save, user }: any) {
         <header><div><small>SYNQR ACCOUNT</small><h2>Способы входа и связи</h2></div><button onClick={()=>setSettingsSection(null)}>✕</button></header>
         <div className="rounded-2xl border border-slate-200/20 p-3 space-y-1"><b>Email</b><p className="text-sm opacity-75 break-all">{user.email?.endsWith('@telegram.synqr.ru') ? 'Не привязана — добавьте личный email ниже' : (user.email || 'Не указан')}</p><small className="opacity-60">Для изменения email используется подтверждение Supabase Auth.</small></div>
         <button className={blue+' w-full'} onClick={async()=>{const next=window.prompt('Новый email для аккаунта',user.email||'');if(!next)return;if(!/^\\S+@\\S+\\.\\S+$/.test(next.trim())){setM('Введите корректный email.');return}if(!sb){setM('Email можно изменить только в подключённом аккаунте.');return}const {error}=await sb.auth.updateUser({email:next.trim()});setM(error?error.message:'Письмо подтверждения отправлено на новый адрес. Изменение вступит в силу после подтверждения.')}}>{user.email?.endsWith('@telegram.synqr.ru')?'Привязать email':'Изменить email'}</button>
-        <div className="rounded-2xl border border-slate-200/20 p-3 space-y-2"><b>Telegram</b><p className="text-sm opacity-75">Привяжите Telegram для быстрого входа и уведомлений.</p><button className={blue+' w-full'} onClick={async()=>{const initData=(window as any).Telegram?.WebApp?.initData;if(!initData){setM('Откройте SYNQR внутри Telegram, чтобы привязать аккаунт.');return}const {data,error}=await sb.functions.invoke('telegram-auth',{body:{action:'link',initData}});setM(error||data?.error?error?.message||data.error:'Telegram успешно привязан. Уведомления SYNQR смогут приходить в этот чат.')}}>Привязать Telegram</button></div>
+        <div className="rounded-2xl border border-slate-200/20 p-3 space-y-2"><b>Telegram</b><p className="text-sm opacity-75">Привяжите Telegram для быстрого входа и уведомлений.</p><button className={blue+' w-full disabled:opacity-60'} disabled={telegramLinking} onClick={linkTelegram}>{telegramLinking ? 'Подключаем…' : 'Привязать Telegram'}</button><Msg t={m}/></div>
         <div className="rounded-2xl border border-red-500/30 p-3 space-y-2"><b className="text-red-500">Удаление аккаунта</b><p className="text-sm opacity-75">Аккаунт и принадлежащие ему бизнес-карточки, услуги, сотрудники, записи и связанные данные будут удалены без возможности восстановления.</p><button className="w-full rounded-xl bg-red-600 px-4 py-3 font-semibold text-white" onClick={async()=>{if(!window.confirm('Удалить аккаунт и все принадлежащие вам бизнесы? Это действие необратимо.'))return;const {error}=await sb.functions.invoke('account-management',{body:{userId:user.id}});if(error){setM(error.message);return}await sb.auth.signOut();window.location.hash='#/';window.location.reload()}}>Удалить мой аккаунт</button></div>
       </section></div>}
       {settingsSection==='personal' && <div className="synqr-profile-modal-backdrop" onClick={()=>setSettingsSection(null)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
