@@ -89,7 +89,17 @@ export default function Me({ db, save, user }: any) {
     setTelegramLinking(true)
     try {
       const { data, error } = await sb.functions.invoke('telegram-auth', { body: { action: 'link', initData } })
-      if (error) setM(error.message || 'Не удалось связать Telegram с аккаунтом.')
+      if (error) {
+        let detail = error.message || 'Не удалось связать Telegram с аккаунтом.'
+        try {
+          const response = (error as any).context
+          if (response && typeof response.json === 'function') {
+            const payload = await response.clone().json()
+            if (payload?.error) detail = payload.error
+          }
+        } catch {}
+        setM(detail)
+      }
       else if (data?.error) setM(data.error)
       else if (data?.ok) setM('Telegram успешно привязан. Теперь можно получать уведомления SYNQR в Telegram.')
       else setM('Сервер не подтвердил привязку. Попробуйте ещё раз.')
