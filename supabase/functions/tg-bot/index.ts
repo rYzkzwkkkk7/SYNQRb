@@ -19,8 +19,12 @@ async function sayPoster(c:number,title:string,body:string,rows:any[]=[]){
  const p=await get("bot_content",{select:"file_id,content_type",content_key:"eq.poster_default",limit:"1"});
  const caption=premiumHeading(title)+(body?"\\n\\n"+body:"");
  const opts={chat_id:c,caption,parse_mode:"HTML",reply_markup:rows.length?menu(rows):undefined};
- if(p[0]?.content_type==="photo"&&p[0]?.file_id)return tg("sendPhoto",{...opts,photo:p[0].file_id});
- return say(c,caption,{parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});
+ const fallback=caption.replace(/<tg-emoji emoji-id="[^"]+">([^<]*)<\\/tg-emoji>/g,"$1");
+ if(p[0]?.content_type==="photo"&&p[0]?.file_id){
+  try{return await tg("sendPhoto",{...opts,photo:p[0].file_id});}
+  catch(e){console.error("SYNQR poster fallback",e);}
+ }
+ return say(c,fallback,{parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});
 }
 async function audit(a:number,action:string,target:number|null=null,details:unknown={}){await post("bot_admin_audit",{actor_id:a,action,target_id:target,details})}
 async function admin(id:number){const r=await get("bot_admins",{select:"*",telegram_user_id:"eq."+id,is_active:"eq.true",limit:"1"});return r[0]||null}
