@@ -79,11 +79,11 @@ async function section(c:number,key:"profile"|"help"|"about"|"auth"){
   auth:{title:"🔐 БЕЗОПАСНОСТЬ АККАУНТА",body:"Привяжи Telegram к аккаунту SYNQR и управляй способом входа.\n\n> Код привязки действует 10 минут и используется один раз.",rows:[[{text:"Открыть панель защиты",callback_data:"auth:panel"}],[{text:"👤 Мой профиль",callback_data:"nav:profile"}]]}
  };
  const x=cfg[key];
- return say(c,"<b>"+x.title+"</b>\n\n"+x.body,{parse_mode:"HTML",reply_markup:menu(x.rows)});
+ return sayPoster(c,x.title,x.body.replace(/> /g,""),x.rows);
 }
 async function playerProfile(c:number,id:number){
  const p=await get("profiles",{select:"id,full_name,role,created_at,telegram_2fa_enabled",telegram_id:"eq."+id,limit:"1"});
- if(!p[0])return say(c,"<b>👤 ТВОЙ ПРОФИЛЬ SYNQR</b>\n\nПохоже, Telegram ещё не связан с аккаунтом сайта.\n\n🔗 Чтобы открыть профиль, привяжи аккаунт: нажми /auth и введи код на сайте в разделе профиля.\n\n> После привязки здесь появятся данные профиля, бизнес и активность.",{parse_mode:"HTML",reply_markup:menu([[{text:"🔐 Привязать аккаунт",callback_data:"auth:panel"}],[{text:"🌐 Открыть SYNQR",url:"https://synqr.ru"}]])});
+ if(!p[0])return sayPoster(c,"👤 ТВОЙ ПРОФИЛЬ SYNQR","Похоже, Telegram ещё не связан с аккаунтом сайта.\n\n🔗 Чтобы открыть профиль, привяжи аккаунт через /auth.\n\n<blockquote>После привязки здесь появятся данные профиля, бизнес и активность.</blockquote>",[[{text:"🔐 Привязать аккаунт",callback_data:"auth:panel"}],[{text:"🌐 Открыть SYNQR",url:"https://synqr.ru"}]]);
  const [biz,book,review]=await Promise.all([
   get("businesses",{select:"id,name,status",owner_id:"eq."+p[0].id,order:"created_at.desc",limit:"10"}),
   get("bookings",{select:"id,status",client_id:"eq."+p[0].id,limit:"1000"}),
