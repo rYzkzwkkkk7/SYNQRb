@@ -254,7 +254,9 @@ function Auth({ db, save, setUser, pre }: any) {
   const [loginKind, setLoginKind] = useState<'regular' | 'admin'>('regular')
   const [f, setF] = useState<any>({ email: '', pass: '', name: '', role: pre === 'business' ? 'BUSINESS' : 'CLIENT', company: '', cat: db.cats[0], city: '', addr: '', phone: '', desc: '' })
   const [msg, setMsg] = useState('')
-  const [authStep, setAuthStep] = useState<'form' | 'otp'>('form')
+  const [authStep, setAuthStep] = useState<'form' | 'otp' | 'telegram-2fa'>('form')
+  const [telegramChallengeId, setTelegramChallengeId] = useState('')
+  const [telegramLoginCode, setTelegramLoginCode] = useState('')
   const [otp, setOtp] = useState('')
   const [resendWait, setResendWait] = useState(0)
   const [otpBusy, setOtpBusy] = useState(false)
@@ -325,19 +327,26 @@ function Auth({ db, save, setUser, pre }: any) {
     if (biz && (f.company.trim().length < 2 || !f.city.trim() || f.phone.trim().length < 6 || f.desc.trim().length < 10)) return setMsg('Заполните название компании, город, телефон и описание (от 10 символов)')
     try {
       if (sb) {
-        const res: any = !reg ? await sb.auth.signInWithPassword({ email: f.email, password: f.pass })
-          : await sb.auth.signUp({ email: f.email, password: f.pass, options: { data: { name: f.name, role: f.role } } })
+        if (!reg) {
+          const { data: loginData, error: loginError } = await sb.functions.invoke('telegram-auth', { body: { action: 'password-login', email: f.email, password: f.pass } })
+          if (loginError || !loginData?.ok) return setMsg(loginData?.error || loginError?.message || 'Не удалось войти.')
+          if (loginData.requires_2fa) {
+            setTelegramChallengeId(loginData.challenge_id)
+            setTelegramLoginCode('')
+            setAuthStep('telegram-2fa')
+            setMsg('Код отправлен в Telegram. Введите его для завершения входа.')
+            return
+          }
+          const { data: signed, error: sessionError } = await sb.auth.setSession(loginData.session)
+          if (sessionError || !signed.user) return setMsg(sessionError?.message || 'Не удалось завершить вход.')
+          return done(mapU(signed.user))
+        }
+        const res: any = await sb.auth.signUp({ email: f.email, password: f.pass, options: { data: { name: f.name, role: f.role } } })
         if (res.error) return setMsg(res.error.message)
         if (!res.data.session) {
           const identities = res.data.user?.identities
-          if (!res.data.user || (Array.isArray(identities) && identities.length === 0)) {
-            return setMsg('Не удалось начать регистрацию с этим адресом. Если аккаунт уже существует, войдите или восстановите пароль.')
-          }
-          setOtp('')
-          setResendWait(60)
-          setAuthStep('otp')
-          setMsg('Шестизначный код отправлен на вашу почту.')
-          return
+          if (!res.data.user || (Array.isArray(identities) && identities.length === 0)) return setMsg('Не удалось начать регистрацию с этим адресом. Если аккаунт уже существует, войдите или восстановите пароль.')
+          setOtp(''); setResendWait(60); setAuthStep('otp'); setMsg('Шестизначный код отправлен на вашу почту.'); return
         }
         if (biz) mkBiz(res.data.user.id)
         return done(mapU(res.data.user), biz)
@@ -351,6 +360,20 @@ function Auth({ db, save, setUser, pre }: any) {
       }
       localStorage.setItem('synqr_session', u.id); done(u, biz)
     } catch (e: any) { setMsg(e.message) }
+  }
+
+  const verifyTelegramLoginCode = async () => {
+    if (!sb || !telegramChallengeId || !/^\\d{6}$/.test(telegramLoginCode)) return setMsg('Введите шестизначный код из Telegram.')
+    setOtpBusy(true); setMsg('')
+    try {
+      const { data, error } = await sb.functions.invoke('telegram-auth', { body: { action: 'verify-login-code', challenge_id: telegramChallengeId, code: telegramLoginCode } })
+      if (error || !data?.ok || !data?.session) throw new Error(data?.error || error?.message || 'Не удалось подтвердить Telegram-код.')
+      const { data: signed, error: sessionError } = await sb.auth.setSession(data.session)
+      if (sessionError || !signed.user) throw sessionError || new Error('Не удалось завершить вход.')
+      setAuthStep('form'); setTelegramChallengeId(''); setTelegramLoginCode('')
+      await done(mapU(signed.user))
+    } catch (e: any) { setMsg(e.message || 'Ошибка подтверждения Telegram-кода.') }
+    finally { setOtpBusy(false) }
   }
 
   const verifySignupCode = async () => {
@@ -400,6 +423,16 @@ function Auth({ db, save, setUser, pre }: any) {
       <p className="mt-3 text-xs opacity-65">Пока заявка на проверке, ссылка не отображается в общем каталоге.</p>
       <button className={pri + ' mt-6 w-full'} onClick={() => go('cab')}>Перейти в профиль бизнеса</button>
     </section>
+  )
+
+  if (authStep === 'telegram-2fa') return (
+    <div className={card + ' space-y-4'}>
+      <div><p className="text-xs font-semibold uppercase tracking-[.12em] text-brand">SYNQR · второй этап</p><h1 className="text-xl font-bold mt-1">Подтвердите вход через Telegram</h1><p className="text-sm text-slate-500 mt-2">Мы отправили шестизначный код в привязанный Telegram. Код действует 5 минут.</p></div>
+      <label className="block"><span className="text-xs text-slate-500">Код из Telegram</span><input className={inp + ' text-center text-2xl font-bold tracking-[.45em]'} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={telegramLoginCode} onChange={e=>setTelegramLoginCode(e.target.value.replace(/\\D/g,'').slice(0,6))} disabled={otpBusy}/></label>
+      {msg && <p role="status" className="text-sm text-red-600">{msg}</p>}
+      <button className={pri+' w-full'} onClick={verifyTelegramLoginCode} disabled={otpBusy||telegramLoginCode.length!==6}>{otpBusy?'Проверяем…':'Подтвердить и войти'}</button>
+      <button className={sec+' w-full'} onClick={()=>{setAuthStep('form');setTelegramChallengeId('');setTelegramLoginCode('');setMsg('')}} disabled={otpBusy}>Отмена</button>
+    </div>
   )
 
   if (authStep === 'otp') return (
