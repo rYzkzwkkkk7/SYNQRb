@@ -15,61 +15,7 @@ function premiumHeading(title:string){
  return '<tg-emoji emoji-id="'+SYNQR_EMOJI_IDS[slot]+'">🔹</tg-emoji> <b>'+esc(title)+'</b>';
 }
 async function say(c:number,t:string,x:Record<string,unknown>={}){return tg("sendMessage",{chat_id:c,text:t,...x})}
-async function posterPng(fileId:string,title:string){
- const file=await tg("getFile",{file_id:fileId});
- if(!file?.file_path)throw new Error("Telegram poster file path missing");
- const imageResponse=await fetch("https://api.telegram.org/file/bot"+env("TELEGRAM_BOT_TOKEN")+"/"+file.file_path);
- if(!imageResponse.ok)throw new Error("Cannot download poster image");
- const imageBytes=new Uint8Array(await imageResponse.arrayBuffer());
- if(imageBytes.length>8*1024*1024)throw new Error("Poster image is too large");
- let binary="";
- for(let i=0;i<imageBytes.length;i+=0x8000)binary+=String.fromCharCode(...imageBytes.subarray(i,i+0x8000));
- const encoded=btoa(binary);
- const mime=imageBytes[0]===0x89&&imageBytes[1]===0x50?"image/png":"image/jpeg";
- const safeTitle=title.replace(/<[^>]*>/g,"").replace(/\p{Extended_Pictographic}/gu,"").replace(/[\uFE0F\u200D]/g,"").trim();
- const fontSize=Math.max(42,Math.min(104,Math.floor(1080/Math.max(safeTitle.length*0.68,6))));
- const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="720" viewBox="0 0 1280 720"><image x="0" y="0" width="1280" height="720" preserveAspectRatio="xMidYMid slice" href="data:'+mime+';base64,'+encoded+'"/><defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020B2B" stop-opacity=".16"/><stop offset=".42" stop-color="#020B2B" stop-opacity=".30"/><stop offset="1" stop-color="#020B2B" stop-opacity=".76"/></linearGradient><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".22" stop-color="#DDF5FF"/><stop offset=".48" stop-color="#7EC8FF"/><stop offset=".53" stop-color="#FFFFFF"/><stop offset=".78" stop-color="#A9DFFF"/><stop offset="1" stop-color="#4B8DFF"/></linearGradient><linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#4D9BFF"/><stop offset="1" stop-color="#12B8A6"/></linearGradient><linearGradient id="site" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#155EEF"/><stop offset=".55" stop-color="#42A5FF"/><stop offset="1" stop-color="#12B8A6"/></linearGradient></defs><rect width="1280" height="720" fill="url(#shade)"/><ellipse cx="640" cy="350" rx="490" ry="155" fill="#064BFF" opacity=".10"/><g text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-weight="900" letter-spacing="2"><text x="640" y="372" font-size="'+fontSize+'" fill="#061A4A" stroke="#061A4A" stroke-width="18" stroke-linejoin="round" opacity=".95">'+xmlText(safeTitle)+'</text><text x="640" y="362" font-size="'+fontSize+'" fill="#0B2B70" stroke="#155EEF" stroke-width="8" stroke-linejoin="round">'+xmlText(safeTitle)+'</text><text x="640" y="354" font-size="'+fontSize+'" fill="url(#metal)" stroke="url(#edge)" stroke-width="2.5" stroke-linejoin="round">'+xmlText(safeTitle)+'</text></g><text x="640" y="432" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-size="27" font-weight="800" letter-spacing="5" fill="url(#site)" stroke="#020B2B" stroke-width="1" paint-order="stroke">synqr.ru</text><rect x="535" y="464" width="210" height="2" rx="1" fill="url(#site)" opacity=".72"/></svg>';
- const {Resvg,initWasm}=await import("npm:@resvg/resvg-wasm@2.6.2");
- if(!resvgReady)resvgReady=initWasm(fetch("https://unpkg.com/@resvg/resvg-wasm@2.6.2/index_bg.wasm"));
- await resvgReady;
- let fontBuffers:Uint8Array[]=[];
- try{
-  const fontResponse=await fetch("https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf");
-  if(fontResponse.ok)fontBuffers=[new Uint8Array(await fontResponse.arrayBuffer())];
- }catch(e){console.warn("SYNQR Manrope font fallback",e);}
- const renderer=new Resvg(svg,{fitTo:{mode:"width",value:1280},textRendering:1,font:{fontBuffers,defaultFontFamily:fontBuffers.length?"Manrope":"sans-serif"}});
- try{return renderer.render().asPng();}finally{renderer.free();}
-}
-let resvgReady:Promise<void>|null=null;
-function xmlText(v:string){return v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;")}
-async function sendPosterPhoto(c:number,png:Uint8Array,caption:string,rows:any[]){
- const form=new FormData();
- form.append("chat_id",String(c));
- form.append("photo",new Blob([png],{type:"image/png"}),"synqr-poster.png");
- if(caption){form.append("caption",caption);form.append("parse_mode","HTML");}
- if(rows.length)form.append("reply_markup",JSON.stringify(menu(rows)));
- const response=await fetch(API+"/bot"+env("TELEGRAM_BOT_TOKEN")+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(20000)});
- const result=await response.json();
- if(!response.ok||!result.ok)throw new Error(result.description||"Telegram sendPhoto failed");
- return result.result;
-}
 async function sayPoster(c:number,title:string,body:string,rows:any[]=[]){
- const p=await get("bot_content",{select:"file_id,content_type",content_key:"eq.poster_default",limit:"1"});
- const caption=body||"";
- if(p[0]?.content_type==="photo"&&p[0]?.file_id){
-  try{
-   const png=await posterPng(p[0].file_id,title);
-   if(caption.length>950){
-    await sendPosterPhoto(c,png,"",[]);
-    return say(c,caption,{parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});
-   }
-   return await sendPosterPhoto(c,png,caption,rows);
-  }catch(e){
-   console.error("SYNQR poster render fallback",e);
-   const legacy=premiumHeading(title)+(body?"\n\n"+body:"");
-   try{return await tg("sendPhoto",{chat_id:c,photo:p[0].file_id,caption:legacy,parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});}catch(err){console.error("SYNQR poster send fallback",err);}
-  }
- }
  const text=premiumHeading(title)+(body?"\n\n"+body:"");
  return say(c,text,{parse_mode:"HTML",...(rows.length?{reply_markup:menu(rows)}:{})});
 }
@@ -155,14 +101,13 @@ async function issueAuthCode(c:number,id:number,purpose:"link"|"login"="link"){
  await say(c,"🔐 Код SYNQR: "+code+"\n\nВведите его на сайте в разделе Профиль → Безопасность. Код одноразовый, действует 10 минут. Никому его не пересылайте.");
 }
 
-async function message(m:any){if(!m?.from?.id||!m?.chat?.id)return;const id=Number(m.from.id),c=Number(m.chat.id),t=typeof m.text==="string"?m.text.trim():"",cmd=t.split(/\s+/)[0].split("@")[0].toLowerCase(),a=await admin(id),known=await get("bot_users",{select:"is_banned",telegram_user_id:"eq."+id,limit:"1"});if(known[0]?.is_banned&&!a)return say(c,"🚫 Доступ к боту ограничен администрацией SYNQR.");if(m.photo?.length&&a?.role==="owner"&&id===8265904323){const ss=await get("bot_admin_sessions",{select:"action",telegram_user_id:"eq."+id,limit:"1"});if(ss[0]?.action==="await_poster"){const photo=m.photo[m.photo.length-1];await post("bot_content",{content_key:"poster_default",content_type:"photo",file_id:photo.file_id,text_content:"SYNQR",entities:[],version:1,updated_by:id,updated_at:new Date().toISOString()},{on_conflict:"content_key"});await del("bot_admin_sessions",{telegram_user_id:"eq."+id});await audit(id,"bot_poster_updated",null,{file_unique_id:photo.file_unique_id});return say(c,"<b>✅ ПОСТЕР ПОДКЛЮЧЁН</b>\nТеперь он будет использоваться в разделах бота.",{parse_mode:"HTML"});}}if(cmd==="/auth")return issueAuthCode(c,id,"link");if(cmd==="/setposter"){if(id!==8265904323||a?.role!=="owner")return say(c,"⛔ Команда доступна только владельцу.");await post("bot_admin_sessions",{telegram_user_id:id,action:"await_poster",payload:{}},{on_conflict:"telegram_user_id"});return say(c,"🖼 <b>ЗАГРУЗКА ПОСТЕРА SYNQR</b>\\n\\nОтправь следующим сообщением изображение. Оно станет единым фоном для разделов бота; названия разделов будут подставляться в подпись автоматически.",{parse_mode:"HTML"});}if(cmd==="/profile"||cmd==="/me")return playerProfile(c,id);if(cmd==="/myid")return say(c,"Твой Telegram ID: "+id);if(cmd==="/start")return welcome(c,m.from);if(cmd==="/help")return section(c,"help");if(cmd==="/about")return section(c,"about");if(cmd==="/emojiid"){const s=m.reply_to_message||m,e=s.entities||s.caption_entities||m.entities||[],ids=e.filter((x:any)=>x.type==="custom_emoji").map((x:any)=>x.custom_emoji_id);return say(c,ids.length?"ID Premium Emoji:\n"+ids.join("\n"):"Не нашёл Premium Emoji. Ответь /emojiid на сообщение с ним.")}if(cmd==="/admin")return a?showAdmin(c,a):say(c,"⛔ Нет доступа.");if(a&&cmd==="/cancel"){await del("bot_admin_sessions",{telegram_user_id:"eq."+id});return say(c,"Действие отменено.")}if(cmd==="/edit"){if(id!==8265904323||a?.role!=="owner")return say(c,"⛔ Редактор доступен только владельцу.");if((t.split(/\s+/)[1]||"").toLowerCase()!=="start")return say(c,"Доступен только редактор приветствия: /edit start");await post("bot_admin_sessions",{telegram_user_id:id,action:"await_edit",payload:{content_key:"welcome"}},{on_conflict:"telegram_user_id"});return say(c,"✏️ Редактируем приветствие /start для всех пользователей.\nОтправь новый текст.\n/cancel — отмена.")}if(a&&["/ban","/unban","/delprofile","/promote","/demote","/user"].includes(cmd)){const n=Number(t.split(/\s+/)[1]);if(!Number.isSafeInteger(n)||n<=0)return say(c,"Укажи ID: "+cmd+" 123456789");if(cmd==="/ban")return ban(id,c,n,true);if(cmd==="/unban")return ban(id,c,n,false);if(cmd==="/delprofile")return delProfile(id,c,n);if(cmd==="/promote")return promote(id,c,n);if(cmd==="/demote")return demote(id,c,n);if(cmd==="/user")return userCard(c,n)}if(a){const s=await get("bot_admin_sessions",{select:"*",telegram_user_id:"eq."+id,limit:"1"});if(s[0]?.action==="await_edit"&&id===8265904323&&a.role==="owner"&&t&&!t.startsWith("/")){const p=s[0].payload||{};if(p.content_key!=="welcome")return say(c,"Неизвестный шаблон. Запусти /edit start заново.");const old=await get("bot_content",{select:"version",content_key:"eq.welcome",limit:"1"});await post("bot_content",{content_key:"welcome",content_type:"text",text_content:t,entities:m.entities||[],version:(old[0]?.version||0)+1,updated_by:id,updated_at:new Date().toISOString()},{on_conflict:"content_key"});await del("bot_admin_sessions",{telegram_user_id:"eq."+id});await audit(id,"bot_template_updated",null,{content_key:"welcome"});return say(c,"✅ Приветствие /start обновлено. Новый текст будет показываться всем пользователям при следующем запуске бота.")}if(s[0]?.action==="await_broadcast"&&t&&!t.startsWith("/")){await del("bot_admin_sessions",{telegram_user_id:"eq."+id});return broadcastDraft(id,c,t,m.entities||[])}}}
+async function message(m:any){if(!m?.from?.id||!m?.chat?.id)return;const id=Number(m.from.id),c=Number(m.chat.id),t=typeof m.text==="string"?m.text.trim():"",cmd=t.split(/\s+/)[0].split("@")[0].toLowerCase(),a=await admin(id),known=await get("bot_users",{select:"is_banned",telegram_user_id:"eq."+id,limit:"1"});if(known[0]?.is_banned&&!a)return say(c,"🚫 Доступ к боту ограничен администрацией SYNQR.");if(cmd==="/auth")return issueAuthCode(c,id,"link");if(cmd==="/profile"||cmd==="/me")return playerProfile(c,id);if(cmd==="/myid")return say(c,"Твой Telegram ID: "+id);if(cmd==="/start")return welcome(c,m.from);if(cmd==="/help")return section(c,"help");if(cmd==="/about")return section(c,"about");if(cmd==="/emojiid"){const s=m.reply_to_message||m,e=s.entities||s.caption_entities||m.entities||[],ids=e.filter((x:any)=>x.type==="custom_emoji").map((x:any)=>x.custom_emoji_id);return say(c,ids.length?"ID Premium Emoji:\n"+ids.join("\n"):"Не нашёл Premium Emoji. Ответь /emojiid на сообщение с ним.")}if(cmd==="/admin")return a?showAdmin(c,a):say(c,"⛔ Нет доступа.");if(a&&cmd==="/cancel"){await del("bot_admin_sessions",{telegram_user_id:"eq."+id});return say(c,"Действие отменено.")}if(cmd==="/edit"){if(id!==8265904323||a?.role!=="owner")return say(c,"⛔ Редактор доступен только владельцу.");if((t.split(/\s+/)[1]||"").toLowerCase()!=="start")return say(c,"Доступен только редактор приветствия: /edit start");await post("bot_admin_sessions",{telegram_user_id:id,action:"await_edit",payload:{content_key:"welcome"}},{on_conflict:"telegram_user_id"});return say(c,"✏️ Редактируем приветствие /start для всех пользователей.\nОтправь новый текст.\n/cancel — отмена.")}if(a&&["/ban","/unban","/delprofile","/promote","/demote","/user"].includes(cmd)){const n=Number(t.split(/\s+/)[1]);if(!Number.isSafeInteger(n)||n<=0)return say(c,"Укажи ID: "+cmd+" 123456789");if(cmd==="/ban")return ban(id,c,n,true);if(cmd==="/unban")return ban(id,c,n,false);if(cmd==="/delprofile")return delProfile(id,c,n);if(cmd==="/promote")return promote(id,c,n);if(cmd==="/demote")return demote(id,c,n);if(cmd==="/user")return userCard(c,n)}if(a){const s=await get("bot_admin_sessions",{select:"*",telegram_user_id:"eq."+id,limit:"1"});if(s[0]?.action==="await_edit"&&id===8265904323&&a.role==="owner"&&t&&!t.startsWith("/")){const p=s[0].payload||{};if(p.content_key!=="welcome")return say(c,"Неизвестный шаблон. Запусти /edit start заново.");const old=await get("bot_content",{select:"version",content_key:"eq.welcome",limit:"1"});await post("bot_content",{content_key:"welcome",content_type:"text",text_content:t,entities:m.entities||[],version:(old[0]?.version||0)+1,updated_by:id,updated_at:new Date().toISOString()},{on_conflict:"content_key"});await del("bot_admin_sessions",{telegram_user_id:"eq."+id});await audit(id,"bot_template_updated",null,{content_key:"welcome"});return say(c,"✅ Приветствие /start обновлено. Новый текст будет показываться всем пользователям при следующем запуске бота.")}if(s[0]?.action==="await_broadcast"&&t&&!t.startsWith("/")){await del("bot_admin_sessions",{telegram_user_id:"eq."+id});return broadcastDraft(id,c,t,m.entities||[])}}}
 Deno.serve(async(req:Request)=>{if(req.method==="OPTIONS")return new Response("ok");if(req.method!=="POST")return reply({ok:true,message:"SYNQR bot online"});try{const s=env("TELEGRAM_WEBHOOK_SECRET"),g=req.headers.get("x-telegram-bot-api-secret-token")||"";if(s.length!==g.length||![...s].every((x,i)=>x===g[i]))return reply({ok:false},401);const u=await req.json();if(!commandsReady){commandsReady=true;EdgeRuntime.waitUntil(tg("setMyCommands",{commands:[
  {command:"start",description:"Запустить SYNQR"},
  {command:"help",description:"Список команд и помощь"},
  {command:"about",description:"О платформе SYNQR"},
  {command:"auth",description:"Привязка Telegram и безопасность аккаунта"},
  {command:"profile",description:"Мой профиль SYNQR"},
- {command:"setposter",description:"Загрузить общий постер (владелец)"},
  {command:"myid",description:"Показать мой Telegram ID"},
  {command:"emojiid",description:"Получить ID Premium Emoji"},
  {command:"admin",description:"Админ-панель (только администраторам)"},
