@@ -89,7 +89,7 @@ async function playerProfile(c:number,id:number){
   get("bookings",{select:"id,status",client_id:"eq."+p[0].id,limit:"1000"}),
   get("reviews",{select:"id",client_id:"eq."+p[0].id,limit:"1000"})
  ]);
- const role=p[0].role==="BUSINESS"?"Предприниматель":p[0].role==="ADMIN"?"Администратор":"Клиент";
+ const role=p[0].role==="BUSINESS"?"Предприниматель":p[0].role==="ADMIN"?"Администратор":p[0].role==="OWNER"?"Владелец":"Клиент";
  const confirmed=book.filter((x:any)=>x.status==="confirmed").length;
  const done=book.filter((x:any)=>x.status==="done").length;
  const lines=biz.length?biz.map((x:any)=>"• <b>"+esc(x.name)+"</b> — "+(x.status==="approved"?"🟢 активен":x.status==="pending"?"🕓 на проверке":x.status==="blocked"?"🚫 заблокирован":"⚪ "+esc(x.status))).join("\n"):"Пока нет бизнес-карточек";
