@@ -55,7 +55,8 @@ Deno.serve(async req=>{
   if(action==="password-login"){
    const email=String(body.email||"").trim().toLowerCase(),password=String(body.password||"");
    if(!/^\S+@\S+\.\S+$/.test(email)||password.length<6)return reply({error:"Проверьте email и пароль."},400);
-   const authResponse=await fetch(url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json",apikey:service,Authorization:"Bearer "+service},body:JSON.stringify({email,password})});
+   const authKey=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||service;
+   const authResponse=await fetch(url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json",apikey:authKey,Authorization:"Bearer "+authKey},body:JSON.stringify({email,password})});
    const session=await authResponse.json();
    if(!authResponse.ok||!session.access_token||!session.refresh_token)return reply({error:session.msg||session.message||session.error_description||"Неверный email или пароль."},401);
    const userId=session.user?.id;
