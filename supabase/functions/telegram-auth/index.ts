@@ -139,6 +139,7 @@ Deno.serve(async req=>{
   if(action==="login"){
    const {data:profile,error:lookupError}=await admin.from("profiles").select("id,email,telegram_2fa_enabled").eq("telegram_id",telegramId).maybeSingle();
    if(lookupError)throw lookupError;if(!profile)return reply({error:"Сначала привяжите Telegram к существующему аккаунту."},404);
+   if(profile.telegram_2fa_enabled)return reply({error:"Для этого аккаунта включена 2FA. Используйте вход по email и паролю, затем подтвердите кодом из Telegram."},403);
    const {data:userData,error:userError}=await admin.auth.admin.getUserById(profile.id);
    if(userError||!userData.user?.email)return reply({error:"У аккаунта не найден email."},404);
    const {data:link,error:linkError}=await admin.auth.admin.generateLink({type:"magiclink",email:userData.user.email});
