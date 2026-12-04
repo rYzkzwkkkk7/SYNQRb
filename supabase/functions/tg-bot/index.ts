@@ -23,12 +23,16 @@ async function demote(actor:number,c:number,id:number){const a=await admin(actor
 async function broadcastDraft(actor:number,c:number,text:string,entities:any[]){const d=await post("bot_broadcasts",{created_by:actor,message_text:text,entities,status:"draft"});await say(c,"📢 ПРЕДПРОСМОТР\n\n"+text+"\n\nОтправить всем активным пользователям?",{reply_markup:menu([[{text:"✅ ОТПРАВИТЬ",callback_data:"bcsend:"+d[0].id},{text:"Отмена",callback_data:"bccancel:"+d[0].id}]])})}
 async function doBroadcast(id:string,actor:number,c:number){const d=await get("bot_broadcasts",{select:"*",id:"eq."+id,created_by:"eq."+actor,status:"eq.draft",limit:"1"});if(!d[0])return say(c,"Черновик не найден.");await patch("bot_broadcasts",{id:"eq."+id},{status:"sending"});const us=await get("bot_users",{select:"telegram_user_id,chat_id",is_banned:"eq.false",is_blocked:"eq.false",limit:"10000"});let ok=0,fail=0;for(let i=0;i<us.length;i++){try{await tg("sendMessage",{chat_id:us[i].chat_id,text:d[0].message_text,...(d[0].entities?.length?{entities:d[0].entities}:{})});ok++}catch(e){fail++;if(/blocked|deactivated|chat not found/i.test(String(e)))await patch("bot_users",{telegram_user_id:"eq."+us[i].telegram_user_id},{is_blocked:true})}if(i%20===19)await new Promise(r=>setTimeout(r,1000))}await patch("bot_broadcasts",{id:"eq."+id},{status:"sent",total_count:us.length,success_count:ok,failure_count:fail,finished_at:new Date().toISOString()});await audit(actor,"broadcast_sent",null,{total:us.length,success:ok,failure:fail});await say(c,"✅ Рассылка завершена\n\nВсего: "+us.length+"\nДоставлено: "+ok+"\nОшибок: "+fail)}
 async function callback(q:any){const id=Number(q.from.id),c=Number(q.message.chat.id),d=String(q.data||"");await tg("answerCallbackQuery",{callback_query_id:q.id});const a=await admin(id);if(d==="auth:panel")return authPanel(c,id);if(d==="auth:login"||d==="auth:unlink"){
- const p=await get("profiles",{select:"id,email",telegram_id:"eq."+id,limit:"1"});
+ const p=await get("profiles",{select:"id,email,telegram_2fa_enabled",telegram_id:"eq."+id,limit:"1"});
  if(!p[0])return say(c,"Telegram не привязан к аккаунту SYNQR.");
  if(d==="auth:unlink"){
   await patch("profiles",{id:"eq."+p[0].id},{telegram_id:null,telegram_2fa_enabled:false});
   await post("telegram_account_activity",{user_id:p[0].id,telegram_user_id:id,event:"telegram_unlinked",details:{source:"telegram_bot"}});
   return say(c,"Telegram отвязан. Двухэтапная проверка через Telegram отключена.");
+ }
+ if(p[0].telegram_2fa_enabled){
+  await post("telegram_account_activity",{user_id:p[0].id,telegram_user_id:id,event:"telegram_login_redirected_to_2fa",details:{source:"telegram_bot"}});
+  return say(c,"🔐 Для этого аккаунта включена двухэтапная защита. Войдите на сайте по email и паролю, затем подтвердите вход кодом из этого чата.",{reply_markup:menu([[{text:"Перейти ко входу SYNQR",url:"https://synqr.ru/#/auth/login"}]])});
  }
  const cfg=creds(),rr=await fetch(cfg.u+"/auth/v1/admin/generate_link",{method:"POST",headers:{apikey:cfg.k,Authorization:"Bearer "+cfg.k,"Content-Type":"application/json"},body:JSON.stringify({type:"magiclink",email:p[0].email})});
  const ll=await rr.json(),url=ll.action_link||ll.properties?.action_link;
