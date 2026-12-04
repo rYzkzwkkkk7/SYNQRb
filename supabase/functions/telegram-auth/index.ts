@@ -138,12 +138,20 @@ Deno.serve(async req=>{
   }
   if(action==="login"){
    const {data:profile,error:lookupError}=await admin.from("profiles").select("id,email,telegram_2fa_enabled").eq("telegram_id",telegramId).maybeSingle();
-   if(lookupError)throw lookupError;if(!profile)return reply({error:"Сначала привяжите Telegram к существующему аккаунту."},404);
-   if(profile.telegram_2fa_enabled)return reply({error:"Для этого аккаунта включена 2FA. Используйте вход по email и паролю, затем подтвердите кодом из Telegram."},403);
-   const {data:userData,error:userError}=await admin.auth.admin.getUserById(profile.id);
-   if(userError||!userData.user?.email)return reply({error:"У аккаунта не найден email."},404);
-   const {data:link,error:linkError}=await admin.auth.admin.generateLink({type:"magiclink",email:userData.user.email});
-   if(linkError)throw linkError;return reply({token_hash:link.properties?.hashed_token,email:userData.user.email,type:"magiclink"});
+   if(lookupError) throw lookupError;
+   if(profile?.telegram_2fa_enabled) return reply({error:"Для этого аккаунта включена 2FA. Используйте вход по email и паролю, затем подтвердите кодом из Telegram."},403);
+   let email=profile?.email;
+   if(!profile){
+    email="tg_"+telegramId+"@telegram.synqr.ru";
+    const {data:created,error:createError}=await admin.auth.admin.createUser({email,email_confirm:true,user_metadata:{name:[tg.first_name,tg.last_name].filter(Boolean).join(" ")||"Telegram user",telegram_id:telegramId,auth_provider:"telegram"}});
+    if(createError&&!/already registered|already been registered/i.test(createError.message)) throw createError;
+    const {error:profileError}=await admin.from("profiles").update({telegram_id:telegramId,full_name:[tg.first_name,tg.last_name].filter(Boolean).join(" ")}).eq("email",email);
+    if(profileError) throw profileError;
+   }
+   if(!email) return reply({error:"Account has no login email. Link Telegram from an active session first."},409);
+   const {data:link,error:linkError}=await admin.auth.admin.generateLink({type:"magiclink",email});
+   if(linkError) throw linkError;
+   return reply({token_hash:link.properties?.hashed_token,email,type:"magiclink"});
   }
   return reply({error:"Unsupported action"},400);
  }catch(e){return reply({error:e instanceof Error?e.message:"Unexpected server error"},500)}
