@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
         SectionCard("Избранное","Сохранённые компании",Icons.Default.Favorite){nav.navigate("favorites")}
         SectionCard("NEXUS","Деловая сеть SYNQR",Icons.Default.Hub){nav.navigate("nexus")}
         SectionCard("QR & Smart Link","Ваш QR-код и ссылка",Icons.Default.QrCode2){nav.navigate("qr")}
+        SectionCard("Безопасность","Telegram 2FA и смена пароля",Icons.Default.Security){nav.navigate("security")}
         SectionCard("Поддержка","Связаться с командой SYNQR",Icons.Default.SupportAgent){nav.navigate("support")}
         if(user.role=="BUSINESS")SectionCard("Кабинет предпринимателя","Управление вашим бизнесом",Icons.Default.Storefront){nav.navigate("business")}
         if(user.role=="ADMIN"||user.role=="OWNER")SectionCard("Администрирование","Модерация и управление платформой",Icons.Default.AdminPanelSettings){nav.navigate("admin")}
