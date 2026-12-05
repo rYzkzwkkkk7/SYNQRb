@@ -237,7 +237,7 @@ internal object Api {
         request("/rest/v1/profiles?id=eq.${enc(user.id)}","PATCH",user.token,JSONObject().put("full_name",name).put("phone",phone).put("city",city))
     }
     suspend fun promotions():List<JSONObject>{
-        val a=JSONArray(request("/rest/v1/promotions?select=id,title,description,kind,value,starts_on,ends_on,businesses(name)&status=eq.active&order=created_at.desc"))
+        val a=JSONArray(request("/rest/v1/promotions?select=id,title,description,image_url,kind,value,starts_on,ends_on,businesses(name)&status=eq.active&order=created_at.desc"))
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
     suspend fun wallet(user:SynqrUser):List<JSONObject>{
