@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './design-system.css'
 import App from './App'
 
 // www.synqr.ru канонизируется; workers.dev остаётся доступным для проверки и отката

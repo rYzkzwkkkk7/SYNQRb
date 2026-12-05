@@ -24,12 +24,12 @@ export const go = (p: string) => { location.hash = '#/' + p }
 export const notify = (d: any, userId: string, text: string) => d.notes.push({ id: uid(), userId, text, date: nowStr(), read: false })
 export const logA = (d: any, text: string) => d.log.unshift({ id: uid(), date: nowStr(), text })
 
-export const card = 'bg-white rounded-3xl border border-sky-100/80 shadow-[0_8px_24px_-12px_rgba(21,94,239,0.22)] p-4'
-export const btn = 'px-4 py-2.5 rounded-2xl font-semibold text-sm transition active:scale-95 disabled:opacity-50'
-export const pri = btn + ' bg-gradient-to-r from-brand to-[#2F86FF] text-white shadow-[0_8px_18px_-8px_rgba(21,94,239,0.65)]'
-export const sec = btn + ' bg-white/80 border border-sky-200 text-ink'
-export const dng = btn + ' bg-red-50 text-red-600'
-export const inp = 'w-full rounded-2xl border border-sky-100 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30'
+export const card = 'synqr-card bg-white rounded-3xl border border-sky-100/80 shadow-[0_8px_24px_-12px_rgba(21,94,239,0.22)] p-4'
+export const btn = 'synqr-button px-4 py-2.5 rounded-2xl font-semibold text-sm transition active:scale-95 disabled:opacity-50'
+export const pri = btn + ' synqr-button--primary bg-gradient-to-r from-brand to-[#2F86FF] text-white shadow-[0_8px_18px_-8px_rgba(21,94,239,0.65)]'
+export const sec = btn + ' synqr-button--secondary bg-white/80 border border-sky-200 text-ink'
+export const dng = btn + ' synqr-button--danger bg-red-50 text-red-600'
+export const inp = 'synqr-input w-full rounded-2xl border border-sky-100 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30'
 
 const pad2 = (n:number) => String(n).padStart(2,'0')
 const isoToday = () => { const d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()) }
