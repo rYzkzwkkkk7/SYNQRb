@@ -504,7 +504,6 @@ class MainActivity : ComponentActivity() {
                 composable("crm"){CrmScreen(user,nav)}
                 composable("promotion-manager"){PromotionManagerScreen(user,nav)}
                 composable("verification"){VerificationScreen(user,nav)}
-                composable("security"){SecurityScreen(user,nav){user=null;Api.clearSession();prefs.edit().clear().apply();nav.navigate("auth"){popUpTo("home"){inclusive=true}}}}
                 composable("security"){SecurityScreen(user,nav)}
                 composable("favorites"){FavoritesScreen(user,nav)}
             }
