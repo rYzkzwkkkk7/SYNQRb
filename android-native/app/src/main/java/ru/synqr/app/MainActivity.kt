@@ -242,11 +242,32 @@ internal object Api {
 
 
     suspend fun syncoreRows(user:SynqrUser,businessId:String,table:String):List<JSONObject>{
-        val allowed=setOf("syncore_tasks","syncore_finance_entries","syncore_inventory_items","employees","working_hours","syncore_budgets","syncore_debts","syncore_payroll_periods","syncore_payroll_items")
+        val allowed=setOf("syncore_tasks","syncore_finance_entries","syncore_inventory_items","employees","working_hours","syncore_budgets","syncore_debts","syncore_payroll_periods","syncore_payroll_items","syncore_shift_days")
         require(table in allowed)
         val order=if(table=="employees")"name.asc" else if(table=="working_hours")"weekday.asc" else "created_at.desc"
         val a=JSONArray(request("/rest/v1/$table?select=*&business_id=eq.${enc(businessId)}&order=$order&limit=200",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+
+    suspend fun syncoreAddBudget(user:SynqrUser,businessId:String,kind:String,category:String,amount:Double,starts:String,ends:String,note:String){
+        request("/rest/v1/syncore_budgets","POST",user.token,JSONObject().put("business_id",businessId).put("kind",kind).put("category",category).put("planned_amount",amount).put("starts_on",starts).put("ends_on",ends).put("note",note).put("created_by",user.id))
+    }
+    suspend fun syncoreAddDebt(user:SynqrUser,businessId:String,direction:String,counterparty:String,amount:Double,dueDate:String,note:String){
+        request("/rest/v1/syncore_debts","POST",user.token,JSONObject().put("business_id",businessId).put("direction",direction).put("counterparty",counterparty).put("amount",amount).put("due_date",dueDate).put("note",note).put("created_by",user.id))
+    }
+    suspend fun syncoreSetShift(user:SynqrUser,businessId:String,employeeId:String,date:String,status:String){
+        val filter="/rest/v1/syncore_shift_days?business_id=eq.${enc(businessId)}&employee_id=eq.${enc(employeeId)}&shift_date=eq.${enc(date)}"
+        val existing=JSONArray(request(filter+"&select=id",token=user.token))
+        val row=JSONObject().put("status",status).put("updated_by",user.id)
+        if(existing.length()>0)request(filter,"PATCH",user.token,row)
+        else request("/rest/v1/syncore_shift_days","POST",user.token,JSONObject().put("business_id",businessId).put("employee_id",employeeId).put("shift_date",date).put("status",status).put("updated_by",user.id))
+    }
+    suspend fun syncoreCreatePayrollPeriod(user:SynqrUser,businessId:String,title:String,starts:String,ends:String):String{
+        val a=JSONArray(request("/rest/v1/syncore_payroll_periods","POST",user.token,JSONObject().put("business_id",businessId).put("title",title).put("starts_on",starts).put("ends_on",ends).put("created_by",user.id)))
+        return a.getJSONObject(0).getString("id")
+    }
+    suspend fun syncoreAddPayrollItem(user:SynqrUser,businessId:String,periodId:String,employeeId:String,base:Double,commission:Double,bonus:Double,deduction:Double){
+        request("/rest/v1/syncore_payroll_items","POST",user.token,JSONObject().put("business_id",businessId).put("period_id",periodId).put("employee_id",employeeId).put("base_amount",base).put("commission_amount",commission).put("bonus_amount",bonus).put("deduction_amount",deduction).put("calculated_amount",base+commission+bonus-deduction))
     }
     suspend fun syncoreAddTask(user:SynqrUser,businessId:String,title:String,description:String,priority:String){
         request("/rest/v1/syncore_tasks","POST",user.token,JSONObject().put("business_id",businessId).put("title",title).put("description",description).put("priority",priority).put("created_by",user.id))
