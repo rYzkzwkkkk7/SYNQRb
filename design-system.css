@@ -190,3 +190,48 @@ button { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Semantic primitives shared by Biz, CRM, SYNCORE, booking and profile-adjacent flows. */
+.synqr-shell .synqr-card {
+  background: var(--synqr-surface);
+  color: var(--synqr-text);
+  border: 1px solid var(--synqr-border);
+  border-radius: var(--synqr-radius-card);
+  box-shadow: var(--synqr-shadow);
+}
+.synqr-shell .synqr-button {
+  min-height: 42px;
+  border-radius: var(--synqr-radius-control);
+  font-weight: 700;
+  letter-spacing: -.01em;
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.synqr-shell .synqr-button:active { transform: translateY(1px) scale(.99); }
+.synqr-shell .synqr-button--primary {
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.12);
+  background: linear-gradient(112deg, #155EEF 0%, #2678F5 58%, #12AFA8 120%);
+  box-shadow: 0 10px 24px -14px rgba(21,94,239,.8);
+}
+.synqr-shell .synqr-button--secondary {
+  color: var(--synqr-text);
+  border: 1px solid var(--synqr-border);
+  background: var(--synqr-surface-soft);
+}
+.synqr-shell .synqr-button--danger {
+  color: #DC2626;
+  border: 1px solid rgba(220,38,38,.14);
+  background: rgba(220,38,38,.08);
+}
+.synqr-shell .synqr-input {
+  min-height: 44px;
+  border-radius: var(--synqr-radius-control);
+  border: 1px solid var(--synqr-border);
+  background: var(--synqr-surface);
+  color: var(--synqr-text);
+}
+.synqr-shell .synqr-input:focus {
+  outline: none;
+  border-color: var(--synqr-brand);
+  box-shadow: 0 0 0 4px var(--synqr-focus);
+}
