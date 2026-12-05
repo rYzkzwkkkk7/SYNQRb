@@ -203,7 +203,8 @@ class MainActivity : ComponentActivity() {
                 composable("profile"){ProfileScreen(user,nav){user=null;prefs.edit().clear().apply();nav.navigate("home"){popUpTo("home"){inclusive=true}}}}
                 composable("auth"){AuthScreen({u->user=u;if(u!=null){prefs.edit().putString("id",u.id).putString("email",u.email).putString("token",u.token).putString("refresh",u.refresh).apply()}else prefs.edit().clear().apply();nav.popBackStack()})}
                 composable("business"){BusinessCabinetScreen(user,nav)}
-                composable("notifications"){NotificationsScreen(user,nav)}\n                composable("admin"){AdminScreen(user,nav)}
+                composable("notifications"){NotificationsScreen(user,nav)}
+                composable("admin"){AdminScreen(user,nav)}
             }
         }
     }
