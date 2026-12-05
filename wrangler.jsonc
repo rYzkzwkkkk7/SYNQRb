@@ -9,6 +9,10 @@
     {
       "pattern": "synqr.ru",
       "custom_domain": true
+    },
+    {
+      "pattern": "www.synqr.ru",
+      "custom_domain": true
     }
   ]
 }
