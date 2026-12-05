@@ -142,7 +142,7 @@ import java.util.Locale
     Button(enabled=comment.length>=3,onClick={scope.launch{runCatching{Api.addReview(user,businessId,bookingId,rating,comment)}.onSuccess{sent=true}.onFailure{error=it.message?:"Не удалось отправить отзыв"}}},modifier=Modifier.fillMaxWidth()){Text("Отправить отзыв")}
 }
 
-@Composable internal fun FavoritesScreen(user:SynqrUser?,nav:NavHostController)=Page{
+@Composable internal fun FavoritesScreen(user:SynqrUser?,nav:NavHostController,onDeleted:()->Unit={})=Page{
     BrandHeader(nav);Text("Избранное",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
     if(user==null){Text("Войдите, чтобы сохранять любимые компании.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
     else{var rows by remember{mutableStateOf<List<Biz>>(emptyList())};var error by remember{mutableStateOf("")}
