@@ -1,4 +1,4 @@
-name: Build SYNQR Native Android\n# Trigger refreshed native build
+name: Build SYNQR Native Android\n# Trigger refreshed native build after source fixes
 on:
   push:
     branches: [main]
