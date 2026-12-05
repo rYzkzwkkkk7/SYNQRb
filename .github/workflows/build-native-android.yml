@@ -1,4 +1,4 @@
-name: Build SYNQR Native Android\n# Trigger refreshed native build after commerce, NEXUS and SYNCORE additions
+name: Build SYNQR Native Android\n# Trigger refreshed native build after SVG logo and booking flow fixes
 on:
   push:
     branches: [main]
