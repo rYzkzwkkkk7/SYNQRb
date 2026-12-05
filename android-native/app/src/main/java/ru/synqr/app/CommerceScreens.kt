@@ -33,7 +33,7 @@ import org.json.JSONObject
     if(error.isNotBlank())Text(error,color=Color.Red)
     if(rows.isEmpty()&&error.isBlank())Text("Активных акций пока нет.",color=Muted)
     rows.forEach{p->
-        Surface(color=Color(0xFF071837),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth().padding(bottom=12.dp)){
+        Surface(color=Color.White,shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth().padding(bottom=12.dp)){
             Column(Modifier.padding(18.dp)){
                 if(p.optString("image_url").isNotBlank())AsyncImage(model=p.optString("image_url"),contentDescription=p.optString("title"),contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().height(150.dp))
                 Text(p.optJSONObject("businesses")?.optString("name")?:"SYNQR",color=Teal,fontSize=11.sp,fontWeight=FontWeight.Bold)
@@ -113,7 +113,7 @@ import org.json.JSONObject
         current?.let{Surface(color=Color(0xFF064BFF),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
             Column(Modifier.padding(18.dp)){Text("Текущая подписка",color=Color.White.copy(.8f));Text(it.optString("plan","FREE"),fontSize=26.sp,fontWeight=FontWeight.Black,color=Color.White);Text("${it.optInt("price_rub")} ₽ · ${it.optString("status")}",color=Color.White)}
         }}
-        plans.forEach{p->Surface(color=Color(0xFF071837),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth().padding(vertical=6.dp)){
+        plans.forEach{p->Surface(color=Color.White,shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth().padding(vertical=6.dp)){
             Column(Modifier.padding(18.dp)){
                 Text(p.optString("plan"),fontSize=20.sp,fontWeight=FontWeight.Bold,color=Ink)
                 Text(if(p.optInt("price_rub")==0)"Бесплатно" else "${p.optInt("price_rub")} ₽ / месяц",color=Teal,fontWeight=FontWeight.Bold)
