@@ -16,11 +16,11 @@ import androidx.navigation.NavHostController
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-@Composable internal fun SecurityScreen(user:SynqrUser?,nav:NavHostController)=Page{
+@Composable internal fun SecurityScreen(user:SynqrUser?,nav:NavHostController,onDeleted:()->Unit)=Page{
     BrandHeader(nav);Text("Безопасность аккаунта",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
     if(user==null){Text("Войдите, чтобы управлять безопасностью.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
     else{
-        val context= LocalContext.current;var telegramId by remember{mutableStateOf("")};var enabled by remember{mutableStateOf(false)};var code by remember{mutableStateOf("")}
+        val context= LocalContext.current;var telegramId by remember{mutableStateOf("")};var enabled by remember{mutableStateOf(false)};var code by remember{mutableStateOf("")};var confirmDelete by remember{mutableStateOf(false)}
         var history by remember{mutableStateOf<List<JSONObject>>(emptyList())};var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};var error by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
         suspend fun refresh(){val s=Api.telegramSettings(user);telegramId=s.optString("telegram_id");enabled=s.optBoolean("telegram_2fa_enabled");history=Api.telegramActivity(user)}
         LaunchedEffect(user.id){runCatching{refresh()}.onFailure{error=it.message?:"Ошибка загрузки"}}
@@ -39,6 +39,8 @@ import org.json.JSONObject
         TextButton(onClick={busy=true;scope.launch{runCatching{Api.sendPasswordReset(user.email)}.onSuccess{message="Письмо для смены пароля отправлено"}.onFailure{error=it.message?:"Не удалось отправить письмо"};busy=false}}){Text("Отправить ссылку для смены пароля")}
         if(message.isNotBlank())Text(message,color=Teal)
         if(error.isNotBlank())Text(error,color=Color.Red)
+        TextButton(onClick={confirmDelete=true}){Text("Удалить аккаунт",color=Color.Red)}
+        if(confirmDelete)AlertDialog(onDismissRequest={confirmDelete=false},title={Text("Удалить аккаунт SYNQR?")},text={Text("Будут удалены ваш профиль и связанные персональные данные. Это действие нельзя отменить.")},confirmButton={TextButton(onClick={busy=true;scope.launch{try{Api.deleteAccount(user);onDeleted()}catch(e:Exception){error=e.message?:"Не удалось удалить аккаунт"};busy=false;confirmDelete=false}}){Text("Удалить навсегда",color=Color.Red)}},dismissButton={TextButton(onClick={confirmDelete=false}){Text("Отмена")}})
         Text("История безопасности",fontWeight=FontWeight.Bold,color=Ink,modifier=Modifier.padding(top=16.dp))
         history.forEach{h->SectionCard(h.optString("event"),h.optString("created_at"),Icons.Default.Security){}}
     }
