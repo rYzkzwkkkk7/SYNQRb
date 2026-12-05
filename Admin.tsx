@@ -106,7 +106,7 @@ export default function Admin({ db, save, user, sub, section, onSwitch }: any) {
       <section className="synqr-admin-modal" role="dialog" aria-modal="true" aria-labelledby="synqr-admin-dialog-title" onClick={e => e.stopPropagation()}>
         <header className="synqr-admin-modal-header">
           <div><small>SYNQR · CONTROL CENTER</small><h2 id="synqr-admin-dialog-title">{allTabs.find(([k]) => k === tab)?.[1]?.replace(/ \(\d+\)/g, '') || 'Раздел управления'}</h2></div>
-          <button type="button" aria-label="Закрыть окно" onClick={() => { if (sub) location.hash = '#/admin'; else { setDialogOpen(false); setTab('') } }}>✕</button>
+          <button type="button" aria-label="Закрыть окно" onClick={() => { if (sub || section) location.hash = '#/admin'; else { setDialogOpen(false); setTab('') } }}>✕</button>
         </header>
         <div className="synqr-admin-modal-content space-y-3">
     {tab === 'st' && <Overview db={db} can={can} />}
