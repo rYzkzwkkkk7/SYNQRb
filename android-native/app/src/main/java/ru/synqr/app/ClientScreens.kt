@@ -1,6 +1,7 @@
 package ru.synqr.app
 
 import androidx.compose.foundation.*
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,29 +26,16 @@ import java.util.Locale
     Column(Modifier.fillMaxSize().background(Canvas).verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=16.dp),content=content)
 }
 @Composable internal fun LogoMark(size:Int){
-    Canvas(Modifier.size(size.dp)){
-        val sx=this.size.width/512f;val sy=this.size.height/512f
-        val frame=Brush.linearGradient(listOf(Color(0xFF155EEF),Color(0xFF12D6D0)))
-        drawRoundRect(Navy,topLeft=Offset(7*sx,7*sy),size=androidx.compose.ui.geometry.Size(498*sx,498*sy),cornerRadius=androidx.compose.ui.geometry.CornerRadius(112*sx))
-        drawRoundRect(brush=frame,topLeft=Offset(7*sx,7*sy),size=androidx.compose.ui.geometry.Size(498*sx,498*sy),cornerRadius=androidx.compose.ui.geometry.CornerRadius(112*sx),style=Stroke(5*sx))
-        val corners=Path().apply{
-            moveTo(174*sx,139*sy);lineTo(144*sx,139*sy);quadraticTo(120*sx,139*sy,120*sx,163*sy);lineTo(120*sx,193*sy)
-            moveTo(338*sx,139*sy);lineTo(368*sx,139*sy);quadraticTo(392*sx,139*sy,392*sx,163*sy);lineTo(392*sx,193*sy)
-            moveTo(120*sx,319*sy);lineTo(120*sx,349*sy);quadraticTo(120*sx,373*sy,144*sx,373*sy);lineTo(174*sx,373*sy)
-            moveTo(392*sx,319*sy);lineTo(392*sx,349*sy);quadraticTo(392*sx,373*sy,368*sx,373*sy);lineTo(338*sx,373*sy)
-        }
-        drawPath(corners,frame,style=Stroke(17*sx,cap=StrokeCap.Round,join=StrokeJoin.Round))
-        val mark=Path().apply{
-            moveTo(350*sx,143*sy);lineTo(239*sx,143*sy)
-            cubicTo(191*sx,143*sy,161*sx,170*sy,161*sx,208*sy)
-            cubicTo(161*sx,247*sy,195*sx,262*sy,250*sx,275*sy)
-            lineTo(305*sx,288*sy)
-            cubicTo(348*sx,298*sy,371*sx,313*sy,371*sx,340*sy)
-            cubicTo(371*sx,374*sy,342*sx,395*sy,294*sx,395*sy)
-            lineTo(162*sx,395*sy)
-        }
-        drawPath(mark,Brush.linearGradient(listOf(Color(0xFF69DDFE),Color(0xFF064BFF),Color(0xFF27F1D8))),style=Stroke(58*sx,cap=StrokeCap.Round,join=StrokeJoin.Round))
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val image=remember(context){
+        val svg=com.caverock.androidsvg.SVG.getFromAsset(context.assets,"synqr_logo.svg")
+        svg.documentWidth=512f
+        svg.documentHeight=512f
+        val bitmap=android.graphics.Bitmap.createBitmap(512,512,android.graphics.Bitmap.Config.ARGB_8888)
+        svg.renderToCanvas(android.graphics.Canvas(bitmap))
+        bitmap.asImageBitmap()
     }
+    Image(bitmap=image,contentDescription="SYNQR",modifier=Modifier.size(size.dp))
 }
 @Composable internal fun BrandHeader(nav:NavHostController?=null){
     Row(verticalAlignment=Alignment.CenterVertically){LogoMark(42);Spacer(Modifier.width(10.dp));Text("SYNQR",fontSize=22.sp,fontWeight=FontWeight.Black,color=Ink);Spacer(Modifier.weight(1f));IconButton(onClick={nav?.navigate("notifications")}){Icon(Icons.Default.NotificationsNone,null,tint=Ink)}}
