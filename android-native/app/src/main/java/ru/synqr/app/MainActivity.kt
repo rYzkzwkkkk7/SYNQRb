@@ -405,6 +405,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable private fun SynqrApp(context:Context){
     val prefs=context.getSharedPreferences("synqr",Context.MODE_PRIVATE)
+    SideEffect{Api.onSessionRefreshed={access,refresh->prefs.edit().putString("token",access).putString("refresh",refresh).apply()}}
     var user by remember { mutableStateOf<SynqrUser?>(null) }
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit){
