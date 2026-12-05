@@ -128,8 +128,8 @@ import java.util.Locale
     rows.forEach{b->
         val status=b.optString("status");val businessId=b.optString("business_id");val serviceId=b.optString("service_id")
         SectionCard(b.optString("svc_name","Запись"),"${b.optJSONObject("businesses")?.optString("name").orEmpty()} · ${b.optString("starts_at")} · $status",Icons.Default.CalendarMonth){}
-        if(status=="pending"||status=="confirmed")TextButton(onClick={scope.launch{runCatching{Api.cancelBooking(user,b.optString("id"))}.onSuccess{rows=Api.bookings(user)}.onFailure{error=it.message?:"Не удалось отменить запись"}}}){Text("Отменить запись")}
-        if(status=="done"){ReviewForm(user,businessId,b.optString("id"));OutlinedButton(onClick={nav.navigate("booking/$businessId/$serviceId")},modifier=Modifier.fillMaxWidth()){Text("Записаться снова")}}
+        if(status=="pending"||status=="confirmed")TextButton(onClick={scope.launch{runCatching{Api.cancelBooking(user!!,b.optString("id"))}.onSuccess{rows=Api.bookings(user!!)}.onFailure{error=it.message?:"Не удалось отменить запись"}}}){Text("Отменить запись")}
+        if(status=="done"){ReviewForm(user!!,businessId,b.optString("id"));OutlinedButton(onClick={nav.navigate("booking/$businessId/$serviceId")},modifier=Modifier.fillMaxWidth()){Text("Записаться снова")}}
     }
 }
 @Composable private fun ReviewForm(user:SynqrUser,businessId:String,bookingId:String){
