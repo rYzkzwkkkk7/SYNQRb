@@ -205,6 +205,29 @@ internal object Api {
         else request("/rest/v1/favorites","POST",user.token,JSONObject().put("user_id",user.id).put("business_id",businessId))
     }
 
+
+    suspend fun nexusDirectory():List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/member_profiles?select=user_id,syname,display_name,bio,avatar_url,visibility&visibility=eq.public&is_frozen=eq.false&order=syname.asc&limit=100"))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun nexusProfile(user:SynqrUser):JSONObject{
+        val a=JSONArray(request("/rest/v1/member_profiles?select=syname,display_name,bio,visibility,allow_requests&user_id=eq.${enc(user.id)}&limit=1",token=user.token))
+        return if(a.length()>0)a.getJSONObject(0) else JSONObject()
+    }
+    suspend fun saveNexusProfile(user:SynqrUser,syname:String,displayName:String,bio:String,visibility:String){
+        val row=JSONObject().put("user_id",user.id).put("syname",syname).put("display_name",displayName).put("bio",bio).put("visibility",visibility).put("allow_requests",true).put("updated_at",java.time.Instant.now().toString())
+        request("/rest/v1/member_profiles","POST",user.token,row)
+    }
+    suspend fun nexusGroups(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/business_groups?select=id,name,description,created_at&owner_id=eq.${enc(user.id)}&order=created_at.desc",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun createNexusGroup(user:SynqrUser,name:String,description:String){
+        request("/rest/v1/business_groups","POST",user.token,JSONObject().put("owner_id",user.id).put("name",name).put("description",description))
+    }
+    suspend fun requestNexusLink(user:SynqrUser,businessId:String){
+        request("/rest/v1/nexus_links","POST",user.token,JSONObject().put("kind","loopa").put("from_user_id",user.id).put("to_business_id",businessId).put("status","pending"))
+    }
     suspend fun profileDetails(user:SynqrUser):JSONObject{
         val a=JSONArray(request("/rest/v1/profiles?select=full_name,phone,city&id=eq.${enc(user.id)}&limit=1",token=user.token))
         return if(a.length()>0)a.getJSONObject(0) else JSONObject()
