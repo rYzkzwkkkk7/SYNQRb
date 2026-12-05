@@ -107,6 +107,7 @@ import kotlinx.coroutines.launch
         if(rows.size>1)rows.forEach{FilterChip(selected=selected?.id==it.id,onClick={selected=it},label={Text(it.name)})}
         selected?.let{b->
             Text(b.name,fontSize=20.sp,fontWeight=FontWeight.Bold,color=Ink)
+            OutlinedButton(onClick={nav.navigate("syncore")},modifier=Modifier.fillMaxWidth()){Text("Открыть SYNCORE")}
             Text("Статус: ${b.category} · ${b.city}",color=Muted)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 FilterChip(selected=tab==0,onClick={tab=0},label={Text("Услуги")})
