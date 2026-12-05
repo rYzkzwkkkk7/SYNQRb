@@ -147,6 +147,14 @@ internal object Api {
     suspend fun updateBookingStatus(user:SynqrUser,bookingId:String,status:String){
         request("/rest/v1/bookings?id=eq.${enc(bookingId)}","PATCH",user.token,JSONObject().put("status",status))
     }
+
+    suspend fun pendingBusinesses(user:SynqrUser):List<Biz>{
+        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,business_categories(name)&status=eq.pending&order=created_at.asc",token=user.token))
+        return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"))}
+    }
+    suspend fun moderateBusiness(user:SynqrUser,businessId:String,approve:Boolean,reason:String=""){
+        request("/rest/v1/rpc/admin_set_business_status","POST",user.token,JSONObject().put("p_biz",businessId).put("p_status",if(approve)"approved" else "rejected").put("p_reason",reason))
+    }
     suspend fun notifications(user:SynqrUser):List<JSONObject>{
         val a=JSONArray(request("/rest/v1/notifications?select=id,title,body,is_read,created_at&user_id=eq.${enc(user.id)}&order=created_at.desc&limit=100",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
@@ -195,7 +203,7 @@ class MainActivity : ComponentActivity() {
                 composable("profile"){ProfileScreen(user,nav){user=null;prefs.edit().clear().apply();nav.navigate("home"){popUpTo("home"){inclusive=true}}}}
                 composable("auth"){AuthScreen({u->user=u;if(u!=null){prefs.edit().putString("id",u.id).putString("email",u.email).putString("token",u.token).putString("refresh",u.refresh).apply()}else prefs.edit().clear().apply();nav.popBackStack()})}
                 composable("business"){BusinessCabinetScreen(user,nav)}
-                composable("notifications"){NotificationsScreen(user,nav)}
+                composable("notifications"){NotificationsScreen(user,nav)}\n                composable("admin"){AdminScreen(user,nav)}
             }
         }
     }
