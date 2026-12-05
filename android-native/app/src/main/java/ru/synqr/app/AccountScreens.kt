@@ -189,9 +189,9 @@ import kotlinx.coroutines.launch
     else{
         var tab by remember{mutableIntStateOf(0)}
         var pending by remember{mutableStateOf<List<Biz>>(emptyList())};var users by remember{mutableStateOf<List<org.json.JSONObject>>(emptyList())};var feedback by remember{mutableStateOf<List<org.json.JSONObject>>(emptyList())};var plans by remember{mutableStateOf<List<org.json.JSONObject>>(emptyList())};var businesses by remember{mutableStateOf<List<Biz>>(emptyList())}
-        var error by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var selectedPlan by remember{mutableStateOf("FREE")};val scope= rememberCoroutineScope()
-        LaunchedEffect(user.id){runCatching{pending=Api.pendingBusinesses(user);users=Api.adminUsers(user);feedback=Api.adminFeedback(user);plans=Api.subscriptionPlans();businesses=Api.myBusinesses(user)+Api.businesses()}.onFailure{error=it.message?:"Ошибка загрузки панели"}}
-        Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Модерация","Пользователи","Поддержка","Тарифы").forEachIndexed{i,label->FilterChip(selected=tab==i,onClick={tab=i},label={Text(label,fontSize=11.sp)})}}
+        var error by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var selectedPlan by remember{mutableStateOf("FREE")};var verifications by remember{mutableStateOf<List<org.json.JSONObject>>(emptyList())};var verified by remember{mutableStateOf<List<Biz>>(emptyList())};var verifyReason by remember{mutableStateOf("Проверка пройдена")};val scope= rememberCoroutineScope()
+        LaunchedEffect(user.id){runCatching{pending=Api.pendingBusinesses(user);users=Api.adminUsers(user);feedback=Api.adminFeedback(user);plans=Api.subscriptionPlans();businesses=Api.myBusinesses(user)+Api.businesses();verifications=Api.adminVerifications(user);verified=Api.adminVerifiedBusinesses(user)}.onFailure{error=it.message?:"Ошибка загрузки панели"}}
+        Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Модерация","Пользователи","Поддержка","Тарифы","Верификация").forEachIndexed{i,label->FilterChip(selected=tab==i,onClick={tab=i},label={Text(label,fontSize=11.sp)})}}
         if(error.isNotBlank())Text(error,color=Color.Red)
         when(tab){
             0->{
@@ -216,6 +216,26 @@ import kotlinx.coroutines.launch
             2->{
                 Text("Обращения пользователей: ${feedback.size}",fontWeight=FontWeight.Bold,color=Ink)
                 feedback.forEach{f->AdminFeedbackItem(user,f){feedback=Api.adminFeedback(user)}}
+            }
+            4->{
+                Text("Заявки на подтверждение бизнеса",fontWeight=FontWeight.Bold,color=Ink)
+                val pendingVerifications=verifications.filter{it.optString("status")=="pending"}
+                if(pendingVerifications.isEmpty())Text("Новых заявок нет.",color=Muted)
+                pendingVerifications.forEach{v->
+                    val biz=v.optJSONObject("businesses")
+                    SectionCard(biz?.optString("name")?:"Бизнес", "${biz?.optString("city").orEmpty()} · ${v.optString("created_at")}",Icons.Default.Verified){}
+                    Text(v.optString("link"),color=Blue)
+                    if(v.optString("reason").isNotBlank())Text("Причина: ${v.optString("reason")}",color=Muted)
+                    OutlinedTextField(verifyReason,{verifyReason=it},label={Text("Причина решения")},modifier=Modifier.fillMaxWidth())
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        Button(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.decideVerification(user,v.optString("id"),true,verifyReason)}.onSuccess{verifications=Api.adminVerifications(user);verified=Api.adminVerifiedBusinesses(user);error="Знак подтверждения выдан"}.onFailure{error=it.message?:"Ошибка верификации"};busy=false}}){Text("Одобрить")}
+                        OutlinedButton(enabled=!busy&&verifyReason.isNotBlank(),onClick={busy=true;scope.launch{runCatching{Api.decideVerification(user,v.optString("id"),false,verifyReason)}.onSuccess{verifications=Api.adminVerifications(user);error="Заявка отклонена"}.onFailure{error=it.message?:"Ошибка верификации"};busy=false}}){Text("Отклонить")}
+                    }
+                }
+                Text("Бизнесы с подтверждением",fontWeight=FontWeight.Bold,color=Ink,modifier=Modifier.padding(top=16.dp))
+                verified.forEach{b->SectionCard(b.name,b.city,Icons.Default.Verified){}
+                    OutlinedButton(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.revokeVerification(user,b.id,verifyReason)}.onSuccess{verified=Api.adminVerifiedBusinesses(user);error="Подтверждение снято"}.onFailure{error=it.message?:"Не удалось снять знак"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Снять знак")}
+                }
             }
             3->{
                 Text("Тарифные планы",fontWeight=FontWeight.Bold,color=Ink)
