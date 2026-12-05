@@ -70,9 +70,10 @@ export default function Admin({ db, save, user, sub, section, onSwitch }: any) {
 
   const navIcons: Record<string,string> = { st:'bars', mod:'shield', biz:'bag', verify:'check', usr:'users', tf:'crown', pc:'gift', rw:'wallet', pm:'percent', fb:'headphones', cat:'grid', bk:'calendar', log:'history', accounts:'user' }
   const metrics = [
-    ['Бизнесы', db.biz.length.toLocaleString('ru-RU'), 'bag'],
-    ['Пользователи', db.users.length.toLocaleString('ru-RU'), 'users'],
-    ['Заявки', (db.verifs.filter((x:any)=>x.status==='pending').length + pend).toLocaleString('ru-RU'), 'shield']
+    ['Всего аккаунтов', db.users.length.toLocaleString('ru-RU'), 'users'],
+    ['Бизнес аккаунт', db.users.filter((x:any)=>x.role==='BUSINESS').length.toLocaleString('ru-RU'), 'bag'],
+    ['Клиент аккаунт', db.users.filter((x:any)=>x.role==='CLIENT').length.toLocaleString('ru-RU'), 'user'],
+    ['Админ аккаунт', db.users.filter((x:any)=>['ADMIN','OWNER'].includes(x.role)).length.toLocaleString('ru-RU'), 'crown']
   ]
   return <div className="synqr-admin space-y-5 text-[#10234A]">
     <section className="rounded-[30px] border border-blue-100 bg-[linear-gradient(135deg,#FFFFFF,#EAF4FF)] p-5 md:p-7 shadow-[0_16px_40px_-24px_rgba(21,94,239,.35)]">
@@ -101,7 +102,7 @@ export default function Admin({ db, save, user, sub, section, onSwitch }: any) {
         })}
       </tbody></table>{db.users.length===0&&<div className="synqr-admin-table-empty">Аккаунты пока не найдены.</div>}</div>
     </section>
-    {dialogOpen && <div className="synqr-admin-modal-backdrop" onClick={() => { if (sub) location.hash = '#/admin'; else { setDialogOpen(false); setTab('') } }}>
+    {dialogOpen && <div className="synqr-admin-modal-backdrop" onClick={() => { if (sub || section) location.hash = '#/admin'; else { setDialogOpen(false); setTab('') } }}>
       <section className="synqr-admin-modal" role="dialog" aria-modal="true" aria-labelledby="synqr-admin-dialog-title" onClick={e => e.stopPropagation()}>
         <header className="synqr-admin-modal-header">
           <div><small>SYNQR · CONTROL CENTER</small><h2 id="synqr-admin-dialog-title">{allTabs.find(([k]) => k === tab)?.[1]?.replace(/ \(\d+\)/g, '') || 'Раздел управления'}</h2></div>
