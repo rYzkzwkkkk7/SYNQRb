@@ -1,6 +1,7 @@
 package ru.synqr.app
 
 import androidx.compose.foundation.*
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.graphics.asImageBitmap
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
@@ -43,7 +44,7 @@ import java.util.Locale
     Row(verticalAlignment=Alignment.CenterVertically){LogoMark(42);Spacer(Modifier.width(10.dp));Text("SYNQR",fontSize=22.sp,fontWeight=FontWeight.Black,color=Ink);Spacer(Modifier.weight(1f));IconButton(onClick={nav?.navigate("notifications")}){Icon(Icons.Default.NotificationsNone,null,tint=Ink)}}
 }
 @Composable internal fun SectionCard(title:String,subtitle:String,icon:androidx.compose.ui.graphics.vector.ImageVector,onClick:()->Unit){
-    Surface(modifier=Modifier.fillMaxWidth().padding(bottom=10.dp).clickable(onClick=onClick),shape=RoundedCornerShape(18.dp),color=Color(0xFF071837),shadowElevation=1.dp){
+    Surface(modifier=Modifier.fillMaxWidth().padding(bottom=10.dp).animateContentSize().clickable(onClick=onClick),shape=RoundedCornerShape(18.dp),color=Color(0xFF071837),shadowElevation=1.dp){
         Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
             Surface(shape=RoundedCornerShape(13.dp),color=Blue.copy(alpha=.09f)){Box(Modifier.size(44.dp),contentAlignment=Alignment.Center){Icon(icon,null,tint=Blue)}}
             Spacer(Modifier.width(13.dp));Column(Modifier.weight(1f)){Text(title,color=Ink,fontWeight=FontWeight.SemiBold);Text(subtitle,color=Muted,fontSize=12.sp)}
