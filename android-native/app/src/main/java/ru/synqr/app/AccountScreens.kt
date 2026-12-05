@@ -233,8 +233,9 @@ import kotlinx.coroutines.launch
                     }
                 }
                 Text("Бизнесы с подтверждением",fontWeight=FontWeight.Bold,color=Ink,modifier=Modifier.padding(top=16.dp))
+                OutlinedTextField(verifyReason,{verifyReason=it},label={Text("Причина снятия подтверждения")},modifier=Modifier.fillMaxWidth())
                 verified.forEach{b->SectionCard(b.name,b.city,Icons.Default.VerifiedUser){}
-                    OutlinedButton(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.revokeVerification(user,b.id,verifyReason)}.onSuccess{verified=Api.adminVerifiedBusinesses(user);error="Подтверждение снято"}.onFailure{error=it.message?:"Не удалось снять знак"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Снять знак")}
+                    OutlinedButton(enabled=!busy&&verifyReason.isNotBlank(),onClick={busy=true;scope.launch{runCatching{Api.revokeVerification(user,b.id,verifyReason)}.onSuccess{verified=Api.adminVerifiedBusinesses(user);error="Подтверждение снято"}.onFailure{error=it.message?:"Не удалось снять знак"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Снять знак")}
                 }
             }
             3->{
