@@ -37,16 +37,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Blue = Color(0xFF155EEF)
-private val Teal = Color(0xFF12B8A6)
-private val Ink = Color(0xFF101828)
-private val Muted = Color(0xFF667085)
-private val Canvas = Color(0xFFF5F8FF)
-private val Navy = Color(0xFF020B2B)
+internal val Blue = Color(0xFF155EEF)
+internal val Teal = Color(0xFF12B8A6)
+internal val Ink = Color(0xFF101828)
+internal val Muted = Color(0xFF667085)
+internal val Canvas = Color(0xFFF5F8FF)
+internal val Navy = Color(0xFF020B2B)
 
 data class SynqrUser(val id:String,val email:String,val token:String,val refresh:String,val name:String,val role:String)
 data class Biz(val id:String,val slug:String,val name:String,val category:String,val city:String,val address:String,val description:String,val image:String)
-data class Service(val id:String,val businessId:String,val name:String,val price:Int,val duration:Int,val description:String)
+data class Service(val id:String,val businessId:String,val name:String,val price:Int,val duration:Int,val description:String)\nclass TwoFactorRequired(val challengeId:String):IllegalStateException("Код подтверждения отправлен в Telegram.")
 
 internal object Api {
     private const val base = BuildConfig.SUPABASE_URL
@@ -69,14 +69,35 @@ internal object Api {
         if(code !in 200..299) throw IllegalStateException(JSONObject(text.ifBlank{"{}"}).optString("message","Ошибка сервера ($code)"))
         text
     }
-    suspend fun login(email:String,password:String):SynqrUser {
-        val j=JSONObject(request("/auth/v1/token?grant_type=password","POST",body=JSONObject().put("email",email).put("password",password)))
-        val u=j.getJSONObject("user")
-        val profile=profile(j.getString("access_token"),u.getString("id"))
-        return SynqrUser(u.getString("id"),u.optString("email"),j.getString("access_token"),j.optString("refresh_token"),profile.first.ifBlank{u.optJSONObject("user_metadata")?.optString("name")?:email},profile.second)
+    private suspend fun sessionUser(access:String,refresh:String):SynqrUser{
+        val u=JSONObject(request("/auth/v1/user",token=access));val id=u.getString("id");val p=profile(access,id)
+        return SynqrUser(id,u.optString("email"),access,refresh,p.first.ifBlank{u.optJSONObject("user_metadata")?.optString("name")?:u.optString("email")},p.second)
     }
-    suspend fun signup(email:String,password:String,name:String):SynqrUser? {
-        val j=JSONObject(request("/auth/v1/signup","POST",body=JSONObject().put("email",email).put("password",password).put("data",JSONObject().put("name",name))))
+    suspend fun login(email:String,password:String):SynqrUser {
+        val j=JSONObject(request("/functions/v1/telegram-auth","POST",body=JSONObject().put("action","password-login").put("email",email).put("password",password)))
+        if(j.optBoolean("requires_2fa"))throw TwoFactorRequired(j.optString("challenge_id"))
+        if(!j.optBoolean("ok")||!j.has("session"))throw IllegalStateException(j.optString("error","Не удалось войти"))
+        val s=j.getJSONObject("session");return sessionUser(s.getString("access_token"),s.optString("refresh_token"))
+    }
+    suspend fun verifyTwoFactor(challengeId:String,code:String):SynqrUser{
+        val j=JSONObject(request("/functions/v1/telegram-auth","POST",body=JSONObject().put("action","verify-login-code").put("challenge_id",challengeId).put("code",code)))
+        if(!j.optBoolean("ok")||!j.has("session"))throw IllegalStateException(j.optString("error","Код не принят"))
+        val s=j.getJSONObject("session");return sessionUser(s.getString("access_token"),s.optString("refresh_token"))
+    }
+    suspend fun verifySignup(email:String,code:String,name:String):SynqrUser{
+        val j=JSONObject(request("/auth/v1/verify","POST",body=JSONObject().put("type","signup").put("email",email).put("token",code)))
+        val u=j.getJSONObject("user");val access=j.getString("access_token");val p=profile(access,u.getString("id"))
+        return SynqrUser(u.getString("id"),u.optString("email"),access,j.optString("refresh_token"),p.first.ifBlank{name},p.second)
+    }
+    suspend fun createBusiness(user:SynqrUser,name:String,category:String,city:String,phone:String,description:String){
+        val cats=JSONArray(request("/rest/v1/business_categories?select=id&name=eq.${enc(category)}",token=user.token))
+        if(cats.length()==0)throw IllegalStateException("Категория не найдена")
+        val slug=name.lowercase(Locale("ru")).replace(Regex("[^a-zа-я0-9]+"),"-").trim('-')+"-"+user.id.take(6)
+        val row=JSONObject().put("owner_id",user.id).put("category_id",cats.getJSONObject(0).getString("id")).put("name",name).put("slug",slug).put("description",description).put("city",city).put("phone",phone).put("status","pending").put("timezone","Europe/Moscow").put("open_time","09:00").put("close_time","18:00").put("days",JSONArray(listOf(1,2,3,4,5,6))).put("owner_name",user.name)
+        request("/rest/v1/businesses","POST",user.token,row)
+    }
+    suspend fun signup(email:String,password:String,name:String,role:String):SynqrUser? {
+        val j=JSONObject(request("/auth/v1/signup","POST",body=JSONObject().put("email",email).put("password",password).put("data",JSONObject().put("name",name).put("role",role))))
         if(!j.has("access_token")) return null
         val u=j.getJSONObject("user")
         val p=profile(j.getString("access_token"),u.getString("id"))
