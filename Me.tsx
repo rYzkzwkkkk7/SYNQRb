@@ -284,12 +284,12 @@ export default function Me({ db, save, user }: any) {
         </section>}
 
         <section className="synqr-profile-actions-grid">
-          <button onClick={() => goTab('fav')}><b>☆</b><span>Избранное</span><small>({favs.length})</small></button>
-          <button onClick={() => goTab('bk')}><b>▣</b><span>Мои записи</span><small>({all.length})</small></button>
-          <button onClick={() => goTab('reviews')}><b>★</b><span>Отзывы</span><small>({db.reviews.filter((x:any)=>x.clientId===user.id).length})</small></button>
-          <button onClick={() => location.hash='#/nexus'}><b>✣</b><span>Связи</span><small>(NEXUS)</small></button>
-          <button onClick={() => goTab('links')}><b>▥</b><span>Активность</span><small>История</small></button>
-          <button onClick={() => goTab('nt')}><b>♟</b><span>Уведомления</span><small>({unread} новых)</small></button>
+          <button onClick={() => goTab('fav')}><b>☆</b><span>Избранное</span><small>({favs.length})</small><i aria-hidden="true">›</i></button>
+          <button onClick={() => goTab('bk')}><b>▣</b><span>Мои записи</span><small>({all.length})</small><i aria-hidden="true">›</i></button>
+          <button onClick={() => goTab('reviews')}><b>★</b><span>Отзывы</span><small>({db.reviews.filter((x:any)=>x.clientId===user.id).length})</small><i aria-hidden="true">›</i></button>
+          <button onClick={() => location.hash='#/nexus'}><b>✣</b><span>Связи</span><small>(NEXUS)</small><i aria-hidden="true">›</i></button>
+          <button onClick={() => goTab('links')}><b>▥</b><span>Активность</span><small>История</small><i aria-hidden="true">›</i></button>
+          <button onClick={() => goTab('nt')}><b>♟</b><span>Уведомления</span><small>({unread} новых)</small><i aria-hidden="true">›</i></button>
         </section>
         <button type="button" className="synqr-profile-nexus-link" onClick={() => location.hash='#/nexus'}><span>↗</span> NEXUS Connect <b>›</b></button>
         <Msg t={m}/>
