@@ -396,6 +396,7 @@ class MainActivity : ComponentActivity() {
                 composable("syncore"){SyncoreScreen(user,nav)}
                 composable("nexus"){NexusScreen(user,nav)}
                 composable("subscription"){SubscriptionScreen(user,nav)}
+                composable("crm"){CrmScreen(user,nav)}
                 composable("favorites"){FavoritesScreen(user,nav)}
             }
         }
