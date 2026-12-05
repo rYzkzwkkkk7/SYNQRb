@@ -156,8 +156,8 @@ internal object Api {
         val a=JSONArray(request("/rest/v1/employees?select=id,name,open_time,close_time&business_id=eq.${enc(businessId)}&is_active=eq.true&order=name.asc"))
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
-    suspend fun businessPromotions(businessId:String):List<JSONObject>{
-        val today=java.time.LocalDate.now().toString()
+    suspend fun businessPromotions(businessId:String,timezone:String):List<JSONObject>{
+        val today=java.time.LocalDate.now(java.time.ZoneId.of(timezone)).toString()
         val a=JSONArray(request("/rest/v1/promotions?select=id,title,description,image_url,kind,value,starts_on,ends_on,status&business_id=eq.${enc(businessId)}&status=eq.active&starts_on=lte.$today&ends_on=gte.$today&order=created_at.desc&limit=30"))
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
