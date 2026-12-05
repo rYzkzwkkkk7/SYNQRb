@@ -216,7 +216,8 @@ internal object Api {
     }
     suspend fun saveNexusProfile(user:SynqrUser,syname:String,displayName:String,bio:String,visibility:String){
         val row=JSONObject().put("user_id",user.id).put("syname",syname).put("display_name",displayName).put("bio",bio).put("visibility",visibility).put("allow_requests",true).put("updated_at",java.time.Instant.now().toString())
-        request("/rest/v1/member_profiles","POST",user.token,row)
+        if(nexusProfile(user).has("syname"))request("/rest/v1/member_profiles?user_id=eq.${enc(user.id)}","PATCH",user.token,row)
+        else request("/rest/v1/member_profiles","POST",user.token,row)
     }
     suspend fun nexusGroups(user:SynqrUser):List<JSONObject>{
         val a=JSONArray(request("/rest/v1/business_groups?select=id,name,description,created_at&owner_id=eq.${enc(user.id)}&order=created_at.desc",token=user.token))
@@ -312,6 +313,7 @@ class MainActivity : ComponentActivity() {
                 composable("qr"){QrScreen(user,nav)}
                 composable("support"){SupportScreen(user,nav)}
                 composable("syncore"){SyncoreScreen(user,nav)}
+                composable("nexus"){NexusScreen(user,nav)}
                 composable("favorites"){FavoritesScreen(user,nav)}
             }
         }
