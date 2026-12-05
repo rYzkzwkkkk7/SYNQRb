@@ -119,8 +119,8 @@ internal object Api {
     }
     suspend fun businesses(query:String=""):List<Biz>{
         val filter=if(query.isBlank())"" else "&or=(name.ilike.*${enc(query)}*,city.ilike.*${enc(query)}*,description.ilike.*${enc(query)}*)"
-        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,phone,status,open_time,close_time,days,timezone,business_categories(name)&status=eq.approved&order=created_at.desc$filter"))
-        return (0 until a.length()).map{val x=a.getJSONObject(it);val cat=x.optJSONObject("business_categories")?.optString("name")?:"";Biz(x.getString("id"),x.optString("slug"),x.optString("name"),cat,x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"),x.optString("open_time","09:00"),x.optString("close_time","18:00"),(0 until (x.optJSONArray("days")?.length()?:0)).map{idx->x.getJSONArray("days").optInt(idx)}.ifEmpty{listOf(1,2,3,4,5,6)},x.optString("timezone","Europe/Moscow"),x.optString("phone"))}
+        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,phone,image_url,banner_url,status,open_time,close_time,days,timezone,business_categories(name)&status=eq.approved&order=created_at.desc$filter"))
+        return (0 until a.length()).map{val x=a.getJSONObject(it);val cat=x.optJSONObject("business_categories")?.optString("name")?:"";Biz(x.getString("id"),x.optString("slug"),x.optString("name"),cat,x.optString("city"),x.optString("address"),x.optString("description"),x.optString("banner_url").ifBlank{x.optString("image_url")},x.optString("open_time","09:00"),x.optString("close_time","18:00"),(0 until (x.optJSONArray("days")?.length()?:0)).map{idx->x.getJSONArray("days").optInt(idx)}.ifEmpty{listOf(1,2,3,4,5,6)},x.optString("timezone","Europe/Moscow"),x.optString("phone"))}
     }
 
     suspend fun employees(businessId:String):List<JSONObject>{
@@ -160,8 +160,8 @@ internal object Api {
         request("/rest/v1/bookings","POST",user.token,body)
     }
     suspend fun myBusinesses(user:SynqrUser):List<Biz>{
-        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,open_time,close_time,days,timezone,business_categories(name)&owner_id=eq.${enc(user.id)}&order=created_at.desc",token=user.token))
-        return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"),x.optString("open_time","09:00"),x.optString("close_time","18:00"),(0 until (x.optJSONArray("days")?.length()?:0)).map{idx->x.getJSONArray("days").optInt(idx)}.ifEmpty{listOf(1,2,3,4,5,6)},x.optString("timezone","Europe/Moscow"))}
+        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,phone,image_url,banner_url,status,open_time,close_time,days,timezone,business_categories(name)&owner_id=eq.${enc(user.id)}&order=created_at.desc",token=user.token))
+        return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("banner_url").ifBlank{x.optString("image_url")},x.optString("open_time","09:00"),x.optString("close_time","18:00"),(0 until (x.optJSONArray("days")?.length()?:0)).map{idx->x.getJSONArray("days").optInt(idx)}.ifEmpty{listOf(1,2,3,4,5,6)},x.optString("timezone","Europe/Moscow"))}
     }
 
 
@@ -243,7 +243,7 @@ internal object Api {
         request("/rest/v1/reviews","POST",user.token,JSONObject().put("business_id",businessId).put("client_id",user.id).put("booking_id",bookingId).put("rating",rating).put("comment",comment).put("client_name",user.name))
     }
     suspend fun favoriteBusinesses(user:SynqrUser):List<Biz>{
-        val a=JSONArray(request("/rest/v1/favorites?select=businesses(id,slug,name,description,address,city,business_categories(name))&user_id=eq.${enc(user.id)}",token=user.token))
+        val a=JSONArray(request("/rest/v1/favorites?select=businesses(id,slug,name,description,address,city,image_url,banner_url,business_categories(name))&user_id=eq.${enc(user.id)}",token=user.token))
         return (0 until a.length()).mapNotNull{a.getJSONObject(it).optJSONObject("businesses")?.let{x->Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),"")}}
     }
     suspend fun toggleFavorite(user:SynqrUser,businessId:String){
@@ -351,8 +351,8 @@ internal object Api {
         request("/rest/v1/rpc/admin_set_plan","POST",user.token,JSONObject().put("p_biz",businessId).put("p_plan",plan).put("p_days",days))
     }
     suspend fun pendingBusinesses(user:SynqrUser):List<Biz>{
-        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,business_categories(name)&status=eq.pending&order=created_at.asc",token=user.token))
-        return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"))}
+        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,phone,image_url,banner_url,status,business_categories(name)&status=eq.pending&order=created_at.asc",token=user.token))
+        return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("banner_url").ifBlank{x.optString("image_url")})}
     }
     suspend fun moderateBusiness(user:SynqrUser,businessId:String,approve:Boolean,reason:String=""){
         request("/rest/v1/rpc/admin_set_business_status","POST",user.token,JSONObject().put("p_biz",businessId).put("p_status",if(approve)"approved" else "rejected").put("p_reason",reason))
