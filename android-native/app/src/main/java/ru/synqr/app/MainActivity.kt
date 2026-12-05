@@ -135,7 +135,7 @@ internal object Api {
         var cursor=LocalTime.parse(b.open);val close=LocalTime.parse(b.close);val result=mutableListOf<String>()
         while(!cursor.plusMinutes(s.duration.toLong()).isAfter(close)){
             val start=day.atTime(cursor).atZone(zone).toInstant();val end=start.plusSeconds(s.duration*60L)
-            if(ranges.none{(a,z)->start.isBefore(z)&&end.isAfter(a)})result.add(cursor.toString().take(5))
+            if(start.isAfter(java.time.Instant.now())&&ranges.none{(a,z)->start.isBefore(z)&&end.isAfter(a)})result.add(cursor.toString().take(5))
             cursor=cursor.plusMinutes(15)
         }
         return result
