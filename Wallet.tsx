@@ -44,7 +44,7 @@ export default function Wallet({ db, user }: any) {
       <p className="relative z-10 mt-3 text-xs text-white/90 flex items-center gap-1.5"><Ico n="star" s={13} /> Бонусные баллы платформы, не деньги</p>
     </section>
 
-    <div className="grid grid-cols-5 gap-2">{TABS.map(([k, ic, l]) => <button key={k} onClick={() => { setTab(k); setM('') }} className={'rounded-2xl py-2.5 flex flex-col items-center gap-1 text-[10.5px] font-semibold transition ' + (tab === k ? 'bg-brand text-white shadow-[0_8px_16px_-8px_rgba(21,94,239,.7)]' : 'bg-white/80 text-ink border border-sky-100')}><Ico n={ic} s={22} />{l}</button>)}</div>
+    <div className="synqr-wallet-tabs">{TABS.map(([k, ic, l]) => <button key={k} onClick={() => { setTab(k); setM('') }} className={'synqr-wallet-tab ' + (tab === k ? 'is-active' : '')}><Ico n={ic} s={20} /><span>{l}</span></button>)}</div>
     {isBiz && mine.length > 1 && ['w', 's'].includes(tab) && <div className="flex gap-2 overflow-x-auto">{mine.map((x: any) => <button key={x.id} onClick={() => setBz(x.id)} className={'px-3 py-1.5 rounded-full text-sm whitespace-nowrap ' + (x.id === bizId ? 'bg-brand text-white' : 'bg-white border border-sky-200')}>{x.name}</button>)}</div>}
 
     {tab === 'w' && <>

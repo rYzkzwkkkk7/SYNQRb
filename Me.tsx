@@ -207,14 +207,13 @@ export default function Me({ db, save, user }: any) {
   const goTab = (next: string) => setTab(next)
   return <div className="synqr-profile-page" data-theme={theme}>
     <div className="synqr-profile-inner">
-      <header className={"synqr-profile-header" + ((myBusinesses.length > 0 || hasSyncoreAccess) ? " synqr-profile-header--syncore" : "")}>
-        {tab === 'profile' ? <button type="button" className="synqr-profile-round" aria-label="Назад" onClick={() => history.length > 1 ? history.back() : go('')}>←</button> : <button type="button" className="synqr-profile-round" aria-label="Вернуться в профиль" onClick={() => setTab('profile')}>←</button>}
-        <a href="#/" className="synqr-profile-wordmark" aria-label="SYNQR">SYNQR</a>
+      {tab === 'profile' && <header className="synqr-profile-header synqr-profile-header--home">
+        <button type="button" className="synqr-profile-round" aria-label="Назад" onClick={() => history.length > 1 ? history.back() : go('')}>←</button>
         <div className="synqr-profile-header-actions">
           <button type="button" className="synqr-profile-round" aria-label="Настройки профиля" onClick={() => setSettings(true)}>⚙</button>
           {(myBusinesses.length > 0 || hasSyncoreAccess) && <a href="#/syncore" className="synqr-profile-core-link"><strong>SYNCORE</strong><small>Управление бизнесом</small></a>}
         </div>
-      </header>
+      </header>}
 
       {tab === 'profile' && <>
         <section className="synqr-profile-hero">
@@ -244,7 +243,7 @@ export default function Me({ db, save, user }: any) {
         </section>
 
         <BusinessLoyalty db={db} user={user} />
-        <section className={panel + ' p-4 space-y-3'}>
+        <section className={panel + ' p-4 space-y-3 synqr-profile-security'}>
           <div className="flex items-center justify-between gap-3"><div><h2 className="font-bold">Безопасность аккаунта</h2><p className="text-xs text-slate-300 mt-1">Подключение Telegram и история защиты</p></div><span className={'text-xs rounded-full px-3 py-1 ' + (telegramLinked ? 'bg-emerald-500/15 text-emerald-200' : 'bg-amber-500/15 text-amber-200')}>{telegramLinked ? 'Telegram подключён' : 'Не подключён'}</span></div>
           {!telegramLinked && <div className="space-y-2"><p className="text-sm text-slate-300">1. Откройте бота <a className="text-cyan-300 underline" href="https://t.me/synqragent" target="_blank" rel="noreferrer">@synqragent</a> и отправьте команду <b>/auth</b>.</p><p className="text-sm text-slate-300">2. Введите полученный шестизначный код:</p><input className={field + ' text-center text-2xl tracking-[.4em]'} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={telegramCode} onChange={e => setTelegramCode(e.target.value.replace(/\D/g,'').slice(0,6))} /><button type="button" className={blue + ' w-full'} disabled={telegramLinking || telegramCode.length!==6} onClick={verifyTelegramCode}>{telegramLinking ? 'Проверяем…' : 'Подтвердить и привязать Telegram'}</button></div>}
           {telegramLinked && <div className="space-y-2"><p className="text-sm text-emerald-200">Telegram связан с этим аккаунтом.</p><p className="text-xs text-slate-300">Команда /auth в боте показывает недавние действия и позволяет запросить одноразовый вход или отвязать Telegram.</p><p className="text-xs text-slate-400">Двухэтапная проверка: {telegramTwoFactor ? 'включена' : 'пока не включена'}.</p></div>}
@@ -296,7 +295,8 @@ export default function Me({ db, save, user }: any) {
         <Msg t={m}/>
       </>}
 
-      {tab !== 'profile' && <section className="synqr-profile-subpage">
+      {tab !== 'profile' && <div className="synqr-profile-subpage-backdrop"><section className="synqr-profile-subpage" role="dialog" aria-modal="true">
+        <header className="synqr-profile-subpage-header"><button type="button" className="synqr-profile-round" aria-label="Назад в профиль" onClick={() => setTab('profile')}>←</button></header>
         {tab==='biz' && <div className="space-y-3"><h2>Мои бизнесы</h2>{myBusinesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className="synqr-subrow"><b>{b.name}</b><span>{b.city} · {b.cat}</span></a>)}{!myBusinesses.length&&<Empty t="Бизнесы пока не подключены."/>}</div>}
         {tab==='links' && <div className="space-y-3"><h2>Активность и связи</h2><p>История действий и связи доступны в NEXUS.</p><button className={blue} onClick={()=>location.hash='#/nexus'}>Открыть NEXUS</button></div>}
         {tab==='blocked' && <section className="space-y-3"><h2>Заблокированные аккаунты</h2><p>Скрытые люди и бизнесы не показываются в каталоге и не могут отправлять предложения NEXUS.</p>{(db.hiddenEntities||[]).length===0&&<p>Ты пока никого не блокировал.</p>}{(db.hiddenEntities||[]).map((x:any)=>{const person=(db.memberProfiles||[]).find((p:any)=>p.user_id===x.target_user_id);const business=db.biz.find((b:any)=>b.id===x.target_business_id);const label=person?(person.display_name||'@'+person.syname):business?.name||'Аккаунт';return <div key={x.id} className="synqr-subrow"><span><b>{label}</b><small>{person?'@'+person.syname:'Бизнес'}</small></span><button onClick={()=>unblockEntity(x.id)}>Разблокировать</button></div>})}</section>}
@@ -305,7 +305,7 @@ export default function Me({ db, save, user }: any) {
         {tab==='reviews' && <div className="space-y-3"><h2>Мои отзывы</h2>{db.reviews.filter((x:any)=>x.clientId===user.id).map((x:any)=><p key={x.id} className="synqr-subrow">{x.text}</p>)}</div>}
         {tab==='nt' && <Notes db={db} save={save} user={user}/>}
         <Msg t={m}/>
-      </section>}
+      </section></div>}
 
       {settings && <div className="synqr-profile-modal-backdrop" onClick={() => setSettings(false)}><section className="synqr-profile-modal" onClick={e=>e.stopPropagation()}>
         <header><div><small>SYNQR PROFILE</small><h2>Настройки профиля</h2></div><button onClick={()=>setSettings(false)}>✕</button></header>
