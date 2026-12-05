@@ -214,6 +214,17 @@ internal object Api {
         if(loyaltySettings(user,businessId).has("enabled"))request("/rest/v1/business_loyalty_settings?business_id=eq.${enc(businessId)}","PATCH",user.token,JSONObject().put("enabled",enabled).put("points_per_100_rub",points).put("updated_by",user.id))
         else request("/rest/v1/business_loyalty_settings","POST",user.token,row)
     }
+
+    suspend fun loyaltyTransactions(user:SynqrUser,businessId:String):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/business_loyalty_transactions?select=id,client_id,amount_points,kind,booking_id,reason,created_at&business_id=eq.${enc(businessId)}&order=created_at.desc&limit=500",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun addLoyaltyTransaction(user:SynqrUser,businessId:String,clientId:String,points:Int,kind:String,reason:String,bookingId:String=""){
+        require(kind=="earn"||kind=="redeem"){"Недопустимый тип операции"}
+        val row=JSONObject().put("business_id",businessId).put("client_id",clientId).put("amount_points",if(kind=="redeem")-points else points).put("kind",kind).put("reason",reason).put("created_by",user.id)
+        if(bookingId.isNotBlank())row.put("booking_id",bookingId)
+        request("/rest/v1/business_loyalty_transactions","POST",user.token,row)
+    }
     suspend fun createPersonalOffer(user:SynqrUser,businessId:String,clientId:String,title:String,description:String,value:Int,starts:String,ends:String){
         request("/rest/v1/business_personal_offers","POST",user.token,JSONObject().put("business_id",businessId).put("client_id",clientId).put("title",title).put("description",description).put("kind","percent").put("value",value).put("starts_on",starts).put("ends_on",ends).put("created_by",user.id))
     }
