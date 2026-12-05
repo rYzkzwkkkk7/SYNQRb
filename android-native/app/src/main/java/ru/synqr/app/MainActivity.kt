@@ -60,6 +60,11 @@ class TwoFactorRequired(val challengeId:String):IllegalStateException("Код п
 internal object Api {
     private const val base = BuildConfig.SUPABASE_URL
     private const val key = BuildConfig.SUPABASE_ANON_KEY
+    @Volatile private var activeAccess:String?=null
+    @Volatile private var activeRefresh:String?=null
+    var onSessionRefreshed:((String,String)->Unit)?=null
+    fun setSession(user:SynqrUser){activeAccess=user.token;activeRefresh=user.refresh}
+    fun clearSession(){activeAccess=null;activeRefresh=null}
     private fun connection(path:String, method:String, token:String?=null, body:String?=null): HttpURLConnection {
         val c=URL(base+path).openConnection() as HttpURLConnection
         c.requestMethod=method; c.connectTimeout=15000; c.readTimeout=20000
@@ -84,7 +89,7 @@ internal object Api {
                 val rj=JSONObject(rs);rc.disconnect()
                 if(rj.has("access_token")){
                     activeAccess=rj.getString("access_token");activeRefresh=rj.optString("refresh_token",activeRefresh)
-                    useToken=activeAccess;response=read(useToken)
+                    useToken=activeAccess;activeRefresh?.let{onSessionRefreshed?.invoke(activeAccess!!,it)};response=read(useToken)
                 }
             }catch(_:Exception){}
         }
@@ -92,6 +97,7 @@ internal object Api {
         response.second
     }
     private suspend fun sessionUser(access:String,refresh:String):SynqrUser{
+        activeAccess=access;activeRefresh=refresh
         val u=JSONObject(request("/auth/v1/user",token=access));val id=u.getString("id");val p=profile(access,id)
         return SynqrUser(id,u.optString("email"),access,refresh,p.first.ifBlank{u.optJSONObject("user_metadata")?.optString("name")?:u.optString("email")},p.second)
     }
