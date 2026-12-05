@@ -12,12 +12,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
-    }
-    buildFeatures { compose = true; buildConfig = true }
-    defaultConfig {
         buildConfigField("String", "SUPABASE_URL", "\"https://bcneflgeixaplpogdsme.supabase.co\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"sb_publishable_P2kiEYw2OLzUD8mOkCNexQ_A3VNtK1W\"")
     }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 kotlin {
@@ -46,5 +44,6 @@ dependencies {
     implementation(platform("io.github.jan-tennert.supabase:bom:3.9.0"))
     implementation("io.github.jan-tennert.supabase:auth-kt")
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
-    implementation("io.ktor:ktor-client-android:3.3.2")\n    implementation("com.google.zxing:core:3.5.3")
+    implementation("io.ktor:ktor-client-android:3.3.2")
+    implementation("com.google.zxing:core:3.5.3")
 }
