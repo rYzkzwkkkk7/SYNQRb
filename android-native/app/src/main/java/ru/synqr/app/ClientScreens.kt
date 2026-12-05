@@ -99,20 +99,21 @@ import java.util.Locale
 @Composable internal fun BookingScreen(businessId:String,serviceId:String,user:SynqrUser?,nav:NavHostController)=Page{
     BrandHeader(nav);var biz by remember{mutableStateOf<Biz?>(null)};var service by remember{mutableStateOf<Service?>(null)}
     var date by remember{mutableStateOf(SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date()))};var time by remember{mutableStateOf("")};var slots by remember{mutableStateOf<List<String>>(emptyList())};var slotsLoading by remember{mutableStateOf(false)}
-    var clientName by remember{mutableStateOf(user?.name?:"")};var phone by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
-    LaunchedEffect(businessId,serviceId){biz=runCatching{Api.businesses().firstOrNull{it.id==businessId}}.getOrNull();service=runCatching{Api.services(businessId).firstOrNull{it.id==serviceId}}.getOrNull();biz?.let{date=java.time.LocalDate.now(java.time.ZoneId.of(it.timezone)).toString()}}
-    LaunchedEffect(biz?.id,service?.id,date){val b=biz;val s=service;if(b!=null&&s!=null&&date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))){slotsLoading=true;slots=try{Api.availableTimes(b,s,date)}catch(_:Exception){emptyList()};if(time !in slots)time=slots.firstOrNull()?: "";slotsLoading=false}}
+    var clientName by remember{mutableStateOf(user?.name?:"")};var phone by remember{mutableStateOf("")};var employees by remember{mutableStateOf<List<JSONObject>>(emptyList())};var selectedEmployee by remember{mutableStateOf<String?>(null)};var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
+    LaunchedEffect(businessId,serviceId){biz=runCatching{Api.businesses().firstOrNull{it.id==businessId}}.getOrNull();service=runCatching{Api.services(businessId).firstOrNull{it.id==serviceId}}.getOrNull();employees=runCatching{Api.employees(businessId)}.getOrDefault(emptyList());selectedEmployee=employees.firstOrNull()?.optString("id");biz?.let{date=java.time.LocalDate.now(java.time.ZoneId.of(it.timezone)).toString()}}
+    LaunchedEffect(biz?.id,service?.id,date,selectedEmployee){val b=biz;val s=service;if(b!=null&&s!=null&&date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))){slotsLoading=true;slots=try{Api.availableTimes(b,s,date,selectedEmployee)}catch(_:Exception){emptyList()};if(time !in slots)time=slots.firstOrNull()?: "";slotsLoading=false}}
     Text("Запись на услугу",fontSize=25.sp,fontWeight=FontWeight.Black,color=Ink)
     if(service==null||biz==null)Text("Загружаем услугу…",color=Muted) else{
         Text(biz!!.name,fontWeight=FontWeight.Bold,color=Ink);Text("${service!!.name} · ${service!!.price} ₽ · ${service!!.duration} мин",color=Muted)
         OutlinedTextField(date,{date=it;time=""},label={Text("Дата (ГГГГ-ММ-ДД)")},modifier=Modifier.fillMaxWidth())
+        if(employees.isNotEmpty()){Text("Специалист",fontWeight=FontWeight.Bold,color=Ink);Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){employees.forEach{emp->FilterChip(selected=selectedEmployee==emp.optString("id"),onClick={selectedEmployee=emp.optString("id")},label={Text(emp.optString("name"))})}}}
         Text("Свободное время",fontWeight=FontWeight.Bold,color=Ink)
         if(slotsLoading)CircularProgressIndicator() else if(slots.isEmpty())Text("На эту дату нет свободных окон. Выберите другой день.",color=Muted) else Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){slots.forEach{slot->FilterChip(selected=time==slot,onClick={time=slot},label={Text(slot)})}}
         OutlinedTextField(clientName,{clientName=it},label={Text("Ваше имя")},modifier=Modifier.fillMaxWidth())
         OutlinedTextField(phone,{phone=it},label={Text("Телефон")},modifier=Modifier.fillMaxWidth())
         if(message.isNotBlank())Text(message,color=if(message.startsWith("Запись"))Teal else Color.Red)
         Button(enabled=!busy&&user!=null&&date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))&&time in slots&&clientName.isNotBlank(),onClick={
-            busy=true;scope.launch{runCatching{Api.createBooking(user!!,biz!!,service!!,date,time,clientName,phone)}.onSuccess{message="Запись отправлена. Статус можно проверить в разделе «Записи»."}.onFailure{message=it.message?:"Не удалось создать запись"};busy=false}
+            busy=true;scope.launch{runCatching{Api.createBooking(user!!,biz!!,service!!,date,time,clientName,phone,selectedEmployee,employees.firstOrNull{it.optString("id")==selectedEmployee}?.optString("name")?:"")}.onSuccess{message="Запись отправлена. Статус можно проверить в разделе «Записи»."}.onFailure{message=it.message?:"Не удалось создать запись"};busy=false}
         },modifier=Modifier.fillMaxWidth()){Text(if(busy)"Отправляем…" else "Подтвердить запись")}
         if(user==null)TextButton(onClick={nav.navigate("auth")}){Text("Сначала войдите в аккаунт")}
     }
