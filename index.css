@@ -806,3 +806,34 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 .synqr-business-form-card{border-color:rgba(21,94,239,.22);background:rgba(21,94,239,.045)}.synqr-business-onboarding-backdrop{position:fixed;inset:0;z-index:140;display:grid;place-items:center;padding:14px;background:rgba(2,9,28,.7);backdrop-filter:blur(10px)}.synqr-business-onboarding{width:min(100%,560px);max-height:min(88svh,760px);overflow-y:auto;padding:22px;border:1px solid rgba(91,165,255,.3);border-radius:26px;background:var(--synqr-modal-bg,#fff);color:var(--synqr-modal-text,#10234a);box-shadow:0 28px 90px -35px rgba(0,95,255,.65)}.synqr-business-onboarding .text-slate-500{color:var(--synqr-modal-muted,#64748b)}.synqr-business-success{border-color:rgba(21,94,239,.2);background:linear-gradient(145deg,#fff,#f1f8ff);color:#10234a;box-shadow:0 24px 70px -45px rgba(21,94,239,.55)}.synqr-business-link{color:#155EEF}:root[data-synqr-theme="dark"] .synqr-business-success{background:linear-gradient(145deg,#0b1c3d,#07142c);color:#f5faff;border-color:rgba(91,165,255,.3)}:root[data-synqr-theme="dark"] .synqr-business-onboarding{--synqr-modal-bg:#071832;--synqr-modal-text:#F5F8FF;--synqr-modal-muted:#B9C9E8;--synqr-modal-border:rgba(0,207,255,.25)}:root[data-synqr-theme="light"] .synqr-business-onboarding{--synqr-modal-bg:#fff;--synqr-modal-text:#101828;--synqr-modal-muted:#64748b;--synqr-modal-border:rgba(21,94,239,.18)}
 @media(max-width:767px){.synqr-winter-banner{min-height:330px;padding:22px}.synqr-winter-banner:before{background:linear-gradient(90deg,rgba(2,11,43,.97),rgba(2,18,55,.78) 66%,rgba(2,18,55,.4)),radial-gradient(ellipse at 78% 20%,rgba(0,207,255,.2),transparent 22rem)}.synqr-winter-banner-content{max-width:76%}.synqr-winter-banner h1{font-size:clamp(1.7rem,7vw,2.2rem)}.synqr-winter-mascot{height:160px!important;right:-12px;opacity:.92}.synqr-winter-stamp{right:25%;top:8%}.synqr-business-onboarding{padding:18px;border-radius:22px}.synqr-error-card{padding:22px}}
 @media(prefers-reduced-motion:reduce){.synqr-snowfall span{animation:none;top:var(--snow-static,12%);opacity:.28}.synqr-winter-primary,.synqr-winter-secondary{transition:none}}
+
+
+/* SYNQR Android app shell: fixed app viewport, one content scroller, no website footer. */
+.synqr-app-mode{height:100dvh;min-height:100dvh;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!important}
+.synqr-app-mode>.synqr-snowfall{position:fixed}
+.synqr-app-mode>.synqr-main{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.synqr-app-mode>.synqr-footer{display:none!important}
+.synqr-app-mode>.synqr-main--profile{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+.synqr-app-mode .synqr-profile-page{min-height:100%;padding-bottom:24px}
+.synqr-app-mode .synqr-profile-subpage-backdrop{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(88px + env(safe-area-inset-bottom));background:var(--pf-bg);overflow:hidden}
+.synqr-app-mode .synqr-profile-subpage{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-radius:24px}
+.synqr-app-mode .synqr-profile-subpage-header{position:sticky;top:0;z-index:3;display:flex;align-items:center;min-height:48px;margin:-8px -8px 12px;padding:4px 0;background:transparent}
+.synqr-app-mode .synqr-profile-subpage-header .synqr-profile-round{background:var(--pf-panel2)!important;color:var(--pf-text)!important;border-color:var(--pf-border)!important}
+.synqr-app-mode .synqr-profile-header--home{grid-template-columns:1fr auto}
+.synqr-app-mode .synqr-profile-header-actions{display:flex;align-items:center;gap:8px}
+.synqr-app-mode .synqr-profile-header-actions .synqr-profile-core-link{min-width:108px}
+.synqr-app-mode .synqr-profile-security{background:var(--pf-panel)!important;border-color:var(--pf-border)!important;color:var(--pf-text)!important}
+.synqr-app-mode .synqr-profile-security p{color:var(--pf-muted)!important}
+.synqr-app-mode .synqr-profile-security .text-slate-300,.synqr-app-mode .synqr-profile-security .text-slate-400{color:var(--pf-muted)!important}
+.synqr-app-mode .synqr-profile-security a{color:var(--pf-blue)!important}
+.synqr-app-mode .synqr-profile-security input{background:var(--pf-panel2)!important;color:var(--pf-text)!important;border-color:var(--pf-border)!important}
+.synqr-wallet-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
+.synqr-wallet-tab{display:flex;min-width:0;min-height:72px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 3px;border:1px solid rgba(21,94,239,.12);border-radius:17px;background:rgba(255,255,255,.82);color:#101828;font-size:clamp(8px,2.4vw,10px);font-weight:750;line-height:1.15;text-align:center;overflow-wrap:anywhere;transition:background .18s ease,transform .18s ease}
+.synqr-wallet-tab span{display:block;max-width:100%;white-space:normal}
+.synqr-wallet-tab.is-active{background:#155EEF;color:#fff;border-color:#155EEF;box-shadow:0 8px 16px -8px rgba(21,94,239,.7)}
+:root[data-synqr-theme="dark"] .synqr-wallet-tab:not(.is-active){background:rgba(7,24,55,.92);color:#EAF2FF;border-color:rgba(67,132,220,.28)}
+.synqr-profile-page[data-theme="light"] .synqr-profile-security{background:rgba(255,255,255,.92)!important;border-color:rgba(21,94,239,.18)!important;color:#101828!important}
+.synqr-profile-page[data-theme="light"] .synqr-profile-security p,.synqr-profile-page[data-theme="light"] .synqr-profile-security .text-slate-300,.synqr-profile-page[data-theme="light"] .synqr-profile-security .text-slate-400{color:#526582!important}
+.synqr-profile-page[data-theme="light"] .synqr-profile-security a{color:#155EEF!important}
+.synqr-profile-page[data-theme="light"] .synqr-profile-security input{background:#fff!important;color:#101828!important;border-color:#C9DFFF!important}
+@media(max-width:380px){.synqr-wallet-tab{font-size:8px;min-height:68px;padding-inline:1px}.synqr-wallet-tabs{gap:4px}}
