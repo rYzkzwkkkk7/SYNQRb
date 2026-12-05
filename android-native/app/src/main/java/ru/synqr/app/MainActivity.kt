@@ -276,6 +276,23 @@ internal object Api {
     suspend fun requestNexusLink(user:SynqrUser,businessId:String){
         request("/rest/v1/nexus_links","POST",user.token,JSONObject().put("kind","loopa").put("from_user_id",user.id).put("to_business_id",businessId).put("status","pending"))
     }
+
+    suspend fun telegramSettings(user:SynqrUser):JSONObject{
+        val a=JSONArray(request("/rest/v1/profiles?select=telegram_id,telegram_2fa_enabled&id=eq.${enc(user.id)}&limit=1",token=user.token))
+        return if(a.length()>0)a.getJSONObject(0) else JSONObject()
+    }
+    suspend fun verifyTelegramCode(user:SynqrUser,code:String){
+        val j=JSONObject(request("/functions/v1/telegram-auth","POST",user.token,JSONObject().put("action","verify-code").put("code",code)))
+        if(!j.optBoolean("ok"))throw IllegalStateException(j.optString("error","Не удалось привязать Telegram"))
+    }
+    suspend fun setTelegram2fa(user:SynqrUser,enabled:Boolean){
+        val j=JSONObject(request("/functions/v1/telegram-auth","POST",user.token,JSONObject().put("action","set-2fa").put("enabled",enabled)))
+        if(!j.optBoolean("ok"))throw IllegalStateException(j.optString("error","Не удалось изменить настройку 2FA"))
+    }
+    suspend fun telegramActivity(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/telegram_account_activity?select=id,event,created_at&user_id=eq.${enc(user.id)}&order=created_at.desc&limit=50",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
     suspend fun profileDetails(user:SynqrUser):JSONObject{
         val a=JSONArray(request("/rest/v1/profiles?select=full_name,phone,city&id=eq.${enc(user.id)}&limit=1",token=user.token))
         return if(a.length()>0)a.getJSONObject(0) else JSONObject()
@@ -397,6 +414,7 @@ class MainActivity : ComponentActivity() {
                 composable("nexus"){NexusScreen(user,nav)}
                 composable("subscription"){SubscriptionScreen(user,nav)}
                 composable("crm"){CrmScreen(user,nav)}
+                composable("security"){SecurityScreen(user,nav)}
                 composable("favorites"){FavoritesScreen(user,nav)}
             }
         }
