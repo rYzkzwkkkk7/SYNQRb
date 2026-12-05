@@ -95,3 +95,32 @@ import org.json.JSONObject
         Button(enabled=!busy&&topic.isNotBlank()&&message.length>=10,onClick={busy=true;scope.launch{runCatching{Api.sendFeedback(user,topic,message)}.onSuccess{result="Отправлено. Команда SYNQR увидит обращение в панели поддержки.";topic="";message=""}.onFailure{result=it.message?:"Не удалось отправить обращение"};busy=false}},modifier=Modifier.fillMaxWidth()){Text(if(busy)"Отправляем…" else "Отправить обращение")}
     }
 }
+
+@Composable internal fun SubscriptionScreen(user:SynqrUser?,nav:NavHostController)=Page{
+    BrandHeader(nav);Text("Тарифы SYNQR",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
+    if(user==null){Text("Войдите, чтобы управлять подпиской.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
+    else{
+        var businesses by remember{mutableStateOf<List<Biz>>(emptyList())};var selected by remember{mutableStateOf<Biz?>(null)}
+        var plans by remember{mutableStateOf<List<JSONObject>>(emptyList())};var current by remember{mutableStateOf<JSONObject?>(null)}
+        var loading by remember{mutableStateOf(true)};var error by remember{mutableStateOf("")}
+        LaunchedEffect(user.id){runCatching{Api.myBusinesses(user)}.onSuccess{businesses=it;selected=it.firstOrNull()}.onFailure{error=it.message?:"Ошибка"};plans=runCatching{Api.subscriptionPlans()}.getOrDefault(emptyList());loading=false}
+        LaunchedEffect(selected?.id){selected?.let{current=runCatching{Api.currentSubscription(user,it.id)}.getOrNull()}}
+        if(loading)CircularProgressIndicator()
+        if(error.isNotBlank())Text(error,color=Color.Red)
+        if(businesses.isEmpty()&&!loading)Text("Сначала создайте карточку бизнеса.",color=Muted)
+        if(businesses.size>1)businesses.forEach{FilterChip(selected=selected?.id==it.id,onClick={selected=it},label={Text(it.name)})}
+        current?.let{Surface(color=Color(0xFF064BFF),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
+            Column(Modifier.padding(18.dp)){Text("Текущая подписка",color=Color.White.copy(.8f));Text(it.optString("plan","FREE"),fontSize=26.sp,fontWeight=FontWeight.Black,color=Color.White);Text("${it.optInt("price_rub")} ₽ · ${it.optString("status")}",color=Color.White)}
+        }}
+        plans.forEach{p->Surface(color=Color(0xFF071837),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth().padding(vertical=6.dp)){
+            Column(Modifier.padding(18.dp)){
+                Text(p.optString("plan"),fontSize=20.sp,fontWeight=FontWeight.Bold,color=Ink)
+                Text(if(p.optInt("price_rub")==0)"Бесплатно" else "${p.optInt("price_rub")} ₽ / месяц",color=Teal,fontWeight=FontWeight.Bold)
+                Text("Услуг: ${p.optInt("max_services")} · Сотрудников: ${p.optInt("max_employees")} · Акций: ${p.optInt("max_promos")}",color=Muted)
+                Text(p.optString("features"),color=Muted)
+            }
+        }}
+        Text("Изменение тарифа и оплата выполняются через подтверждённый платёжный сценарий SYNQR. Здесь не имитируется оплата.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(vertical=12.dp))
+        Button(onClick={nav.navigate("support")},modifier=Modifier.fillMaxWidth()){Text("Связаться по тарифу")}
+    }
+}
