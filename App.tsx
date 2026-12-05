@@ -578,7 +578,7 @@ function Home({ db, user, save, all, q }: any) {
         <p className="mt-4 max-w-md text-white/85 text-sm md:text-base leading-relaxed">Одна ссылка объединяет страницу бизнеса, услуги, онлайн-запись и связь с клиентами.</p>
         <div className="mt-6 flex flex-wrap gap-3">{!user ? <><a href="#/auth/register" className="synqr-winter-primary">Зарегистрироваться</a><a href="#/auth/login" className="synqr-winter-secondary">Войти</a></> : <><a href="#/catalog" className="synqr-winter-primary">Открыть каталог</a><a href={user.role === 'BUSINESS' ? '#/cab' : '#/me'} className="synqr-winter-secondary">Мой профиль</a></>}</div>
       </div>
-      <Qubi pose="qr" h={270} className="synqr-winter-mascot absolute right-3 md:right-10 bottom-0 floaty" />
+      <Qubi pose="wave" h={270} className="synqr-winter-mascot absolute right-3 md:right-10 bottom-0 floaty" />
       <div className="synqr-winter-stamp" aria-hidden="true">❄</div>
     </section>
     <div className="grid grid-cols-5 gap-1.5">
