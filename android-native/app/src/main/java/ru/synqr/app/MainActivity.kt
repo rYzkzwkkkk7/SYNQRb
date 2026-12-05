@@ -497,6 +497,7 @@ class MainActivity : ComponentActivity() {
                 composable("promo"){PromoScreen(nav)}
                 composable("wallet"){WalletScreen(user,nav)}
                 composable("qr"){QrScreen(user,nav)}
+                composable("scanner"){QrScannerScreen(nav)}
                 composable("support"){SupportScreen(user,nav)}
                 composable("syncore"){SyncoreScreen(user,nav)}
                 composable("nexus"){NexusScreen(user,nav)}
