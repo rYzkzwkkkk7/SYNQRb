@@ -20,8 +20,8 @@ import org.json.JSONObject
     if(user==null){Text("Войдите, чтобы открыть SYNCORE.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
     else{
         var businesses by remember{mutableStateOf<List<Biz>>(emptyList())};var selected by remember{mutableStateOf<Biz?>(null)}
-        var tasks by remember{mutableStateOf<List<JSONObject>>(emptyList())};var finance by remember{mutableStateOf<List<JSONObject>>(emptyList())};var inventory by remember{mutableStateOf<List<JSONObject>>(emptyList())};var employees by remember{mutableStateOf<List<JSONObject>>(emptyList())};var shifts by remember{mutableStateOf<List<JSONObject>>(emptyList())};var budgets by remember{mutableStateOf<List<JSONObject>>(emptyList())};var debts by remember{mutableStateOf<List<JSONObject>>(emptyList())};var payrollPeriods by remember{mutableStateOf<List<JSONObject>>(emptyList())};var payrollItems by remember{mutableStateOf<List<JSONObject>>(emptyList())}
-        var tab by remember{mutableIntStateOf(0)};var loading by remember{mutableStateOf(true)};var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")}
+        var tasks by remember{mutableStateOf<List<JSONObject>>(emptyList())};var bookings by remember{mutableStateOf<List<JSONObject>>(emptyList())};var finance by remember{mutableStateOf<List<JSONObject>>(emptyList())};var inventory by remember{mutableStateOf<List<JSONObject>>(emptyList())};var employees by remember{mutableStateOf<List<JSONObject>>(emptyList())};var shifts by remember{mutableStateOf<List<JSONObject>>(emptyList())};var budgets by remember{mutableStateOf<List<JSONObject>>(emptyList())};var debts by remember{mutableStateOf<List<JSONObject>>(emptyList())};var payrollPeriods by remember{mutableStateOf<List<JSONObject>>(emptyList())};var payrollItems by remember{mutableStateOf<List<JSONObject>>(emptyList())}
+        var tab by remember{mutableIntStateOf(0)};var aiQuestion by remember{mutableStateOf("")};var aiAnswer by remember{mutableStateOf("")};var loading by remember{mutableStateOf(true)};var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")}
         var taskTitle by remember{mutableStateOf("")};var taskDesc by remember{mutableStateOf("")}
         var financeKind by remember{mutableStateOf("income")};var financeCategory by remember{mutableStateOf("Продажи")};var financeAmount by remember{mutableStateOf("")};var financeDesc by remember{mutableStateOf("")}
         var itemName by remember{mutableStateOf("")};var itemUnit by remember{mutableStateOf("шт.")};var itemQty by remember{mutableStateOf("0")};var itemMin by remember{mutableStateOf("0")};var itemCost by remember{mutableStateOf("0")}
@@ -29,7 +29,7 @@ import org.json.JSONObject
         val scope= rememberCoroutineScope()
         LaunchedEffect(user.id){runCatching{Api.myBusinesses(user)}.onSuccess{businesses=it;selected=it.firstOrNull()}.onFailure{error=it.message?:"Ошибка"};loading=false}
         LaunchedEffect(selected?.id){val b=selected;if(b!=null){
-            tasks=runCatching{Api.syncoreRows(user,b.id,"syncore_tasks")}.getOrDefault(emptyList())
+            tasks=runCatching{Api.syncoreRows(user,b.id,"syncore_tasks")}.getOrDefault(emptyList())\n            bookings=runCatching{Api.ownerBookings(user,b.id)}.getOrDefault(emptyList())
             finance=runCatching{Api.syncoreRows(user,b.id,"syncore_finance_entries")}.getOrDefault(emptyList())
             inventory=runCatching{Api.syncoreRows(user,b.id,"syncore_inventory_items")}.getOrDefault(emptyList())
             employees=runCatching{Api.syncoreRows(user,b.id,"employees")}.getOrDefault(emptyList());shifts=runCatching{Api.syncoreRows(user,b.id,"syncore_shift_days")}.getOrDefault(emptyList());budgets=runCatching{Api.syncoreRows(user,b.id,"syncore_budgets")}.getOrDefault(emptyList());debts=runCatching{Api.syncoreRows(user,b.id,"syncore_debts")}.getOrDefault(emptyList());payrollPeriods=runCatching{Api.syncoreRows(user,b.id,"syncore_payroll_periods")}.getOrDefault(emptyList());payrollItems=runCatching{Api.syncoreRows(user,b.id,"syncore_payroll_items")}.getOrDefault(emptyList());selectedPeriodId=payrollPeriods.firstOrNull()?.optString("id")?:""
@@ -42,7 +42,7 @@ import org.json.JSONObject
         selected?.let{b->
             Text(b.name,fontSize=20.sp,fontWeight=FontWeight.Bold,color=Ink)
             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                listOf("Обзор","Команда","Часы","Финансы","Склад","Задачи","Смены","Зарплата","Бюджет","Долги").forEachIndexed{i,label->FilterChip(selected=tab==i,onClick={tab=i},label={Text(label,fontSize=11.sp)})}
+                listOf("Обзор","Команда","Часы","Финансы","Склад","Задачи","Смены","Зарплата","Бюджет","Долги","AI-анализ").forEachIndexed{i,label->FilterChip(selected=tab==i,onClick={tab=i},label={Text(label,fontSize=11.sp)})}
             }
             when(tab){
                 0->{
@@ -133,6 +133,46 @@ import org.json.JSONObject
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(budgetStart,{budgetStart=it},label={Text("С")},modifier=Modifier.weight(1f));OutlinedTextField(budgetEnd,{budgetEnd=it},label={Text("По")},modifier=Modifier.weight(1f))}
                     Button(enabled=!busy&&budgetAmount.toDoubleOrNull()?.let{it>0}==true,onClick={busy=true;scope.launch{runCatching{Api.syncoreAddBudget(user,b.id,budgetKind,budgetCategory,budgetAmount.toDouble(),budgetStart,budgetEnd,"")}.onSuccess{budgets=Api.syncoreRows(user,b.id,"syncore_budgets");budgetAmount=""}.onFailure{error=it.message?:"Ошибка бюджета"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Добавить бюджет")}
                     budgets.forEach{p->SectionCard(p.optString("category"),"${p.optString("kind")} · ${p.optDouble("planned_amount")} ₽ · ${p.optString("starts_on")}—${p.optString("ends_on")}",Icons.Default.PieChart){}}
+                }
+                10->{
+                    val done=bookings.filter{it.optString("status")=="done"}
+                    val cancelled=bookings.count{it.optString("status") in listOf("cancelled","rejected")}
+                    val noShows=bookings.count{it.optString("status") in listOf("noshow","no_show")}
+                    val revenue=done.sumOf{it.optDouble("price_rub")}
+                    val unique=done.map{it.optString("client_id")}.filter{it.isNotBlank()}.distinct().size
+                    val repeat=done.groupBy{it.optString("client_id")}.count{it.key.isNotBlank()&&it.value.size>1}
+                    val top=done.groupBy{it.optString("svc_name","Услуга")}.maxByOrNull{it.value.size}
+                    Text("SYNQR AI · анализ реальных данных",fontWeight=FontWeight.Bold,fontSize=20.sp,color=Ink)
+                    Text("Записей: ${bookings.size} · завершено: ${done.size}",color=Muted)
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        Surface(color=Color(0xFFEAF1FF),shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Column(Modifier.padding(12.dp)){Text("Загрузка",color=Muted,fontSize=11.sp);Text("${if(bookings.isEmpty())"—" else "${done.size*100/bookings.size}%"}",fontWeight=FontWeight.Black,color=Blue,fontSize=23.sp)}}
+                        Surface(color=Color(0xFFE8FAF7),shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Column(Modifier.padding(12.dp)){Text("Стоимость услуг",color=Muted,fontSize=11.sp);Text("${revenue.toLong()} ₽",fontWeight=FontWeight.Black,color=Teal,fontSize=23.sp)}}
+                    }
+                    Text("Отмены: $cancelled · неявки: $noShows · уникальные клиенты: $unique · повторные: $repeat",color=Muted)
+                    if(top!=null)SectionCard("Самая востребованная услуга", "${top.key} · ${top.value.size} завершённых посещений",Icons.Default.TrendingUp){}
+                    Text("Выводы по данным",fontWeight=FontWeight.Bold,color=Ink)
+                    if(bookings.isEmpty())Text("Пока нет записей для анализа.",color=Muted)
+                    else{
+                        if(cancelled*100/bookings.size>=15)Text("• Высокая доля отмен. Проверьте причины отмен и подтверждение записи.",color=Color(0xFFB45309))
+                        if(noShows*100/bookings.size>=8)Text("• Есть неявки. Включите напоминания и подтверждение визита.",color=Color(0xFFB45309))
+                        if(unique>=5&&repeat*100/unique<25)Text("• Низкая повторяемость. Попробуйте персональные предложения постоянным клиентам.",color=Color(0xFFB45309))
+                        if(cancelled*100/bookings.size<15&&noShows*100/bookings.size<8)Text("• Критичных сигналов по отменам и неявкам не обнаружено.",color=Teal)
+                    }
+                    Text("Спросить SYNQR AI",fontWeight=FontWeight.Bold,color=Ink)
+                    Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Что популярно?","Как снизить отмены?","Что с доходами?").forEach{q->FilterChip(selected=false,onClick={aiQuestion=q;aiAnswer=""},label={Text(q,fontSize=10.sp)})}}
+                    OutlinedTextField(aiQuestion,{aiQuestion=it.take(250)},label={Text("Ваш вопрос о бизнесе")},modifier=Modifier.fillMaxWidth(),minLines=2)
+                    Button(enabled=aiQuestion.isNotBlank(),onClick={
+                        val q=aiQuestion.lowercase()
+                        aiAnswer=when{
+                            q.contains("популяр")||q.contains("услуг")->if(top==null)"За выбранный период нет завершённых услуг." else "Самая востребованная услуга — ${top.key}: ${top.value.size} завершённых посещений."
+                            q.contains("отмен")||q.contains("неяв")->"Отменено или отклонено: $cancelled. Неявок: $noShows. Проверьте подтверждения и напоминания."
+                            q.contains("доход")||q.contains("финанс")->"Стоимость завершённых услуг по ценам записей: ${revenue.toLong()} ₽. Это не подтверждение фактической оплаты."
+                            q.contains("клиент")||q.contains("повтор")->"Уникальных клиентов: $unique. Повторно обращались: $repeat."
+                            else->"Зафиксировано ${bookings.size} записей, ${done.size} завершённых, отмен: $cancelled, неявок: $noShows. Уточните вопрос о спросе, отменах, клиентах или доходах."
+                        }
+                    },modifier=Modifier.fillMaxWidth()){Text("Получить ответ")}
+                    if(aiAnswer.isNotBlank())Surface(color=Color(0xFFEAF1FF),shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()){Text(aiAnswer,Modifier.padding(14.dp),color=Ink)}
+                    Text("Анализ строится по записям SYNQR и не заменяет бухгалтерский учёт.",fontSize=11.sp,color=Muted)
                 }
                 9->{
                     Text("Дебиторская и кредиторская задолженность",fontWeight=FontWeight.Bold,fontSize=20.sp,color=Ink)
