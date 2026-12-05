@@ -99,10 +99,10 @@ import kotlinx.coroutines.launch
     else{
         var rows by remember{mutableStateOf<List<Biz>>(emptyList())};var selected by remember{mutableStateOf<Biz?>(null)}
         var services by remember{mutableStateOf<List<Service>>(emptyList())};var bookings by remember{mutableStateOf<List<org.json.JSONObject>>(emptyList())}
-        var name by remember{mutableStateOf("")};var price by remember{mutableStateOf("")};var duration by remember{mutableStateOf("30")}
+        var name by remember{mutableStateOf("")};var price by remember{mutableStateOf("")};var duration by remember{mutableStateOf("30")};var editName by remember{mutableStateOf("")};var editDescription by remember{mutableStateOf("")};var editAddress by remember{mutableStateOf("")};var editCity by remember{mutableStateOf("")};var editPhone by remember{mutableStateOf("")}
         var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")};var tab by remember{mutableIntStateOf(0)};val scope= rememberCoroutineScope()
         LaunchedEffect(user.id){runCatching{Api.myBusinesses(user)}.onSuccess{rows=it;selected=it.firstOrNull()}.onFailure{error=it.message?:"Ошибка"}}
-        LaunchedEffect(selected?.id){val b=selected;if(b!=null){services=runCatching{Api.services(b.id)}.getOrDefault(emptyList());bookings=runCatching{Api.ownerBookings(user,b.id)}.getOrDefault(emptyList())}}
+        LaunchedEffect(selected?.id){val b=selected;if(b!=null){services=runCatching{Api.services(b.id)}.getOrDefault(emptyList());bookings=runCatching{Api.ownerBookings(user,b.id)}.getOrDefault(emptyList());editName=b.name;editDescription=b.description;editAddress=b.address;editCity=b.city;editPhone=b.phone}}
         if(error.isNotBlank())Text(error,color=Color.Red)
         if(rows.isEmpty()&&error.isBlank())Text("Карточек бизнеса пока нет. Создайте её при регистрации предпринимателя.",color=Muted)
         if(rows.size>1)rows.forEach{FilterChip(selected=selected?.id==it.id,onClick={selected=it},label={Text(it.name)})}
@@ -113,9 +113,10 @@ import kotlinx.coroutines.launch
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 FilterChip(selected=tab==0,onClick={tab=0},label={Text("Услуги")})
                 FilterChip(selected=tab==1,onClick={tab=1},label={Text("Записи")})
+                FilterChip(selected=tab==2,onClick={tab=2},label={Text("Карточка")})
             }
             if(tab==0){
-                services.forEach{s->SectionCard(s.name,"${s.price} ₽ · ${s.duration} мин",Icons.Default.Storefront){}}
+                services.forEach{s->SectionCard(s.name,"${s.price} ₽ · ${s.duration} мин",Icons.Default.Storefront){};TextButton(onClick={scope.launch{runCatching{Api.deactivateService(user,s.id)}.onSuccess{services=Api.services(b.id)}.onFailure{error=it.message?:"Ошибка"}}}){Text("Архивировать услугу")}}
                 Text("Добавить услугу",fontWeight=FontWeight.Bold,color=Ink)
                 OutlinedTextField(name,{name=it},label={Text("Название услуги")},modifier=Modifier.fillMaxWidth())
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
