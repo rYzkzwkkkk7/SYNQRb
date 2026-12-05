@@ -1,4 +1,4 @@
-name: Build SYNQR Native Android\n# Trigger refreshed native build after Gradle configuration fixes
+name: Build SYNQR Native Android\n# Trigger refreshed native build after Supabase-backed screen additions
 on:
   push:
     branches: [main]
