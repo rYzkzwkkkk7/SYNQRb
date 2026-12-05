@@ -1,4 +1,4 @@
-name: Build SYNQR Native Android\n# Trigger refreshed native build after Supabase-backed screen additions
+name: Build SYNQR Native Android\n# Trigger refreshed native build after native admin and icon fixes
 on:
   push:
     branches: [main]
