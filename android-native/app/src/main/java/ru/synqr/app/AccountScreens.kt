@@ -73,13 +73,62 @@ import kotlinx.coroutines.launch
     if(otp||challenge.isNotBlank())TextButton(onClick={otp=false;challenge="";code="";error=""}){Text("Назад")}
 }
 @Composable internal fun BusinessCabinetScreen(user:SynqrUser?,nav:NavHostController)=Page{
-    BrandHeader(nav);Text("Мой бизнес",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
+    BrandHeader(nav);Text("Кабинет предпринимателя",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
     if(user==null){Text("Войдите, чтобы открыть кабинет предпринимателя.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
+    else if(user.role!="BUSINESS"&&user.role!="OWNER"&&user.role!="ADMIN"){Text("Этот раздел доступен предпринимателям.")}
     else{
-        var rows by remember{mutableStateOf<List<Biz>>(emptyList())};var err by remember{mutableStateOf("")}
-        LaunchedEffect(user.id){runCatching{Api.myBusinesses(user)}.onSuccess{rows=it}.onFailure{err=it.message?:"Ошибка"}}
-        if(err.isNotBlank())Text(err,color=Color.Red)
-        if(rows.isEmpty()&&err.isBlank())Text("У вас пока нет карточки бизнеса. Создайте её при регистрации предпринимателя.",color=Muted)
-        rows.forEach{SectionCard(it.name,"${it.city} · ${it.address}",Icons.Default.Storefront){};Text("Статус: заявка отправлена / ${it.category}",color=Muted,fontSize=12.sp)}
+        var rows by remember{mutableStateOf<List<Biz>>(emptyList())};var selected by remember{mutableStateOf<Biz?>(null)}
+        var services by remember{mutableStateOf<List<Service>>(emptyList())};var bookings by remember{mutableStateOf<List<org.json.JSONObject>>(emptyList())}
+        var name by remember{mutableStateOf("")};var price by remember{mutableStateOf("")};var duration by remember{mutableStateOf("30")}
+        var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")};var tab by remember{mutableIntStateOf(0)};val scope= rememberCoroutineScope()
+        LaunchedEffect(user.id){runCatching{Api.myBusinesses(user)}.onSuccess{rows=it;selected=it.firstOrNull()}.onFailure{error=it.message?:"Ошибка"}}
+        LaunchedEffect(selected?.id){val b=selected;if(b!=null){services=runCatching{Api.services(b.id)}.getOrDefault(emptyList());bookings=runCatching{Api.ownerBookings(user,b.id)}.getOrDefault(emptyList())}}
+        if(error.isNotBlank())Text(error,color=Color.Red)
+        if(rows.isEmpty()&&error.isBlank())Text("Карточек бизнеса пока нет. Создайте её при регистрации предпринимателя.",color=Muted)
+        if(rows.size>1)rows.forEach{FilterChip(selected=selected?.id==it.id,onClick={selected=it},label={Text(it.name)})}
+        selected?.let{b->
+            Text(b.name,fontSize=20.sp,fontWeight=FontWeight.Bold,color=Ink)
+            Text("Статус: ${b.category} · ${b.city}",color=Muted)
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                FilterChip(selected=tab==0,onClick={tab=0},label={Text("Услуги")})
+                FilterChip(selected=tab==1,onClick={tab=1},label={Text("Записи")})
+            }
+            if(tab==0){
+                services.forEach{s->SectionCard(s.name,"${s.price} ₽ · ${s.duration} мин",Icons.Default.Storefront){}}
+                Text("Добавить услугу",fontWeight=FontWeight.Bold,color=Ink)
+                OutlinedTextField(name,{name=it},label={Text("Название услуги")},modifier=Modifier.fillMaxWidth())
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    OutlinedTextField(price,{price=it.filter(Char::isDigit)},label={Text("Цена ₽")},modifier=Modifier.weight(1f))
+                    OutlinedTextField(duration,{duration=it.filter(Char::isDigit)},label={Text("Минуты")},modifier=Modifier.weight(1f))
+                }
+                Button(enabled=!busy&&name.isNotBlank()&&price.toIntOrNull()!=null&&duration.toIntOrNull()!=null,onClick={busy=true;scope.launch{runCatching{Api.addService(user,b.id,name,price.toInt(),duration.toInt())}.onSuccess{services=Api.services(b.id);name="";price="";duration="30";error=""}.onFailure{error=it.message?:"Не удалось добавить услугу"};busy=false}},modifier=Modifier.fillMaxWidth()){Text(if(busy)"Сохраняем…" else "Добавить услугу")}
+            }else{
+                if(bookings.isEmpty())Text("Записей пока нет.",color=Muted)
+                bookings.forEach{booking->
+                    val id=booking.optString("id");val status=booking.optString("status")
+                    SectionCard(booking.optString("svc_name","Запись"),"${booking.optString("starts_at")} · ${booking.optString("client_name")} · ${status}",Icons.Default.CalendarMonth){}
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        if(status=="pending")Button(onClick={scope.launch{runCatching{Api.updateBookingStatus(user,id,"confirmed")}.onSuccess{bookings=Api.ownerBookings(user,b.id)}.onFailure{error=it.message?:"Ошибка"}}}){Text("Подтвердить")}
+                        if(status=="pending")OutlinedButton(onClick={scope.launch{runCatching{Api.updateBookingStatus(user,id,"rejected")}.onSuccess{bookings=Api.ownerBookings(user,b.id)}.onFailure{error=it.message?:"Ошибка"}}}){Text("Отклонить")}
+                        if(status=="confirmed")OutlinedButton(onClick={scope.launch{runCatching{Api.updateBookingStatus(user,id,"done")}.onSuccess{bookings=Api.ownerBookings(user,b.id)}.onFailure{error=it.message?:"Ошибка"}}}){Text("Завершить")}
+                    }
+                }
+            }
+        }
+    }
+}
+@Composable internal fun NotificationsScreen(user:SynqrUser?,nav:NavHostController)=Page{
+    BrandHeader(nav);Text("Уведомления",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
+    if(user==null){Text("Войдите, чтобы просматривать уведомления.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
+    else{
+        var rows by remember{mutableStateOf<List<org.json.JSONObject>>(emptyList())};var error by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
+        LaunchedEffect(user.id){runCatching{Api.notifications(user)}.onSuccess{rows=it}.onFailure{error=it.message?:"Ошибка"}}
+        if(error.isNotBlank())Text(error,color=Color.Red)
+        if(rows.isEmpty()&&error.isBlank())Text("Пока нет уведомлений.",color=Muted)
+        rows.forEach{n->
+            val id=n.optString("id");val read=n.optBoolean("is_read")
+            SectionCard(n.optString("title","Уведомление"),n.optString("body").ifBlank{n.optString("created_at")},Icons.Default.Notifications){}
+            if(!read)TextButton(onClick={scope.launch{runCatching{Api.markNotificationRead(user,id)}.onSuccess{rows=Api.notifications(user)}}}){Text("Отметить прочитанным")}
+        }
     }
 }
