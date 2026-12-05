@@ -63,6 +63,7 @@ import org.json.JSONObject
 }
 @Composable internal fun QrScreen(user:SynqrUser?,nav:NavHostController)=Page{
     BrandHeader(nav);Text("QR & Smart Link",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
+    OutlinedButton(onClick={nav.navigate("scanner")},modifier=Modifier.fillMaxWidth()){Text("Сканировать QR-код")}
     if(user==null){Text("Войдите, чтобы получить персональную ссылку и QR-код.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
     else{
         var url by remember{mutableStateOf("")};var title by remember{mutableStateOf("Ваш QR-код")};var error by remember{mutableStateOf("")}
