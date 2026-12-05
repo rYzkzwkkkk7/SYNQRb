@@ -27,8 +27,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext\nimport kotlinx.coroutines.delay
-import com.google.zxing.BarcodeFormat\nimport com.google.zxing.qrcode.QRCodeWriter\nimport org.json.JSONArray
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -46,7 +49,8 @@ internal val Navy = Color(0xFF020B2B)
 
 data class SynqrUser(val id:String,val email:String,val token:String,val refresh:String,val name:String,val role:String)
 data class Biz(val id:String,val slug:String,val name:String,val category:String,val city:String,val address:String,val description:String,val image:String)
-data class Service(val id:String,val businessId:String,val name:String,val price:Int,val duration:Int,val description:String)\nclass TwoFactorRequired(val challengeId:String):IllegalStateException("Код подтверждения отправлен в Telegram.")
+data class Service(val id:String,val businessId:String,val name:String,val price:Int,val duration:Int,val description:String)
+class TwoFactorRequired(val challengeId:String):IllegalStateException("Код подтверждения отправлен в Telegram.")
 
 internal object Api {
     private const val base = BuildConfig.SUPABASE_URL
@@ -167,7 +171,8 @@ class MainActivity : ComponentActivity() {
                 composable("home"){HomeScreen(nav)}
                 composable("catalog"){CatalogScreen(nav)}
                 composable("search"){SearchScreen(nav)}
-                composable("business/{id}"){entry->BusinessScreen(entry.arguments?.getString("id")?:"",user,nav)}\n                composable("booking/{businessId}/{serviceId}"){entry->BookingScreen(entry.arguments?.getString("businessId")?:"",entry.arguments?.getString("serviceId")?:"",user,nav)}
+                composable("business/{id}"){entry->BusinessScreen(entry.arguments?.getString("id")?:"",user,nav)}
+                composable("booking/{businessId}/{serviceId}"){entry->BookingScreen(entry.arguments?.getString("businessId")?:"",entry.arguments?.getString("serviceId")?:"",user,nav)}
                 composable("bookings"){BookingsScreen(user,nav)}
                 composable("profile"){ProfileScreen(user,nav){user=null;prefs.edit().clear().apply();nav.navigate("home"){popUpTo("home"){inclusive=true}}}}
                 composable("auth"){AuthScreen({u->user=u;if(u!=null){prefs.edit().putString("id",u.id).putString("email",u.email).putString("token",u.token).putString("refresh",u.refresh).apply()}else prefs.edit().clear().apply();nav.popBackStack()})}
