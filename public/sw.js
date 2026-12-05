@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'synqr-pwa-';
 const CACHE_NAME = CACHE_PREFIX + 'v1';
-const APP_SHELL = ['/', '/index.html', '/offline.html', '/icon.svg'];
+const APP_SHELL = ['/', '/index.html', '/offline.html', '/icon.svg', '/icon-maskable.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -45,7 +45,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/assets/') || url.pathname === '/icon.svg') {
+  if (url.pathname.startsWith('/assets/') || url.pathname === '/icon.svg' || url.pathname === '/icon-maskable.svg') {
     event.respondWith((async () => {
       const cached = await caches.match(request);
       if (cached) return cached;
