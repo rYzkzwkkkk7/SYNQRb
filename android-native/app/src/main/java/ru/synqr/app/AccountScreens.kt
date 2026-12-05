@@ -18,7 +18,10 @@ import kotlinx.coroutines.launch
     if(user==null){Text("Войдите или создайте аккаунт SYNQR.",color=Muted);Button(onClick={nav.navigate("auth")}){Text("Войти / регистрация")}}
     else{
         Text(user.name,fontWeight=FontWeight.Bold,fontSize=19.sp,color=Ink);Text(user.email,color=Muted);Text("Роль: ${user.role}",color=Muted)
-        SectionCard("Кабинет предпринимателя","Управление вашим бизнесом",Icons.Default.Storefront){nav.navigate("business")}
+        SectionCard("Мои записи","История и статусы визитов",Icons.Default.CalendarMonth){nav.navigate("bookings")}
+        SectionCard("QR & Smart Link","Ваш QR-код и ссылка",Icons.Default.QrCode2){nav.navigate("qr")}
+        SectionCard("Поддержка","Связаться с командой SYNQR",Icons.Default.SupportAgent){nav.navigate("support")}
+        if(user.role=="BUSINESS")SectionCard("Кабинет предпринимателя","Управление вашим бизнесом",Icons.Default.Storefront){nav.navigate("business")}
         SectionCard("Уведомления","Центр событий",Icons.Default.Notifications){nav.navigate("notifications")}
         if(user.role=="ADMIN"||user.role=="OWNER")SectionCard("Администрирование","Модерация и управление платформой",Icons.Default.AdminPanelSettings){nav.navigate("admin")}
         OutlinedButton(onClick=onLogout,modifier=Modifier.fillMaxWidth()){Text("Выйти из аккаунта")}
