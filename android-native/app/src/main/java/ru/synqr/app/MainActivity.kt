@@ -177,7 +177,7 @@ internal object Api {
         return result
     }
     suspend fun bookings(user:SynqrUser):List<JSONObject>{
-        val a=JSONArray(request("/rest/v1/bookings?select=id,business_id,starts_at,status,svc_name,price_rub,duration_min,client_name,client_id,businesses(name)&client_id=eq.${enc(user.id)}&order=starts_at.desc",token=user.token))
+        val a=JSONArray(request("/rest/v1/bookings?select=id,business_id,service_id,starts_at,status,svc_name,price_rub,duration_min,client_name,client_id,businesses(name)&client_id=eq.${enc(user.id)}&order=starts_at.desc",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
     suspend fun createBooking(user:SynqrUser,b:Biz,s:Service,date:String,time:String,clientName:String,phone:String,employeeId:String?=null,employeeName:String=""){
@@ -216,6 +216,9 @@ internal object Api {
     }
     suspend fun createPersonalOffer(user:SynqrUser,businessId:String,clientId:String,title:String,description:String,value:Int,starts:String,ends:String){
         request("/rest/v1/business_personal_offers","POST",user.token,JSONObject().put("business_id",businessId).put("client_id",clientId).put("title",title).put("description",description).put("kind","percent").put("value",value).put("starts_on",starts).put("ends_on",ends).put("created_by",user.id))
+    }
+    suspend fun cancelBooking(user:SynqrUser,bookingId:String){
+        request("/rest/v1/bookings?id=eq.${enc(bookingId)}&client_id=eq.${enc(user.id)}","PATCH",user.token,JSONObject().put("status","cancelled"))
     }
     suspend fun ownerBookings(user:SynqrUser,businessId:String):List<JSONObject>{
         val a=JSONArray(request("/rest/v1/bookings?select=id,starts_at,status,svc_name,price_rub,duration_min,client_name,client_phone&business_id=eq.${enc(businessId)}&order=starts_at.desc",token=user.token))
