@@ -38,13 +38,14 @@ import kotlinx.coroutines.launch
     }
 }
 @Composable internal fun AuthScreen(onDone:(SynqrUser?)->Unit)=Page{
-    var signup by remember{mutableStateOf(false)};var role by remember{mutableStateOf("CLIENT")}
+    var signup by remember{mutableStateOf(false)};var role by remember{mutableStateOf("CLIENT")};var loginKind by remember{mutableStateOf("regular")}
     var email by remember{mutableStateOf("")};var password by remember{mutableStateOf("")};var name by remember{mutableStateOf("")}
     var business by remember{mutableStateOf("")};var category by remember{mutableStateOf("Частные специалисты")};var categoryOpen by remember{mutableStateOf(false)};var city by remember{mutableStateOf("")};var phone by remember{mutableStateOf("")};var description by remember{mutableStateOf("")}
     var otp by remember{mutableStateOf(false)};var code by remember{mutableStateOf("")};var challenge by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
     Text("SYNQR",fontSize=29.sp,fontWeight=FontWeight.Black,color=Ink);Text(if(otp)"Подтверждение почты" else if(signup)"Создать аккаунт" else if(challenge.isNotBlank())"Подтверждение входа" else "Вход в аккаунт",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Ink)
     if(otp)Text("Введите шестизначный код из письма, отправленного на $email.",color=Muted)
+    if(!signup&&!otp&&challenge.isBlank()){Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=loginKind=="regular",onClick={loginKind="regular"},label={Text("Обычный вход")});FilterChip(selected=loginKind=="admin",onClick={loginKind="admin"},label={Text("Администратор")})}}
     if(signup&&!otp){Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=role=="CLIENT",onClick={role="CLIENT"},label={Text("Я клиент")});FilterChip(selected=role=="BUSINESS",onClick={role="BUSINESS"},label={Text("Я предприниматель")})}
         OutlinedTextField(name,{name=it},label={Text("Ваше имя")},modifier=Modifier.fillMaxWidth())
     }
