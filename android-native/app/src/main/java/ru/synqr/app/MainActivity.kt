@@ -358,6 +358,17 @@ internal object Api {
     suspend fun updateProfile(user:SynqrUser,name:String,phone:String,city:String){
         request("/rest/v1/profiles?id=eq.${enc(user.id)}","PATCH",user.token,JSONObject().put("full_name",name).put("phone",phone).put("city",city))
     }
+
+    suspend fun myPromotions(user:SynqrUser,businessId:String):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/promotions?select=id,title,description,kind,value,starts_on,ends_on,status&business_id=eq.${enc(businessId)}&order=created_at.desc",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun createPromotion(user:SynqrUser,businessId:String,title:String,description:String,kind:String,value:Int,starts:String,ends:String){
+        request("/rest/v1/promotions","POST",user.token,JSONObject().put("business_id",businessId).put("title",title).put("description",description).put("kind",kind).put("value",value).put("starts_on",starts).put("ends_on",ends).put("status","active"))
+    }
+    suspend fun updatePromotionStatus(user:SynqrUser,id:String,status:String){
+        request("/rest/v1/promotions?id=eq.${enc(id)}","PATCH",user.token,JSONObject().put("status",status))
+    }
     suspend fun promotions():List<JSONObject>{
         val a=JSONArray(request("/rest/v1/promotions?select=id,title,description,image_url,kind,value,starts_on,ends_on,businesses(name)&status=eq.active&order=created_at.desc"))
         return (0 until a.length()).map{a.getJSONObject(it)}
