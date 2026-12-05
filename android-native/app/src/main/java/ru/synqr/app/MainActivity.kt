@@ -153,7 +153,7 @@ internal object Api {
     }
     suspend fun myBusinesses(user:SynqrUser):List<Biz>{
         val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,open_time,close_time,days,timezone,business_categories(name)&owner_id=eq.${enc(user.id)}&order=created_at.desc",token=user.token))
-        return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"))}
+        return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"),x.optString("open_time","09:00"),x.optString("close_time","18:00"),(0 until (x.optJSONArray("days")?.length()?:0)).map{idx->x.getJSONArray("days").optInt(idx)}.ifEmpty{listOf(1,2,3,4,5,6)},x.optString("timezone","Europe/Moscow"))}
     }
 
     suspend fun ownerBookings(user:SynqrUser,businessId:String):List<JSONObject>{
