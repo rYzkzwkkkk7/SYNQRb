@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - work/full-product-2026-12-01
+      - design-system-1-0
     paths:
       - ".github/workflows/deploy-preview.yml"
       - "**/*.tsx"
