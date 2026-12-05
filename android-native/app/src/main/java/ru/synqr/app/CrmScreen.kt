@@ -56,7 +56,7 @@ import java.time.LocalDate
                     OutlinedTextField(offerValue,{offerValue=it.filter(Char::isDigit)},label={Text("Скидка %")},modifier=Modifier.fillMaxWidth())
                     OutlinedTextField(offerStart,{offerStart=it},label={Text("Начало (ГГГГ-ММ-ДД)")},modifier=Modifier.fillMaxWidth())
                     OutlinedTextField(offerEnd,{offerEnd=it},label={Text("Окончание (ГГГГ-ММ-ДД)")},modifier=Modifier.fillMaxWidth())
-                    Button(enabled=!busy&&offerTitle.isNotBlank()&&offerValue.toIntOrNull() in 1..100,onClick={busy=true;scope.launch{runCatching{Api.createPersonalOffer(user,selected!!.id,client!!.optString("client_id"),offerTitle,offerDescription,offerValue.toInt(),offerStart,offerEnd)}.onSuccess{error="Персональное предложение создано";offerTitle="";offerDescription=""}.onFailure{error=it.message?:"Не удалось создать предложение"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Создать предложение")}
+                    Button(enabled=!busy&&offerTitle.isNotBlank()&&offerValue.toIntOrNull()?.let{it in 1..100}==true,onClick={busy=true;scope.launch{runCatching{Api.createPersonalOffer(user,selected!!.id,client!!.optString("client_id"),offerTitle,offerDescription,offerValue.toInt(),offerStart,offerEnd)}.onSuccess{error="Персональное предложение создано";offerTitle="";offerDescription=""}.onFailure{error=it.message?:"Не удалось создать предложение"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Создать предложение")}
                 }
             }
         }
