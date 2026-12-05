@@ -200,7 +200,7 @@ import kotlinx.coroutines.launch
         }
     }
 }
-@Composable private fun AdminFeedbackItem(user:SynqrUser,item:org.json.JSONObject,onUpdated:()->Unit){
+@Composable private fun AdminFeedbackItem(user:SynqrUser,item:org.json.JSONObject,onUpdated:suspend ()->Unit){
     var reply by remember(item.optString("id")){mutableStateOf(item.optString("reply"))};var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
     SectionCard(item.optString("topic"),"${item.optString("user_name")} · ${item.optString("status")} · ${item.optString("created_at")}",Icons.Default.SupportAgent){}
     Text(item.optString("message"),color=Muted)
