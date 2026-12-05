@@ -145,7 +145,7 @@ import org.json.JSONObject
                     Text("SYNQR AI · анализ реальных данных",fontWeight=FontWeight.Bold,fontSize=20.sp,color=Ink)
                     Text("Записей: ${bookings.size} · завершено: ${done.size}",color=Muted)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        Surface(color=Color(0xFFEAF1FF),shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Column(Modifier.padding(12.dp)){Text("Загрузка",color=Muted,fontSize=11.sp);Text("${if(bookings.isEmpty())"—" else "${done.size*100/bookings.size}%"}",fontWeight=FontWeight.Black,color=Blue,fontSize=23.sp)}}
+                        Surface(color=Color(0xFFEAF1FF),shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Column(Modifier.padding(12.dp)){Text("Завершение",color=Muted,fontSize=11.sp);Text("${if(bookings.isEmpty())"—" else "${done.size*100/bookings.size}%"}",fontWeight=FontWeight.Black,color=Blue,fontSize=23.sp)}}
                         Surface(color=Color(0xFFE8FAF7),shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Column(Modifier.padding(12.dp)){Text("Стоимость услуг",color=Muted,fontSize=11.sp);Text("${revenue.toLong()} ₽",fontWeight=FontWeight.Black,color=Teal,fontSize=23.sp)}}
                     }
                     Text("Отмены: $cancelled · неявки: $noShows · уникальные клиенты: $unique · повторные: $repeat",color=Muted)
