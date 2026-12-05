@@ -1,8 +1,10 @@
-name: Build SYNQR Native Android\n# Trigger refreshed native build after expanded SYNCORE and account-management modules
+name: Build SYNQR Native Android
 on:
   push:
-    branches: [main]
-    paths: [".github/workflows/build-native-android.yml"]
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-native-android.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,8 +25,9 @@ jobs:
       - name: Smoke test live Supabase API
         env:
           SUPABASE_URL: https://bcneflgeixaplpogdsme.supabase.co
-          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjbmVmbGdlaXhhcGxwb2dkc21lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MzcyNDIsImV4cCI6MjExMTUxMzI0Mn0.qwFNAzowEleGZuKO9bxj2BSNxKpLzP8cnzuq6bXNx4A
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          test -n "$SUPABASE_ANON_KEY"
           response="$(curl --fail --silent --show-error -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" "$SUPABASE_URL/rest/v1/businesses?select=id&limit=1")"
           echo "$response" | jq -e 'type == "array"'
           curl --fail --silent --show-error -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" "$SUPABASE_URL/rest/v1/subscription_plans?select=plan&limit=1" | jq -e 'type == "array"'
