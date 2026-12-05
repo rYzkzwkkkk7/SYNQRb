@@ -139,3 +139,22 @@ import kotlinx.coroutines.launch
         }
     }
 }
+
+@Composable internal fun AdminScreen(user:SynqrUser?,nav:NavHostController)=Page{
+    BrandHeader(nav);Text("NEXUS · Модерация",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
+    if(user==null||user.role!="ADMIN"&&user.role!="OWNER"){Text("Нет доступа к административному разделу.",color=Muted)}
+    else{
+        var rows by remember{mutableStateOf<List<Biz>>(emptyList())};var error by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope= rememberCoroutineScope()
+        LaunchedEffect(user.id){runCatching{Api.pendingBusinesses(user)}.onSuccess{rows=it}.onFailure{error=it.message?:"Ошибка"}}
+        if(error.isNotBlank())Text(error,color=Color.Red)
+        if(rows.isEmpty()&&error.isBlank())Text("Заявок на модерацию нет.",color=Muted)
+        rows.forEach{b->
+            SectionCard(b.name,"${b.category} · ${b.city} · ${b.address}",Icons.Default.VerifiedUser){}
+            Text(b.description,color=Muted)
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                Button(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.moderateBusiness(user,b.id,true)}.onSuccess{rows=Api.pendingBusinesses(user)}.onFailure{error=it.message?:"Ошибка модерации"};busy=false}}){Text("Одобрить")}
+                OutlinedButton(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.moderateBusiness(user,b.id,false,"Отклонено администратором")}.onSuccess{rows=Api.pendingBusinesses(user)}.onFailure{error=it.message?:"Ошибка модерации"};busy=false}}){Text("Отклонить")}
+            }
+        }
+    }
+}
