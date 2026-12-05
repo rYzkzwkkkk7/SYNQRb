@@ -1,6 +1,4 @@
-import type { CapacitorConfig } from '@capacitor/cli';
-
-const config: CapacitorConfig = {
+const config = {
   appId: 'ru.synqr.app',
   appName: 'SYNQR',
   webDir: 'dist',
