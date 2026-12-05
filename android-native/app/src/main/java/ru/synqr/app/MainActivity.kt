@@ -225,6 +225,29 @@ internal object Api {
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
 
+
+    suspend fun uploadBusinessImage(context:Context,user:SynqrUser,businessId:String,uri:android.net.Uri,field:String):String{
+        require(field=="image_url"||field=="banner_url"){"Недопустимое поле изображения"}
+        val bytes=withContext(Dispatchers.IO){context.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:throw IllegalStateException("Не удалось прочитать изображение")}
+        require(bytes.isNotEmpty()&&bytes.size<=5*1024*1024){"Изображение должно быть не больше 5 МБ"}
+        val path="${user.id}/businesses/$businessId/${System.currentTimeMillis()}.jpg"
+        val response=withContext(Dispatchers.IO){
+            val c=URL("${BuildConfig.SUPABASE_URL}/storage/v1/object/media/$path").openConnection() as HttpURLConnection
+            c.requestMethod="POST";c.doOutput=true;c.connectTimeout=20000;c.readTimeout=30000
+            c.setRequestProperty("apikey",key);c.setRequestProperty("Authorization","Bearer ${user.token}")
+            c.setRequestProperty("Content-Type",context.contentResolver.getType(uri)?:"image/jpeg")
+            c.setRequestProperty("x-upsert","true")
+            c.outputStream.use{it.write(bytes)}
+            val code=c.responseCode
+            val body=(if(code in 200..299)c.inputStream else c.errorStream)?.bufferedReader()?.use{it.readText()}?:""
+            c.disconnect()
+            if(code !in 200..299)throw IllegalStateException(runCatching{JSONObject(body).optString("message")}.getOrDefault("Ошибка загрузки изображения ($code)"))
+            body
+        }
+        val publicUrl="${BuildConfig.SUPABASE_URL}/storage/v1/object/public/media/$path"
+        request("/rest/v1/businesses?id=eq.${enc(businessId)}","PATCH",user.token,JSONObject().put(field,publicUrl))
+        return publicUrl
+    }
     suspend fun updateBusiness(user:SynqrUser,businessId:String,name:String,description:String,address:String,city:String,phone:String){
         request("/rest/v1/businesses?id=eq.${enc(businessId)}","PATCH",user.token,JSONObject().put("name",name).put("description",description).put("address",address).put("city",city).put("phone",phone))
     }
