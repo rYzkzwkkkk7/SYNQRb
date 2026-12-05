@@ -82,7 +82,7 @@ export default function Admin({ db, save, user, sub, section, onSwitch, searchQu
     ['Клиент аккаунт', db.users.filter((x:any)=>x.role==='CLIENT').length.toLocaleString('ru-RU'), 'user', 'violet'],
     ['Админ аккаунт', db.users.filter((x:any)=>['ADMIN','OWNER'].includes(x.role)).length.toLocaleString('ru-RU'), 'crown', 'gold']
   ]
-  const visibleUsers = db.users.filter((u:any)=>(String(u.name||'')+' '+String(u.email||'')+' '+String(u.role||'')).toLowerCase().includes((accountQuery+' '+globalSearch).trim().toLowerCase())).slice(0,12)
+  const visibleUsers = db.users.filter((u:any)=>{const haystack=(String(u.name||'')+' '+String(u.email||'')+' '+String(u.role||'')).toLowerCase();return (!accountQuery||haystack.includes(accountQuery.toLowerCase()))&&(!globalSearch||haystack.includes(globalSearch))}).slice(0,12)
   const createdLabel = (value:any) => {
     if (!value) return '—'
     const date = new Date(value)
