@@ -587,5 +587,5 @@ function Home({ db, user, save, all, q }: any) {
       <Grid items={list.slice(0, 4)} />
       {ok.length > 2 && <><h2 className="text-xl font-black">Новые компании</h2><Grid items={ok.slice().reverse().slice(0, 2)} /></>}
     </>}
-  </>
+  </div>
 }
