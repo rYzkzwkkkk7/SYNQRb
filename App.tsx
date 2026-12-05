@@ -43,6 +43,10 @@ export default function App() {
   const [tg, setTg] = useState<any>(null)
   const [q, setQ] = useState('')
   const [navMoreOpen, setNavMoreOpen] = useState(false)
+  const [desktopProfileOpen, setDesktopProfileOpen] = useState(false)
+  const [desktopSnowSettingsOpen, setDesktopSnowSettingsOpen] = useState(false)
+  const [snowEnabled, setSnowEnabled] = useState(() => { try { return localStorage.getItem('synqr_snow_enabled') !== 'false' } catch { return true } })
+  const [snowLevel, setSnowLevel] = useState(() => { try { return Number(localStorage.getItem('synqr_snow_level') || '1') } catch { return 1 } })
   const [toast, setToast] = useState<number | null>(null)
   const [testMode, setTestMode] = useState('')
   const [nativeApp, setNativeApp] = useState(false)
@@ -53,6 +57,7 @@ export default function App() {
     setNativeApp(!!capacitor?.isNativePlatform?.())
   }, [])
   useEffect(() => { setNavMoreOpen(false) }, [r.join('/')])
+  useEffect(() => { try { localStorage.setItem('synqr_snow_enabled', String(snowEnabled)); localStorage.setItem('synqr_snow_level', String(snowLevel)) } catch {} }, [snowEnabled, snowLevel])
 
   const switchToTestAccount = async (role: 'CLIENT' | 'BUSINESS') => {
     if (!sb) return
@@ -216,7 +221,7 @@ export default function App() {
 
   return (
     <div className={"synqr-shell min-h-screen w-full " + (r[0] === "syncore" ? "pb-0" : "pb-28 md:pb-10") + (nativeApp ? " synqr-app-mode" : "")}>
-      <div className="synqr-snowfall" aria-hidden="true"><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✧</span><span>❄</span><span>·</span></div>
+      {snowEnabled && <div className="synqr-snowfall" aria-hidden="true" style={{ opacity: snowLevel === 0 ? 0.18 : snowLevel === 1 ? 0.38 : 0.62, "--snow-speed": snowLevel === 0 ? 1.45 : snowLevel === 1 ? 1 : 0.72 } as any}><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✧</span><span>❄</span><span>·</span></div>}
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
       {activeBlock && <div className="bg-red-100 text-red-800 text-sm px-4 py-2"><b>Аккаунт заблокирован.</b> {activeBlock.reason || 'Доступ к действиям временно ограничен.'} {activeBlock.until ? 'До ' + new Date(activeBlock.until).toLocaleDateString() + '.' : 'Блокировка бессрочная.'} Обратитесь в поддержку.</div>}
       {st.err && <div className="synqr-error-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="synqr-error-title"><section className="synqr-error-card"><img src="/qubi-error.svg" alt="QUBI с повреждённой антенной" className="mx-auto mb-2 h-32 w-36 object-contain" /><p className="text-[10px] font-black uppercase tracking-[.18em] text-brand">QUBI · SYSTEM ALERT</p><h2 id="synqr-error-title" className="mt-1 text-2xl font-black">Ой! Что-то пошло не так</h2><p className="mt-2 text-sm opacity-75">{st.err}</p><div className="mt-5 grid gap-2 sm:grid-cols-2"><button className="synqr-winter-primary" onClick={() => window.location.reload()}>Попробовать снова</button><a className="synqr-winter-secondary" href="#/support">Написать в поддержку</a></div></section></div>}
