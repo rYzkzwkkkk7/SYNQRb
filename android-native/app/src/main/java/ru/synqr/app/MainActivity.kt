@@ -47,9 +47,9 @@ import java.time.format.DateTimeFormatter
 
 internal val Blue = Color(0xFF155EEF)
 internal val Teal = Color(0xFF12B8A6)
-internal val Ink = Color(0xFFF4F8FF)
-internal val Muted = Color(0xFFA9BDD9)
-internal val Canvas = Color(0xFF020817)
+internal val Ink = Color(0xFF101828)
+internal val Muted = Color(0xFF526582)
+internal val Canvas = Color(0xFFF5F8FF)
 internal val Navy = Color(0xFF020B2B)
 
 data class SynqrUser(val id:String,val email:String,val token:String,val refresh:String,val name:String,val role:String)
@@ -470,10 +470,10 @@ class MainActivity : ComponentActivity() {
         ready=true
     }
     val nav= rememberNavController()
-    MaterialTheme(colorScheme=darkColorScheme(primary=Blue,secondary=Teal,background=Canvas,surface=Color(0xFF071837),onSurface=Ink,onBackground=Ink)){
+    MaterialTheme(colorScheme=lightColorScheme(primary=Blue,secondary=Teal,background=Canvas,surface=Color.White,onSurface=Ink,onBackground=Ink)){
         if(!ready){StartupSplash()}
         else Scaffold(containerColor=Canvas,bottomBar={
-            NavigationBar(containerColor=Color(0xFF071837)){
+            NavigationBar(containerColor=Color.White){
                 val current=nav.currentBackStackEntryAsState().value?.destination?.route
                 NavigationBarItem(selected=current=="home",onClick={nav.navigate("home"){launchSingleTop=true;popUpTo("home"){saveState=true};restoreState=true}},icon={Icon(Icons.Default.Home,null)},label={Text("Главная",fontSize=10.sp)})
                 NavigationBarItem(selected=current=="promo",onClick={nav.navigate("promo"){launchSingleTop=true;popUpTo("home"){saveState=true};restoreState=true}},icon={Icon(Icons.Default.Percent,null)},label={Text("Акции",fontSize=10.sp)})
