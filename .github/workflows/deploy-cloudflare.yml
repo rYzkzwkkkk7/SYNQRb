@@ -56,5 +56,11 @@ jobs:
           dig +time=5 +tries=1 A www.synqr.ru
           echo "=== HTTPS response: apex ==="
           curl -sSIL --max-time 20 https://synqr.ru/ || true
+          echo "=== Live index.html (cache-bypass query) ==="
+          curl -sS --max-time 20 -H 'Cache-Control: no-cache' "https://synqr.ru/?_deploy_probe=$(date +%s)" | head -c 5000 || true
+          echo
+          echo "=== Live service worker ==="
+          curl -sS --max-time 20 https://synqr.ru/sw.js | head -n 25 || true
+          echo
           echo "=== HTTPS response: www ==="
           curl -sSIL --max-time 20 https://www.synqr.ru/ || true
