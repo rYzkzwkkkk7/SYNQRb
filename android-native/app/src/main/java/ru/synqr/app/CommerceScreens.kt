@@ -124,3 +124,29 @@ import org.json.JSONObject
         Button(onClick={nav.navigate("support")},modifier=Modifier.fillMaxWidth()){Text("Связаться по тарифу")}
     }
 }
+
+@Composable internal fun PromotionManagerScreen(user:SynqrUser?,nav:NavHostController)=Page{
+    BrandHeader(nav);Text("Акции бизнеса",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
+    if(user==null){Text("Войдите, чтобы управлять акциями.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
+    else{
+        var businesses by remember{mutableStateOf<List<Biz>>(emptyList())};var selected by remember{mutableStateOf<Biz?>(null)};var rows by remember{mutableStateOf<List<JSONObject>>(emptyList())}
+        var title by remember{mutableStateOf("")};var description by remember{mutableStateOf("")};var kind by remember{mutableStateOf("percent")};var value by remember{mutableStateOf("10")};var starts by remember{mutableStateOf(java.time.LocalDate.now().toString())};var ends by remember{mutableStateOf(java.time.LocalDate.now().plusDays(30).toString())}
+        var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
+        LaunchedEffect(user.id){businesses=runCatching{Api.myBusinesses(user)}.getOrDefault(emptyList());selected=businesses.firstOrNull()}
+        LaunchedEffect(selected?.id){selected?.let{rows=runCatching{Api.myPromotions(user,it.id)}.getOrDefault(emptyList())}}
+        if(businesses.isEmpty())Text("Карточка бизнеса не найдена.",color=Muted)
+        if(businesses.size>1)businesses.forEach{FilterChip(selected=selected?.id==it.id,onClick={selected=it},label={Text(it.name)})}
+        Text("Создать акцию",fontWeight=FontWeight.Bold,color=Ink)
+        OutlinedTextField(title,{title=it},label={Text("Название акции")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(description,{description=it},label={Text("Описание")},modifier=Modifier.fillMaxWidth(),minLines=2)
+        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){FilterChip(selected=kind=="percent",onClick={kind="percent"},label={Text("Скидка %")});FilterChip(selected=kind=="fixed",onClick={kind="fixed"},label={Text("Скидка ₽")});FilterChip(selected=kind=="special",onClick={kind="special"},label={Text("Спецпредложение")})}
+        OutlinedTextField(value,{value=it.filter(Char::isDigit)},label={Text("Размер предложения")},modifier=Modifier.fillMaxWidth())
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(starts,{starts=it},label={Text("Начало")},modifier=Modifier.weight(1f));OutlinedTextField(ends,{ends=it},label={Text("Окончание")},modifier=Modifier.weight(1f))}
+        if(error.isNotBlank())Text(error,color=Color.Red)
+        Button(enabled=!busy&&selected!=null&&title.isNotBlank()&&(kind=="special"||value.toIntOrNull()?.let{it>0}==true),onClick={busy=true;scope.launch{runCatching{Api.createPromotion(user,selected!!.id,title,description,kind,value.toIntOrNull()?:0,starts,ends)}.onSuccess{rows=Api.myPromotions(user,selected!!.id);title="";description="";error=""}.onFailure{error=it.message?:"Не удалось создать акцию"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Опубликовать акцию")}
+        Text("Мои акции",fontWeight=FontWeight.Bold,fontSize=20.sp,color=Ink,modifier=Modifier.padding(top=16.dp))
+        rows.forEach{p->SectionCard(p.optString("title"),"${p.optString("kind")} · ${p.optInt("value")} · ${p.optString("starts_on")}—${p.optString("ends_on")} · ${p.optString("status")}",Icons.Default.LocalOffer){}
+            TextButton(onClick={scope.launch{runCatching{Api.updatePromotionStatus(user,p.optString("id"),if(p.optString("status")=="active")"paused" else "active")}.onSuccess{rows=Api.myPromotions(user,selected!!.id)}.onFailure{error=it.message?:"Ошибка"}}}){Text(if(p.optString("status")=="active")"Приостановить" else "Активировать")}
+        }
+    }
+}
