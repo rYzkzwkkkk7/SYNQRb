@@ -149,6 +149,19 @@ internal object Api {
     }
 
 
+
+    suspend fun favoriteBusinesses(user:SynqrUser):List<Biz>{
+        val a=JSONArray(request("/rest/v1/favorites?select=businesses(id,slug,name,description,address,city,business_categories(name))&user_id=eq.${enc(user.id)}",token=user.token))
+        return (0 until a.length()).mapNotNull{a.getJSONObject(it).optJSONObject("businesses")?.let{x->Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),"")}}
+    }
+    suspend fun toggleFavorite(user:SynqrUser,businessId:String){
+        val a=JSONArray(request("/rest/v1/favorites?select=business_id&user_id=eq.${enc(user.id)}&business_id=eq.${enc(businessId)}",token=user.token))
+        if(a.length()>0)request("/rest/v1/favorites?user_id=eq.${enc(user.id)}&business_id=eq.${enc(businessId)}","DELETE",user.token)
+        else request("/rest/v1/favorites","POST",user.token,JSONObject().put("user_id",user.id).put("business_id",businessId))
+    }
+    suspend fun updateProfile(user:SynqrUser,name:String,phone:String,city:String){
+        request("/rest/v1/profiles?id=eq.${enc(user.id)}","PATCH",user.token,JSONObject().put("full_name",name).put("phone",phone).put("city",city))
+    }
     suspend fun promotions():List<JSONObject>{
         val a=JSONArray(request("/rest/v1/promotions?select=id,title,description,kind,value,starts_on,ends_on,businesses(name)&status=eq.active&order=created_at.desc"))
         return (0 until a.length()).map{a.getJSONObject(it)}
