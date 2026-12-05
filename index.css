@@ -983,3 +983,7 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 :root[data-synqr-theme="light"] .synqr-guest-profile--premium .synqr-guest-benefits span{color:#10234A}
 :root[data-synqr-theme="light"] .synqr-guest-profile--premium .synqr-guest-register{color:#155EEF;border-color:rgba(21,94,239,.22);background:rgba(21,94,239,.05)}
 @media(max-width:420px){.synqr-guest-profile-top{align-items:flex-start}.synqr-guest-status{font-size:8px;padding:7px 8px}.synqr-guest-benefits{gap:6px}.synqr-guest-benefits>div{min-height:70px}.synqr-guest-benefits span{font-size:10px}.synqr-guest-actions{grid-template-columns:1fr}}
+
+/* The section title is now in the back-navigation row; avoid repeating it below. */
+.synqr-profile-subpage-header+div>h2:first-child,
+.synqr-profile-subpage-header+section>h2:first-child{display:none}
