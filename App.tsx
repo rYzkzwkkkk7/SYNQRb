@@ -568,9 +568,9 @@ function Home({ db, user, save, all, q }: any) {
   return <div className="synqr-home space-y-6">
     <section className="synqr-winter-banner relative overflow-hidden rounded-[30px] text-white p-6 md:p-10 min-h-[270px] md:min-h-[370px]">
       <div className="synqr-winter-banner-content relative z-10 max-w-[610px]">
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] md:text-xs font-bold tracking-[.14em] uppercase"><span className="h-1.5 w-1.5 rounded-full bg-[#7AF4E4]"/> SYNQR · зимний сезон</div>
-        <h1 className="mt-5 text-[30px] md:text-[52px] leading-[1.02] font-black tracking-tight">ЗИМА — ВРЕМЯ<br/><span className="text-[#9DEFFF]">НОВЫХ ВОЗМОЖНОСТЕЙ</span></h1>
-        <p className="mt-4 max-w-md text-white/85 text-sm md:text-base leading-relaxed">Один QR-код объединяет страницу бизнеса, услуги, запись и связь с клиентами.</p>
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] md:text-xs font-bold tracking-[.14em] uppercase"><span className="h-1.5 w-1.5 rounded-full bg-[#7AF4E4]"/> SYNQR · цифровая экосистема бизнеса</div>
+        <h1 className="mt-5 text-[30px] md:text-[52px] leading-[1.02] font-black tracking-tight">ОДИН QR-КОД<br/><span className="text-[#9DEFFF]">ЦЕЛАЯ ЭКОСИСТЕМА</span></h1>
+        <p className="mt-4 max-w-md text-white/85 text-sm md:text-base leading-relaxed">Одна ссылка объединяет страницу бизнеса, услуги, онлайн-запись и связь с клиентами.</p>
         <div className="mt-6 flex flex-wrap gap-3">{!user ? <><a href="#/auth/register" className="synqr-winter-primary">Зарегистрироваться</a><a href="#/auth/login" className="synqr-winter-secondary">Войти</a></> : <><a href="#/catalog" className="synqr-winter-primary">Открыть каталог</a><a href={user.role === 'BUSINESS' ? '#/cab' : '#/me'} className="synqr-winter-secondary">Мой профиль</a></>}</div>
       </div>
       <Qubi pose="qr" h={270} className="synqr-winter-mascot absolute right-3 md:right-10 bottom-0 floaty" />
