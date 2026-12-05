@@ -539,6 +539,21 @@ internal object Api {
     suspend fun adminDecideVerification(user:SynqrUser,id:String,approved:Boolean,reason:String){
         request("/rest/v1/rpc/admin_decide_verification","POST",user.token,JSONObject().put("p_id",id).put("p_ok",approved).put("p_reason",reason))
     }
+
+    suspend fun adminVerifications(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/verification_requests?select=id,business_id,link,status,reason,created_at,businesses(name,city,slug)&order=created_at.desc&limit=200",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun adminVerifiedBusinesses(user:SynqrUser):List<Biz>{
+        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,phone,image_url,banner_url,business_categories(name),status,open_time,close_time,days,timezone&verified=eq.true&order=name",token=user.token))
+        return (0 until a.length()).map{x->Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:x.optString("category"),x.optString("city"),x.optString("address"),x.optString("description"),x.optString("banner_url").ifBlank{x.optString("image_url")},x.optString("open_time","09:00"),x.optString("close_time","18:00"),listOf(1,2,3,4,5,6),x.optString("timezone","Europe/Moscow"),x.optString("phone"))}
+    }
+    suspend fun decideVerification(user:SynqrUser,id:String,approved:Boolean,reason:String=""){
+        request("/rest/v1/rpc/admin_decide_verification","POST",user.token,JSONObject().put("p_id",id).put("p_ok",approved).put("p_reason",reason))
+    }
+    suspend fun revokeVerification(user:SynqrUser,businessId:String,reason:String){
+        request("/rest/v1/rpc/admin_revoke_verification","POST",user.token,JSONObject().put("p_biz",businessId).put("p_reason",reason))
+    }
     suspend fun pendingBusinesses(user:SynqrUser):List<Biz>{
         val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,phone,image_url,banner_url,status,business_categories(name)&status=eq.pending&order=created_at.asc",token=user.token))
         return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("banner_url").ifBlank{x.optString("image_url")})}
