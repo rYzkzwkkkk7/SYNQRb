@@ -82,7 +82,12 @@ export default function Admin({ db, save, user, sub, section, onSwitch, searchQu
     ['Клиент аккаунт', db.users.filter((x:any)=>x.role==='CLIENT').length.toLocaleString('ru-RU'), 'user', 'violet'],
     ['Админ аккаунт', db.users.filter((x:any)=>['ADMIN','OWNER'].includes(x.role)).length.toLocaleString('ru-RU'), 'crown', 'gold']
   ]
-  const visibleUsers = db.users.filter((u:any)=>{const haystack=(String(u.name||'')+' '+String(u.email||'')+' '+String(u.role||'')).toLowerCase();return (!accountQuery||haystack.includes(accountQuery.toLowerCase()))&&(!globalSearch||haystack.includes(globalSearch))}).slice(0,12)
+  const visibleUsers = db.users.filter((u:any)=>(String(u.name||'')+' '+String(u.email||'')+' '+String(u.role||'')).toLowerCase().includes(accountQuery.toLowerCase())).slice(0,12)
+  const globalSearchResults = globalSearch ? [
+    ...db.users.filter((u:any)=>(String(u.name||'')+' '+String(u.email||'')+' '+String(u.role||'')).toLowerCase().includes(globalSearch)).map((u:any)=>({type:'Пользователь',name:u.name||'Без имени',detail:u.email||u.role,href:'#/admin/users/'+u.id})),
+    ...db.biz.filter((b:any)=>(String(b.name||'')+' '+String(b.slug||'')+' '+String(b.cat||'')+' '+String(b.city||'')).toLowerCase().includes(globalSearch)).map((b:any)=>({type:'Бизнес',name:b.name||'Без названия',detail:[b.cat,b.city].filter(Boolean).join(' · '),href:'#/admin/business'})),
+    ...db.bookings.filter((b:any)=>(String(b.clientName||'')+' '+String(b.svcName||'')+' '+String(b.date||'')+' '+String(b.time||'')).toLowerCase().includes(globalSearch)).map((b:any)=>({type:'Запись',name:b.svcName||'Запись',detail:[b.clientName,b.date,b.time].filter(Boolean).join(' · '),href:'#/admin/bookings'}))
+  ].slice(0,8) : []
   const createdLabel = (value:any) => {
     if (!value) return '—'
     const date = new Date(value)
@@ -93,6 +98,7 @@ export default function Admin({ db, save, user, sub, section, onSwitch, searchQu
       <div><div className="synqr-admin-eyebrow">SYNQR · CONTROL CENTER</div><h1>Панель управления</h1><p>Обзор системы и управление аккаунтами</p></div>
       <span className="synqr-admin-heading-mark"><Ico n="shield" s={23}/></span>
     </div>
+    {globalSearch&&<section className="synqr-admin-global-results"><div className="synqr-admin-global-results-title">Результаты поиска по системе <span>{globalSearchResults.length}</span></div>{globalSearchResults.length?globalSearchResults.map((item:any,i:number)=><a key={item.type+'-'+i} href={item.href}><span className="synqr-admin-global-result-type">{item.type}</span><b>{item.name}</b><small>{item.detail||'Открыть раздел'}</small><i>↗</i></a>):<p>По запросу ничего не найдено.</p>}</section>}
     <section className="synqr-admin-overview">
       <div className="synqr-admin-metrics">
         {metrics.map(([label,value,ico,tone])=><article key={label} className={'synqr-admin-metric-card tone-'+tone}>
