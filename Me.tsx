@@ -205,6 +205,7 @@ export default function Me({ db, save, user }: any) {
   const roleLabel = user.role === 'OWNER' ? 'Владелец платформы' : user.role === 'ADMIN' ? 'Администратор' : user.role === 'BUSINESS' ? 'Предприниматель' : 'Пользователь'
   const roleTone = user.role === 'OWNER' ? 'owner' : user.role === 'ADMIN' ? 'admin' : 'client'
   const goTab = (next: string) => setTab(next)
+  const tabTitles: Record<string, string> = { biz: 'Мои бизнесы', links: 'Активность', blocked: 'Заблокированные аккаунты', bk: 'Мои записи', fav: 'Избранное', reviews: 'Мои отзывы', nt: 'Уведомления' }
   return <div className="synqr-profile-page" data-theme={theme}>
     <div className="synqr-profile-inner">
       {tab === 'profile' && <header className="synqr-profile-header synqr-profile-header--home">
@@ -296,7 +297,7 @@ export default function Me({ db, save, user }: any) {
       </>}
 
       {tab !== 'profile' && <div className="synqr-profile-subpage-backdrop"><section className="synqr-profile-subpage" role="dialog" aria-modal="true">
-        <header className="synqr-profile-subpage-header"><button type="button" className="synqr-profile-round" aria-label="Назад в профиль" onClick={() => setTab('profile')}>←</button></header>
+        <header className="synqr-profile-subpage-header"><button type="button" className="synqr-profile-round" aria-label="Назад в профиль" onClick={() => setTab('profile')}>←</button><h1>{tabTitles[tab] || 'Раздел профиля'}</h1></header>
         {tab==='biz' && <div className="space-y-3"><h2>Мои бизнесы</h2>{myBusinesses.map((b:any)=><a key={b.id} href={'#/b/'+b.slug} className="synqr-subrow"><b>{b.name}</b><span>{b.city} · {b.cat}</span></a>)}{!myBusinesses.length&&<Empty t="Бизнесы пока не подключены."/>}</div>}
         {tab==='links' && <div className="space-y-3"><h2>Активность и связи</h2><p>История действий и связи доступны в NEXUS.</p><button className={blue} onClick={()=>location.hash='#/nexus'}>Открыть NEXUS</button></div>}
         {tab==='blocked' && <section className="space-y-3"><h2>Заблокированные аккаунты</h2><p>Скрытые люди и бизнесы не показываются в каталоге и не могут отправлять предложения NEXUS.</p>{(db.hiddenEntities||[]).length===0&&<p>Ты пока никого не блокировал.</p>}{(db.hiddenEntities||[]).map((x:any)=>{const person=(db.memberProfiles||[]).find((p:any)=>p.user_id===x.target_user_id);const business=db.biz.find((b:any)=>b.id===x.target_business_id);const label=person?(person.display_name||'@'+person.syname):business?.name||'Аккаунт';return <div key={x.id} className="synqr-subrow"><span><b>{label}</b><small>{person?'@'+person.syname:'Бизнес'}</small></span><button onClick={()=>unblockEntity(x.id)}>Разблокировать</button></div>})}</section>}
