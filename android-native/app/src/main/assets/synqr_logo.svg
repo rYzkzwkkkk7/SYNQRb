@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">SYNQR</title>
+  <defs>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#155EEF"/>
+      <stop offset="1" stop-color="#12D6D0"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="0.85">
+      <stop offset="0" stop-color="#69DDFE"/>
+      <stop offset=".48" stop-color="#064BFF"/>
+      <stop offset="1" stop-color="#27F1D8"/>
+    </linearGradient>
+  </defs>
+  <rect x="7" y="7" width="498" height="498" rx="112" fill="#020B2B" stroke="url(#frame)" stroke-width="5"/>
+  <g fill="none" stroke="url(#frame)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M174 139h-30a24 24 0 0 0-24 24v30"/>
+    <path d="M338 139h30a24 24 0 0 1 24 24v30"/>
+    <path d="M120 319v30a24 24 0 0 0 24 24h30"/>
+    <path d="M392 319v30a24 24 0 0 1-24 24h-30"/>
+  </g>
+  <path d="M350 143H239c-48 0-78 27-78 65 0 39 34 54 89 67l55 13c43 10 66 25 66 52 0 34-29 55-77 55H162"
+        fill="none" stroke="url(#mark)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
