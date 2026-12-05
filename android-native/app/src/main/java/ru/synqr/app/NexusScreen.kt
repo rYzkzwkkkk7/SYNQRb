@@ -100,6 +100,7 @@ import org.json.JSONObject
                     members.filter{it.optString("group_id")==gid}.forEach{m->
                         val biz=businesses.firstOrNull{it.id==m.optString("business_id")}?:mine.firstOrNull{it.id==m.optString("business_id")}
                         SectionCard(biz?.name?:"Бизнес",m.optString("status")+" · "+m.optString("role"),Icons.Default.Storefront){}
+                        if(owner&&m.optString("status")=="active")TextButton(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.removeGroupBusiness(user,m.optString("id"))}.onSuccess{refresh();message="Бизнес удалён из CLUSTER"}.onFailure{message=it.message?:"Ошибка"};busy=false}}){Text("Убрать из группы")}
                         if(owner&&m.optString("status")=="pending")Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                             Button(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.answerGroupBusiness(user,m.optString("id"),"active")}.onSuccess{refresh();message="Бизнес добавлен в CLUSTER"}.onFailure{message=it.message?:"Ошибка"};busy=false}}){Text("Принять")}
                             OutlinedButton(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.answerGroupBusiness(user,m.optString("id"),"declined")}.onSuccess{refresh()}.onFailure{message=it.message?:"Ошибка"};busy=false}}){Text("Отклонить")}
@@ -113,8 +114,9 @@ import org.json.JSONObject
                         OutlinedTextField(staffSyname,{staffSyname=it.lowercase().filter{ch->ch.isLetterOrDigit()||ch=='_'}.take(24)},label={Text("SYNAME сотрудника")},modifier=Modifier.fillMaxWidth())
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=staffRole=="manager",onClick={staffRole="manager"},label={Text("Менеджер")});FilterChip(selected=staffRole=="viewer",onClick={staffRole="viewer"},label={Text("Наблюдатель")})}
                         Button(enabled=!busy&&staffSyname.length>=3,onClick={busy=true;scope.launch{runCatching{Api.inviteGroupStaff(user,gid,staffSyname,staffRole)}.onSuccess{refresh();message="Приглашение в команду отправлено";staffSyname=""}.onFailure{message=it.message?:"Ошибка"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Пригласить участника")}
-                        staff.filter{it.optString("group_id")==gid}.forEach{s->SectionCard("@${s.optString("user_id").take(8)}",s.optString("role")+" · "+s.optString("status"),Icons.Default.Person){}
-                            if(s.optString("status")=="active")Row{FilterChip(selected=s.optString("role")=="manager",onClick={scope.launch{runCatching{Api.updateGroupStaffRole(user,s.optString("id"),"manager");refresh()}}},label={Text("Менеджер")});FilterChip(selected=s.optString("role")=="viewer",onClick={scope.launch{runCatching{Api.updateGroupStaffRole(user,s.optString("id"),"viewer");refresh()}}},label={Text("Наблюдатель")})}
+                        staff.filter{it.optString("group_id")==gid}.forEach{s->val person=directory.firstOrNull{it.optString("user_id")==s.optString("user_id")}
+                            SectionCard(person?.optString("display_name")?.ifBlank{ "@"+person.optString("syname") }?:"Участник",s.optString("role")+" · "+s.optString("status"),Icons.Default.Person){}
+                            if(s.optString("status")=="active")Row{FilterChip(selected=s.optString("role")=="manager",onClick={scope.launch{runCatching{Api.updateGroupStaffRole(user,s.optString("id"),"manager");refresh()}}},label={Text("Менеджер")});FilterChip(selected=s.optString("role")=="viewer",onClick={scope.launch{runCatching{Api.updateGroupStaffRole(user,s.optString("id"),"viewer");refresh()}}},label={Text("Наблюдатель")});TextButton(onClick={scope.launch{runCatching{Api.removeGroupStaff(user,s.optString("id"));refresh()}}}){Text("Удалить")}}
                         }
                     }
                 }
