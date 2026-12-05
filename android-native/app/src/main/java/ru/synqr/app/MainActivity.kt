@@ -39,6 +39,10 @@ import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 internal val Blue = Color(0xFF155EEF)
 internal val Teal = Color(0xFF12B8A6)
@@ -48,7 +52,7 @@ internal val Canvas = Color(0xFF020817)
 internal val Navy = Color(0xFF020B2B)
 
 data class SynqrUser(val id:String,val email:String,val token:String,val refresh:String,val name:String,val role:String)
-data class Biz(val id:String,val slug:String,val name:String,val category:String,val city:String,val address:String,val description:String,val image:String)
+data class Biz(val id:String,val slug:String,val name:String,val category:String,val city:String,val address:String,val description:String,val image:String,val open:String="09:00",val close:String="18:00",val days:List<Int> = listOf(1,2,3,4,5,6),val timezone:String="Europe/Moscow")
 data class Service(val id:String,val businessId:String,val name:String,val price:Int,val duration:Int,val description:String)
 class TwoFactorRequired(val challengeId:String):IllegalStateException("Код подтверждения отправлен в Telegram.")
 
@@ -114,26 +118,41 @@ internal object Api {
     }
     suspend fun businesses(query:String=""):List<Biz>{
         val filter=if(query.isBlank())"" else "&or=(name.ilike.*${enc(query)}*,city.ilike.*${enc(query)}*,description.ilike.*${enc(query)}*)"
-        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,business_categories(name)&status=eq.approved&order=created_at.desc$filter"))
-        return (0 until a.length()).map{val x=a.getJSONObject(it);val cat=x.optJSONObject("business_categories")?.optString("name")?:"";Biz(x.getString("id"),x.optString("slug"),x.optString("name"),cat,x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"))}
+        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,open_time,close_time,days,timezone,business_categories(name)&status=eq.approved&order=created_at.desc$filter"))
+        return (0 until a.length()).map{val x=a.getJSONObject(it);val cat=x.optJSONObject("business_categories")?.optString("name")?:"";Biz(x.getString("id"),x.optString("slug"),x.optString("name"),cat,x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"),x.optString("open_time","09:00"),x.optString("close_time","18:00"),(0 until (x.optJSONArray("days")?.length()?:0)).map{idx->x.getJSONArray("days").optInt(idx)}.ifEmpty{listOf(1,2,3,4,5,6)},x.optString("timezone","Europe/Moscow"))}
     }
     suspend fun services(bid:String):List<Service>{
         val a=JSONArray(request("/rest/v1/services?select=id,business_id,name,price_rub,duration_min,description&business_id=eq.${enc(bid)}&is_active=eq.true&order=name"))
         return (0 until a.length()).map{val x=a.getJSONObject(it);Service(x.getString("id"),x.getString("business_id"),x.getString("name"),x.optInt("price_rub"),x.optInt("duration_min"),x.optString("description"))}
+    }
+    suspend fun availableTimes(b:Biz,s:Service,date:String):List<String>{
+        val zone=ZoneId.of(b.timezone);val day=LocalDate.parse(date);val weekday=day.dayOfWeek.value
+        if(!b.days.contains(weekday))return emptyList()
+        val from=day.atStartOfDay(zone).toInstant().minusSeconds(3600).toString()
+        val until=day.plusDays(1).atStartOfDay(zone).toInstant().plusSeconds(3600).toString()
+        val busy=JSONArray(request("/rest/v1/public_busy_slots?select=starts_at,ends_at&business_id=eq.${enc(b.id)}&starts_at=lt.${enc(until)}&ends_at=gt.${enc(from)}"))
+        val ranges=(0 until busy.length()).map{val x=busy.getJSONObject(it);java.time.Instant.parse(x.getString("starts_at")) to java.time.Instant.parse(x.getString("ends_at"))}
+        var cursor=LocalTime.parse(b.open);val close=LocalTime.parse(b.close);val result=mutableListOf<String>()
+        while(!cursor.plusMinutes(s.duration.toLong()).isAfter(close)){
+            val start=day.atTime(cursor).atZone(zone).toInstant();val end=start.plusSeconds(s.duration*60L)
+            if(ranges.none{(a,z)->start.isBefore(z)&&end.isAfter(a)})result.add(cursor.toString().take(5))
+            cursor=cursor.plusMinutes(15)
+        }
+        return result
     }
     suspend fun bookings(user:SynqrUser):List<JSONObject>{
         val a=JSONArray(request("/rest/v1/bookings?select=id,starts_at,status,svc_name,price_rub,duration_min,client_name,client_id,businesses(name)&client_id=eq.${enc(user.id)}&order=starts_at.desc",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
     suspend fun createBooking(user:SynqrUser,b:Biz,s:Service,date:String,time:String,clientName:String,phone:String){
-        val iso=SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",Locale.US).parse("${date}T${time}:00+03:00")!!
-        val end=Date(iso.time+s.duration*60000L)
-        val f=SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",Locale.US)
-        val body=JSONObject().put("business_id",b.id).put("service_id",s.id).put("client_id",user.id).put("starts_at",f.format(iso)).put("ends_at",f.format(end)).put("status","pending").put("svc_name",s.name).put("price_rub",s.price).put("duration_min",s.duration).put("client_name",clientName).put("client_phone",phone)
+        val zone=ZoneId.of(b.timezone)
+        val start=LocalDate.parse(date).atTime(LocalTime.parse(time)).atZone(zone)
+        val end=start.plusMinutes(s.duration.toLong())
+        val body=JSONObject().put("business_id",b.id).put("service_id",s.id).put("client_id",user.id).put("starts_at",start.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)).put("ends_at",end.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)).put("status","pending").put("svc_name",s.name).put("price_rub",s.price).put("duration_min",s.duration).put("client_name",clientName).put("client_phone",phone)
         request("/rest/v1/bookings","POST",user.token,body)
     }
     suspend fun myBusinesses(user:SynqrUser):List<Biz>{
-        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,business_categories(name)&owner_id=eq.${enc(user.id)}&order=created_at.desc",token=user.token))
+        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,open_time,close_time,days,timezone,business_categories(name)&owner_id=eq.${enc(user.id)}&order=created_at.desc",token=user.token))
         return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"))}
     }
 
