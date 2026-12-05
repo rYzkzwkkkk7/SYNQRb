@@ -148,7 +148,7 @@ internal object Api {
         return result
     }
     suspend fun bookings(user:SynqrUser):List<JSONObject>{
-        val a=JSONArray(request("/rest/v1/bookings?select=id,starts_at,status,svc_name,price_rub,duration_min,client_name,client_id,businesses(name)&client_id=eq.${enc(user.id)}&order=starts_at.desc",token=user.token))
+        val a=JSONArray(request("/rest/v1/bookings?select=id,business_id,starts_at,status,svc_name,price_rub,duration_min,client_name,client_id,businesses(name)&client_id=eq.${enc(user.id)}&order=starts_at.desc",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
     suspend fun createBooking(user:SynqrUser,b:Biz,s:Service,date:String,time:String,clientName:String,phone:String,employeeId:String?=null,employeeName:String=""){
