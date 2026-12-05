@@ -155,20 +155,57 @@ import kotlinx.coroutines.launch
 }
 
 @Composable internal fun AdminScreen(user:SynqrUser?,nav:NavHostController)=Page{
-    BrandHeader(nav);Text("NEXUS · Модерация",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
+    BrandHeader(nav);Text("NEXUS · CONTROL CENTER",fontSize=24.sp,fontWeight=FontWeight.Black,color=Ink)
     if(user==null||user.role!="ADMIN"&&user.role!="OWNER"){Text("Нет доступа к административному разделу.",color=Muted)}
     else{
-        var rows by remember{mutableStateOf<List<Biz>>(emptyList())};var error by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope= rememberCoroutineScope()
-        LaunchedEffect(user.id){runCatching{Api.pendingBusinesses(user)}.onSuccess{rows=it}.onFailure{error=it.message?:"Ошибка"}}
+        var tab by remember{mutableIntStateOf(0)}
+        var pending by remember{mutableStateOf<List<Biz>>(emptyList())};var users by remember{mutableStateOf<List<org.json.JSONObject>>(emptyList())};var feedback by remember{mutableStateOf<List<org.json.JSONObject>>(emptyList())};var plans by remember{mutableStateOf<List<org.json.JSONObject>>(emptyList())};var businesses by remember{mutableStateOf<List<Biz>>(emptyList())}
+        var error by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var selectedPlan by remember{mutableStateOf("FREE")};val scope= rememberCoroutineScope()
+        LaunchedEffect(user.id){runCatching{pending=Api.pendingBusinesses(user);users=Api.adminUsers(user);feedback=Api.adminFeedback(user);plans=Api.subscriptionPlans();businesses=Api.myBusinesses(user)+Api.businesses()}.onFailure{error=it.message?:"Ошибка загрузки панели"}}
+        Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Модерация","Пользователи","Поддержка","Тарифы").forEachIndexed{i,label->FilterChip(selected=tab==i,onClick={tab=i},label={Text(label,fontSize=11.sp)})}}
         if(error.isNotBlank())Text(error,color=Color.Red)
-        if(rows.isEmpty()&&error.isBlank())Text("Заявок на модерацию нет.",color=Muted)
-        rows.forEach{b->
-            SectionCard(b.name,"${b.category} · ${b.city} · ${b.address}",Icons.Default.VerifiedUser){}
-            Text(b.description,color=Muted)
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                Button(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.moderateBusiness(user,b.id,true)}.onSuccess{rows=Api.pendingBusinesses(user)}.onFailure{error=it.message?:"Ошибка модерации"};busy=false}}){Text("Одобрить")}
-                OutlinedButton(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.moderateBusiness(user,b.id,false,"Отклонено администратором")}.onSuccess{rows=Api.pendingBusinesses(user)}.onFailure{error=it.message?:"Ошибка модерации"};busy=false}}){Text("Отклонить")}
+        when(tab){
+            0->{
+                Text("Новые карточки бизнеса: ${pending.size}",fontWeight=FontWeight.Bold,color=Ink)
+                if(pending.isEmpty())Text("Заявок на модерацию нет.",color=Muted)
+                pending.forEach{b->
+                    SectionCard(b.name,"${b.category} · ${b.city} · ${b.address}",Icons.Default.Storefront){}
+                    Text(b.description,color=Muted)
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        Button(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.moderateBusiness(user,b.id,true)}.onSuccess{pending=Api.pendingBusinesses(user)}.onFailure{error=it.message?:"Ошибка модерации"};busy=false}}){Text("Одобрить")}
+                        OutlinedButton(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.moderateBusiness(user,b.id,false,"Отклонено администратором")}.onSuccess{pending=Api.pendingBusinesses(user)}.onFailure{error=it.message?:"Ошибка модерации"};busy=false}}){Text("Отклонить")}
+                    }
+                }
+            }
+            1->{
+                Text("Пользователи платформы: ${users.size}",fontWeight=FontWeight.Bold,color=Ink)
+                users.forEach{u->
+                    SectionCard(u.optString("full_name","Пользователь"),"${u.optString("email")} · ${u.optString("role")}",Icons.Default.Person){}
+                    OutlinedButton(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.adminBlockUser(user,u.optString("id"),"Временная блокировка из SYNQR Android",7)}.onSuccess{error="Пользователь заблокирован на 7 дней"}.onFailure{error=it.message?:"Не удалось заблокировать"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Заблокировать на 7 дней")}
+                }
+            }
+            2->{
+                Text("Обращения пользователей: ${feedback.size}",fontWeight=FontWeight.Bold,color=Ink)
+                feedback.forEach{f->AdminFeedbackItem(user,f){feedback=Api.adminFeedback(user)}}
+            }
+            3->{
+                Text("Тарифные планы",fontWeight=FontWeight.Bold,color=Ink)
+                plans.forEach{p->SectionCard(p.optString("plan"),"${p.optInt("price_rub")} ₽ · услуг: ${p.optInt("max_services")} · сотрудников: ${p.optInt("max_employees")} · акции: ${p.optInt("max_promos")}",Icons.Default.WorkspacePremium){}}
+                Text("Назначить тариф бизнесу",fontWeight=FontWeight.Bold,color=Ink)
+                Box{OutlinedButton(onClick={tab=3},modifier=Modifier.fillMaxWidth()){Text("Выбранный тариф: $selectedPlan")};DropdownMenu(expanded=false,onDismissRequest={}){}}
+                plans.forEach{p->FilterChip(selected=selectedPlan==p.optString("plan"),onClick={selectedPlan=p.optString("plan")},label={Text(p.optString("plan"))})}
+                businesses.distinctBy{it.id}.forEach{b->SectionCard(b.name,b.city,Icons.Default.Storefront){}
+                    Button(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.adminSetPlan(user,b.id,selectedPlan,30)}.onSuccess{error="Тариф $selectedPlan назначен на 30 дней"}.onFailure{error=it.message?:"Не удалось изменить тариф"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Назначить $selectedPlan")}
+                }
             }
         }
     }
+}
+@Composable private fun AdminFeedbackItem(user:SynqrUser,item:org.json.JSONObject,onUpdated:()->Unit){
+    var reply by remember(item.optString("id")){mutableStateOf(item.optString("reply"))};var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
+    SectionCard(item.optString("topic"),"${item.optString("user_name")} · ${item.optString("status")} · ${item.optString("created_at")}",Icons.Default.SupportAgent){}
+    Text(item.optString("message"),color=Muted)
+    OutlinedTextField(reply,{reply=it},label={Text("Ответ пользователю")},modifier=Modifier.fillMaxWidth(),minLines=2)
+    if(message.isNotBlank())Text(message,color=Teal)
+    Button(enabled=!busy&&reply.isNotBlank(),onClick={busy=true;scope.launch{runCatching{Api.adminReplyFeedback(user,item.optString("id"),reply)}.onSuccess{message="Ответ сохранён";onUpdated()}.onFailure{message=it.message?:"Ошибка"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Отправить ответ")}
 }
