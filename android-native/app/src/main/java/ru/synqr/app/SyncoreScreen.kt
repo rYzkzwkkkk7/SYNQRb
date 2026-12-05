@@ -30,7 +30,8 @@ import org.json.JSONObject
         val scope= rememberCoroutineScope()
         LaunchedEffect(user.id){runCatching{Api.myBusinesses(user)}.onSuccess{businesses=it;selected=it.firstOrNull()}.onFailure{error=it.message?:"Ошибка"};loading=false}
         LaunchedEffect(selected?.id){val b=selected;if(b!=null){
-            tasks=runCatching{Api.syncoreRows(user,b.id,"syncore_tasks")}.getOrDefault(emptyList())\n            bookings=runCatching{Api.ownerBookings(user,b.id)}.getOrDefault(emptyList())
+            tasks=runCatching{Api.syncoreRows(user,b.id,"syncore_tasks")}.getOrDefault(emptyList())
+            bookings=runCatching{Api.ownerBookings(user,b.id)}.getOrDefault(emptyList())
             finance=runCatching{Api.syncoreRows(user,b.id,"syncore_finance_entries")}.getOrDefault(emptyList())
             inventory=runCatching{Api.syncoreRows(user,b.id,"syncore_inventory_items")}.getOrDefault(emptyList())
             employees=runCatching{Api.syncoreRows(user,b.id,"employees")}.getOrDefault(emptyList());shifts=runCatching{Api.syncoreRows(user,b.id,"syncore_shift_days")}.getOrDefault(emptyList());budgets=runCatching{Api.syncoreRows(user,b.id,"syncore_budgets")}.getOrDefault(emptyList());debts=runCatching{Api.syncoreRows(user,b.id,"syncore_debts")}.getOrDefault(emptyList());payrollPeriods=runCatching{Api.syncoreRows(user,b.id,"syncore_payroll_periods")}.getOrDefault(emptyList());payrollItems=runCatching{Api.syncoreRows(user,b.id,"syncore_payroll_items")}.getOrDefault(emptyList());selectedPeriodId=payrollPeriods.firstOrNull()?.optString("id")?:""
