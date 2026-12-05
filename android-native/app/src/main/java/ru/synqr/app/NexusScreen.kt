@@ -46,7 +46,7 @@ import org.json.JSONObject
         when(tab){
             0->{
                 OutlinedTextField(search,{search=it},label={Text("Поиск по SYNAME и имени")},modifier=Modifier.fillMaxWidth())
-                directory.filter{it.optString("syname").contains(search,true)||it.optString("display_name").contains(search,true)}.forEach{m->SectionCard(m.optString("display_name"),"@${m.optString("syname")} · ${m.optString("bio")}",Icons.Default.AccountCircle){}}
+                directory.filter{it.optString("syname").contains(search,true)||it.optString("display_name").contains(search,true)}.forEach{m->SectionCard(m.optString("display_name"),"@${m.optString("syname")} · ${m.optString("bio")}",Icons.Default.AccountCircle){nav.navigate("member/${m.optString("syname")}")}}
             }
             1->{
                 Text("Каталог компаний",fontWeight=FontWeight.Bold,color=Ink)
