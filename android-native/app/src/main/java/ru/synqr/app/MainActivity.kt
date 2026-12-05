@@ -48,7 +48,7 @@ data class SynqrUser(val id:String,val email:String,val token:String,val refresh
 data class Biz(val id:String,val slug:String,val name:String,val category:String,val city:String,val address:String,val description:String,val image:String)
 data class Service(val id:String,val businessId:String,val name:String,val price:Int,val duration:Int,val description:String)
 
-private object Api {
+internal object Api {
     private const val base = BuildConfig.SUPABASE_URL
     private const val key = BuildConfig.SUPABASE_ANON_KEY
     private fun connection(path:String, method:String, token:String?=null, body:String?=null): HttpURLConnection {
@@ -181,3 +181,17 @@ class MainActivity : ComponentActivity() {
                         drawLine(Color.Cyan,Offset(0f,y),Offset(size.width,y),strokeWidth=4.dp.toPx())
                         drawLine(Color.Cyan.copy(alpha=.22f),Offset(0f,y-18.dp.toPx()),Offset(size.width,y-18.dp.toPx()),strokeWidth=14.dp.toPx())
                     }
+
+                }else{LogoMark(150)}
+            }
+            Spacer(Modifier.height(24.dp))
+            Text("SYNQR",fontSize=34.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp,color=Color.White)
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.width(186.dp).height(3.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(.12f))){
+                Box(Modifier.fillMaxHeight().fillMaxWidth(reveal.value).background(Brush.horizontalGradient(listOf(Blue,Color.Cyan))))
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("ВОЗМОЖНОСТИ",fontSize=11.sp,letterSpacing=5.sp,color=Color.White.copy(alpha=.78f))
+        }
+    }
+}
