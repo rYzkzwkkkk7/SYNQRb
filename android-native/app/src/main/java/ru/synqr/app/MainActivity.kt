@@ -349,6 +349,18 @@ internal object Api {
     }
 
 
+
+    suspend fun publicMember(syname:String):JSONObject{
+        val a=JSONArray(request("/rest/v1/member_profiles?select=user_id,syname,display_name,bio,avatar_url,cover_url,visibility,is_frozen,frozen_until&syname=eq.${enc(syname)}&limit=1"))
+        return if(a.length()>0)a.getJSONObject(0) else JSONObject()
+    }
+    suspend fun publicMemberBusinesses(userId:String):List<Biz>{
+        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,phone,image_url,banner_url,business_categories(name),status,open_time,close_time,days,timezone&owner_id=eq.${enc(userId)}&status=eq.approved&order=created_at.desc"))
+        return (0 until a.length()).map{x->
+            val cat=x.optJSONObject("business_categories")?.optString("name")?:x.optString("category")
+            Biz(x.getString("id"),x.optString("slug"),x.optString("name"),cat,x.optString("city"),x.optString("address"),x.optString("description"),x.optString("banner_url").ifBlank{x.optString("image_url")},x.optString("open_time","09:00"),x.optString("close_time","18:00"),listOf(1,2,3,4,5,6),x.optString("timezone","Europe/Moscow"),x.optString("phone"))
+        }
+    }
     suspend fun nexusDirectory():List<JSONObject>{
         val a=JSONArray(request("/rest/v1/member_profiles?select=user_id,syname,display_name,bio,avatar_url,visibility&visibility=eq.public&is_frozen=eq.false&order=syname.asc&limit=100"))
         return (0 until a.length()).map{a.getJSONObject(it)}
