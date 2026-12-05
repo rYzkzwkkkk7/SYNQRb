@@ -251,6 +251,35 @@ internal object Api {
     suspend fun sendFeedback(user:SynqrUser,topic:String,message:String){
         request("/rest/v1/feedback","POST",user.token,JSONObject().put("user_id",user.id).put("user_name",user.name).put("type","question").put("topic",topic).put("message",message).put("status","new"))
     }
+
+    suspend fun adminUsers(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/profiles?select=id,full_name,email,role,created_at&order=created_at.desc&limit=200",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun adminFeedback(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/feedback?select=id,user_name,topic,message,status,reply,created_at&order=created_at.desc&limit=200",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun adminReplyFeedback(user:SynqrUser,id:String,reply:String){
+        request("/rest/v1/feedback?id=eq.${enc(id)}","PATCH",user.token,JSONObject().put("reply",reply).put("status","answered"))
+    }
+    suspend fun adminBlockUser(user:SynqrUser,target:String,reason:String,days:Int?){
+        val body=JSONObject().put("p_user",target).put("p_reason",reason);if(days!=null)body.put("p_days",days)
+        request("/rest/v1/rpc/admin_block_user","POST",user.token,body)
+    }
+    suspend fun adminUnblockUser(user:SynqrUser,target:String){
+        request("/rest/v1/rpc/admin_unblock_user","POST",user.token,JSONObject().put("p_user",target))
+    }
+    suspend fun adminAdjustSynqre(user:SynqrUser,target:String,amount:Int,reason:String){
+        request("/rest/v1/rpc/admin_adjust_synqre","POST",user.token,JSONObject().put("p_user",target).put("p_amount",amount).put("p_reason",reason))
+    }
+    suspend fun subscriptionPlans():List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/subscription_plans?select=plan,price_rub,max_services,max_employees,max_promos,features,active&active=eq.true&order=price_rub.asc"))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun adminSetPlan(user:SynqrUser,businessId:String,plan:String,days:Int){
+        request("/rest/v1/rpc/admin_set_plan","POST",user.token,JSONObject().put("p_biz",businessId).put("p_plan",plan).put("p_days",days))
+    }
     suspend fun pendingBusinesses(user:SynqrUser):List<Biz>{
         val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,business_categories(name)&status=eq.pending&order=created_at.asc",token=user.token))
         return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"))}
