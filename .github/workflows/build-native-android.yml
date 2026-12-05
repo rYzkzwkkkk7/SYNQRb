@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feat/native-android-kotlin
+          ref: feat/native-android-full-app
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
