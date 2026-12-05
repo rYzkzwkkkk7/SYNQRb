@@ -215,6 +215,15 @@ internal object Api {
         else request("/rest/v1/business_loyalty_settings","POST",user.token,row)
     }
 
+
+    suspend fun clientLoyaltyTransactions(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/business_loyalty_transactions?select=id,business_id,amount_points,kind,reason,created_at,businesses(name)&client_id=eq.${enc(user.id)}&order=created_at.desc&limit=300",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun clientOffers(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/business_personal_offers?select=id,title,description,kind,value,code,starts_on,ends_on,businesses(name)&client_id=eq.${enc(user.id)}&status=eq.active&order=created_at.desc&limit=100",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
     suspend fun loyaltyTransactions(user:SynqrUser,businessId:String):List<JSONObject>{
         val a=JSONArray(request("/rest/v1/business_loyalty_transactions?select=id,client_id,amount_points,kind,booking_id,reason,created_at&business_id=eq.${enc(businessId)}&order=created_at.desc&limit=500",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
