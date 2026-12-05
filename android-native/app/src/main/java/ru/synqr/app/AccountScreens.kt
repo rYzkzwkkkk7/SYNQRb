@@ -192,7 +192,6 @@ import kotlinx.coroutines.launch
                 Text("Тарифные планы",fontWeight=FontWeight.Bold,color=Ink)
                 plans.forEach{p->SectionCard(p.optString("plan"),"${p.optInt("price_rub")} ₽ · услуг: ${p.optInt("max_services")} · сотрудников: ${p.optInt("max_employees")} · акции: ${p.optInt("max_promos")}",Icons.Default.WorkspacePremium){}}
                 Text("Назначить тариф бизнесу",fontWeight=FontWeight.Bold,color=Ink)
-                Box{OutlinedButton(onClick={tab=3},modifier=Modifier.fillMaxWidth()){Text("Выбранный тариф: $selectedPlan")};DropdownMenu(expanded=false,onDismissRequest={}){}}
                 plans.forEach{p->FilterChip(selected=selectedPlan==p.optString("plan"),onClick={selectedPlan=p.optString("plan")},label={Text(p.optString("plan"))})}
                 businesses.distinctBy{it.id}.forEach{b->SectionCard(b.name,b.city,Icons.Default.Storefront){}
                     Button(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.adminSetPlan(user,b.id,selectedPlan,30)}.onSuccess{error="Тариф $selectedPlan назначен на 30 дней"}.onFailure{error=it.message?:"Не удалось изменить тариф"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Назначить $selectedPlan")}
