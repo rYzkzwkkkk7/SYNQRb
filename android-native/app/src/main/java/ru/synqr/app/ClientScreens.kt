@@ -36,7 +36,7 @@ import java.util.Locale
             moveTo(120*sx,319*sy);lineTo(120*sx,349*sy);quadraticTo(120*sx,373*sy,144*sx,373*sy);lineTo(174*sx,373*sy)
             moveTo(392*sx,319*sy);lineTo(392*sx,349*sy);quadraticTo(392*sx,373*sy,368*sx,373*sy);lineTo(338*sx,373*sy)
         }
-        drawPath(corners,frame,style=Stroke(17*sx,cap=StrokeCap.Round,join=PathJoin.Round))
+        drawPath(corners,frame,style=Stroke(17*sx,cap=StrokeCap.Round,join=StrokeJoin.Round))
         val mark=Path().apply{
             moveTo(350*sx,143*sy);lineTo(239*sx,143*sy)
             cubicTo(191*sx,143*sy,161*sx,170*sy,161*sx,208*sy)
@@ -46,7 +46,7 @@ import java.util.Locale
             cubicTo(371*sx,374*sy,342*sx,395*sy,294*sx,395*sy)
             lineTo(162*sx,395*sy)
         }
-        drawPath(mark,Brush.linearGradient(listOf(Color(0xFF69DDFE),Color(0xFF064BFF),Color(0xFF27F1D8))),style=Stroke(58*sx,cap=StrokeCap.Round,join=PathJoin.Round))
+        drawPath(mark,Brush.linearGradient(listOf(Color(0xFF69DDFE),Color(0xFF064BFF),Color(0xFF27F1D8))),style=Stroke(58*sx,cap=StrokeCap.Round,join=StrokeJoin.Round))
     }
 }
 @Composable internal fun BrandHeader(nav:NavHostController?=null){
