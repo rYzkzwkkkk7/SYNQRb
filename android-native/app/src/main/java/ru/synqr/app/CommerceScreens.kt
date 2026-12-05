@@ -2,6 +2,8 @@ package ru.synqr.app
 
 import android.content.Intent
 import androidx.compose.foundation.Canvas
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +35,7 @@ import org.json.JSONObject
     rows.forEach{p->
         Surface(color=Color(0xFF071837),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth().padding(bottom=12.dp)){
             Column(Modifier.padding(18.dp)){
+                if(p.optString("image_url").isNotBlank())AsyncImage(model=p.optString("image_url"),contentDescription=p.optString("title"),contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().height(150.dp))
                 Text(p.optJSONObject("businesses")?.optString("name")?:"SYNQR",color=Teal,fontSize=11.sp,fontWeight=FontWeight.Bold)
                 Text(p.optString("title"),color=Ink,fontSize=19.sp,fontWeight=FontWeight.Bold)
                 Text(p.optString("description"),color=Muted)
