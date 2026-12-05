@@ -606,6 +606,7 @@ class MainActivity : ComponentActivity() {
                 composable("support"){SupportScreen(user,nav)}
                 composable("syncore"){SyncoreScreen(user,nav)}
                 composable("nexus"){NexusScreen(user,nav)}
+                composable("member/{syname}"){entry->PublicMemberScreen(entry.arguments?.getString("syname").orEmpty(),nav)}
                 composable("subscription"){SubscriptionScreen(user,nav)}
                 composable("crm"){CrmScreen(user,nav)}
                 composable("loyalty"){LoyaltyScreen(user,nav)}
