@@ -1,4 +1,4 @@
-name: Build SYNQR Native Android\n# Trigger refreshed native build after native CRM, security, and booking modules
+name: Build SYNQR Native Android\n# Trigger refreshed native build after expanded SYNCORE and account-management modules
 on:
   push:
     branches: [main]
