@@ -418,6 +418,21 @@ internal object Api {
     suspend fun adminSetPlan(user:SynqrUser,businessId:String,plan:String,days:Int){
         request("/rest/v1/rpc/admin_set_plan","POST",user.token,JSONObject().put("p_biz",businessId).put("p_plan",plan).put("p_days",days))
     }
+
+    suspend fun verificationRequest(user:SynqrUser,businessId:String):JSONObject{
+        val a=JSONArray(request("/rest/v1/verification_requests?select=id,link,status,reason,created_at&business_id=eq.${enc(businessId)}&order=created_at.desc&limit=1",token=user.token))
+        return if(a.length()>0)a.getJSONObject(0) else JSONObject()
+    }
+    suspend fun requestVerification(user:SynqrUser,businessId:String,link:String){
+        request("/rest/v1/verification_requests","POST",user.token,JSONObject().put("business_id",businessId).put("link",link).put("status","pending"))
+    }
+    suspend fun adminVerificationRequests(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/verification_requests?select=id,business_id,link,status,reason,created_at,businesses(name)&status=eq.pending&order=created_at.asc",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun adminDecideVerification(user:SynqrUser,id:String,approved:Boolean,reason:String){
+        request("/rest/v1/rpc/admin_decide_verification","POST",user.token,JSONObject().put("p_id",id).put("p_ok",approved).put("p_reason",reason))
+    }
     suspend fun pendingBusinesses(user:SynqrUser):List<Biz>{
         val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,phone,image_url,banner_url,status,business_categories(name)&status=eq.pending&order=created_at.asc",token=user.token))
         return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("banner_url").ifBlank{x.optString("image_url")})}
