@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
     }
     if(otp||challenge.isNotBlank())OutlinedTextField(code,{code=it.filter(Char::isDigit).take(6)},label={Text(if(otp)"Код из письма" else "Код из Telegram")},modifier=Modifier.fillMaxWidth())
     if(error.isNotBlank())Text(error,color=Color.Red,fontSize=13.sp)
-    Button(enabled=!busy&&if(otp||challenge.isNotBlank())code.length==6 else email.contains("@")&&password.length>=6&&(!signup||name.isNotBlank()),onClick={
+    Button(enabled=!busy&&(if(otp||challenge.isNotBlank())code.length==6 else email.contains("@")&&password.length>=(if(signup)8 else 6)&&(!signup||name.isNotBlank())),onClick={
         busy=true;error=""
         scope.launch{
             try{
@@ -80,8 +80,8 @@ import kotlinx.coroutines.launch
                     onDone(u)
                 }else if(challenge.isNotBlank()){
                     val u=Api.verifyTwoFactor(challenge,code)
-                    if(loginKind=="admin"&&u.role!="ADMIN"&&u.role!="OWNER")error="У аккаунта нет прав администратора"
-                    else if(loginKind=="regular"&&(u.role=="ADMIN"||u.role=="OWNER"))error="Для этого аккаунта выберите вход администратора"
+                    if(loginKind=="admin"&&u.role!="ADMIN"&&u.role!="OWNER"){Api.clearSession();error="У аккаунта нет прав администратора"}
+                    else if(loginKind=="regular"&&(u.role=="ADMIN"||u.role=="OWNER")){Api.clearSession();error="Для этого аккаунта выберите вход администратора"}
                     else onDone(u)
                 }else if(signup){
                     if(role=="BUSINESS"&&(business.length<2||city.isBlank()||phone.length<6||description.length<10))throw IllegalStateException("Заполните все данные карточки бизнеса.")
