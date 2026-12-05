@@ -204,7 +204,7 @@ class MainActivity : ComponentActivity() {
         else Scaffold(containerColor=Canvas,bottomBar={
             NavigationBar(containerColor=Color(0xFF071837)){
                 val current=nav.currentBackStackEntryAsState().value?.destination?.route
-                listOf(Triple("home","Главная",Icons.Default.Home),Triple("catalog","Каталог",Icons.Default.Storefront),Triple("bookings","Записи",Icons.Default.CalendarMonth),Triple("profile","Профиль",Icons.Default.Person)).forEach{(route,label,icon)->
+                listOf(Triple("home","Главная",Icons.Default.Home),Triple("promo","Акции",Icons.Default.Percent),Triple("wallet","Кошелёк",Icons.Default.AccountBalanceWallet),Triple("qr","QR",Icons.Default.QrCode2),Triple("profile","Профиль",Icons.Default.Person)).forEach{(route,label,icon)->
                     NavigationBarItem(selected=current==route,onClick={nav.navigate(route){launchSingleTop=true;popUpTo("home"){saveState=true};restoreState=true}},icon={Icon(icon,null)},label={Text(label,fontSize=10.sp)})
                 }
             }
@@ -221,6 +221,10 @@ class MainActivity : ComponentActivity() {
                 composable("business"){BusinessCabinetScreen(user,nav)}
                 composable("notifications"){NotificationsScreen(user,nav)}
                 composable("admin"){AdminScreen(user,nav)}
+                composable("promo"){PromoScreen(nav)}
+                composable("wallet"){WalletScreen(user,nav)}
+                composable("qr"){QrScreen(user,nav)}
+                composable("support"){SupportScreen(user,nav)}
             }
         }
     }
