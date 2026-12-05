@@ -1,6 +1,8 @@
 package ru.synqr.app
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -91,6 +93,55 @@ import org.json.JSONObject
                     tasks.forEach{t->SectionCard(t.optString("title"),"${t.optString("status")} · ${t.optString("priority")}",Icons.Default.TaskAlt){}
                         if(t.optString("status")!="done")TextButton(onClick={scope.launch{runCatching{Api.syncoreCompleteTask(user,t.optString("id"))}.onSuccess{tasks=Api.syncoreRows(user,b.id,"syncore_tasks")}.onFailure{error=it.message?:"Ошибка"}}}){Text("Завершить задачу")}
                     }
+                }
+                6->{
+                    Text("Учёт смен",fontWeight=FontWeight.Bold,fontSize=20.sp,color=Ink)
+                    OutlinedTextField(shiftDate,{shiftDate=it},label={Text("Дата (ГГГГ-ММ-ДД)")},modifier=Modifier.fillMaxWidth())
+                    employees.forEach{emp->
+                        val empId=emp.optString("id");val current=shifts.firstOrNull{it.optString("employee_id")==empId&&it.optString("shift_date")==shiftDate}?.optString("status")?:""
+                        Text(emp.optString("name"),fontWeight=FontWeight.SemiBold,color=Ink)
+                        Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                            listOf("paid" to "Смена", "unpaid" to "Выходной", "absent" to "Отсутствовал").forEach{(status,label)->
+                                FilterChip(selected=current==status,onClick={scope.launch{runCatching{Api.syncoreSetShift(user,b.id,empId,shiftDate,status)}.onSuccess{shifts=Api.syncoreRows(user,b.id,"syncore_shift_days")}.onFailure{error=it.message?:"Ошибка"}}},label={Text(label,fontSize=10.sp)})
+                            }
+                        }
+                    }
+                    if(employees.isEmpty())Text("Добавьте сотрудников во вкладке «Команда».",color=Muted)
+                }
+                7->{
+                    Text("Расчёт зарплаты",fontWeight=FontWeight.Bold,fontSize=20.sp,color=Ink)
+                    OutlinedTextField(payrollTitle,{payrollTitle=it},label={Text("Название периода")},modifier=Modifier.fillMaxWidth())
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(payrollStart,{payrollStart=it},label={Text("С")},modifier=Modifier.weight(1f));OutlinedTextField(payrollEnd,{payrollEnd=it},label={Text("По")},modifier=Modifier.weight(1f))}
+                    Button(enabled=!busy&&payrollTitle.isNotBlank(),onClick={busy=true;scope.launch{try{selectedPeriodId=Api.syncoreCreatePayrollPeriod(user,b.id,payrollTitle,payrollStart,payrollEnd);payrollPeriods=Api.syncoreRows(user,b.id,"syncore_payroll_periods");payrollItems=Api.syncoreRows(user,b.id,"syncore_payroll_items");error="Расчётный период создан"}catch(e:Exception){error=e.message?:"Ошибка создания периода"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Создать период")}
+                    payrollPeriods.forEach{p->FilterChip(selected=selectedPeriodId==p.optString("id"),onClick={selectedPeriodId=p.optString("id")},label={Text(p.optString("title"))})}
+                    if(selectedPeriodId.isNotBlank()){
+                        Text("Начисление сотруднику",fontWeight=FontWeight.Bold,color=Ink)
+                        employees.forEach{e->FilterChip(selected=payrollEmployeeId==e.optString("id"),onClick={payrollEmployeeId=e.optString("id")},label={Text(e.optString("name"))})}
+                        OutlinedTextField(payrollBase,{payrollBase=it.filter{ch->ch.isDigit()||ch=='.'}},label={Text("Оклад")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(payrollCommission,{payrollCommission=it.filter{ch->ch.isDigit()||ch=='.'}},label={Text("Комиссия")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(payrollBonus,{payrollBonus=it.filter{ch->ch.isDigit()||ch=='.'}},label={Text("Премия")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(payrollDeduction,{payrollDeduction=it.filter{ch->ch.isDigit()||ch=='.'}},label={Text("Удержание")},modifier=Modifier.fillMaxWidth())
+                        Button(enabled=!busy&&payrollEmployeeId.isNotBlank(),onClick={busy=true;scope.launch{runCatching{Api.syncoreAddPayrollItem(user,b.id,selectedPeriodId,payrollEmployeeId,payrollBase.toDoubleOrNull()?:0.0,payrollCommission.toDoubleOrNull()?:0.0,payrollBonus.toDoubleOrNull()?:0.0,payrollDeduction.toDoubleOrNull()?:0.0)}.onSuccess{payrollItems=Api.syncoreRows(user,b.id,"syncore_payroll_items")}.onFailure{error=it.message?:"Ошибка начисления"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Добавить начисление")}
+                    }
+                    payrollItems.filter{it.optString("period_id")==selectedPeriodId}.forEach{p->SectionCard("Начисление", "Итого: ${p.optDouble("calculated_amount")} ₽",Icons.Default.Payments){}}
+                }
+                8->{
+                    Text("Бюджетирование",fontWeight=FontWeight.Bold,fontSize=20.sp,color=Ink)
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=budgetKind=="income",onClick={budgetKind="income"},label={Text("План доходов")});FilterChip(selected=budgetKind=="expense",onClick={budgetKind="expense"},label={Text("План расходов")})}
+                    OutlinedTextField(budgetCategory,{budgetCategory=it},label={Text("Категория")},modifier=Modifier.fillMaxWidth())
+                    OutlinedTextField(budgetAmount,{budgetAmount=it.filter{ch->ch.isDigit()||ch=='.'}},label={Text("Плановая сумма ₽")},modifier=Modifier.fillMaxWidth())
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(budgetStart,{budgetStart=it},label={Text("С")},modifier=Modifier.weight(1f));OutlinedTextField(budgetEnd,{budgetEnd=it},label={Text("По")},modifier=Modifier.weight(1f))}
+                    Button(enabled=!busy&&budgetAmount.toDoubleOrNull()?.let{it>0}==true,onClick={busy=true;scope.launch{runCatching{Api.syncoreAddBudget(user,b.id,budgetKind,budgetCategory,budgetAmount.toDouble(),budgetStart,budgetEnd,"")}.onSuccess{budgets=Api.syncoreRows(user,b.id,"syncore_budgets");budgetAmount=""}.onFailure{error=it.message?:"Ошибка бюджета"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Добавить бюджет")}
+                    budgets.forEach{p->SectionCard(p.optString("category"),"${p.optString("kind")} · ${p.optDouble("planned_amount")} ₽ · ${p.optString("starts_on")}—${p.optString("ends_on")}",Icons.Default.PieChart){}}
+                }
+                9->{
+                    Text("Дебиторская и кредиторская задолженность",fontWeight=FontWeight.Bold,fontSize=20.sp,color=Ink)
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=debtDirection=="receivable",onClick={debtDirection="receivable"},label={Text("Мне должны")});FilterChip(selected=debtDirection=="payable",onClick={debtDirection="payable"},label={Text("Я должен")})}
+                    OutlinedTextField(debtCounterparty,{debtCounterparty=it},label={Text("Контрагент")},modifier=Modifier.fillMaxWidth())
+                    OutlinedTextField(debtAmount,{debtAmount=it.filter{ch->ch.isDigit()||ch=='.'}},label={Text("Сумма ₽")},modifier=Modifier.fillMaxWidth())
+                    OutlinedTextField(debtDue,{debtDue=it},label={Text("Срок оплаты (ГГГГ-ММ-ДД)")},modifier=Modifier.fillMaxWidth())
+                    Button(enabled=!busy&&debtCounterparty.isNotBlank()&&debtAmount.toDoubleOrNull()?.let{it>0}==true,onClick={busy=true;scope.launch{runCatching{Api.syncoreAddDebt(user,b.id,debtDirection,debtCounterparty,debtAmount.toDouble(),debtDue,"")}.onSuccess{debts=Api.syncoreRows(user,b.id,"syncore_debts");debtAmount="";debtCounterparty=""}.onFailure{error=it.message?:"Ошибка задолженности"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Добавить задолженность")}
+                    debts.forEach{d->SectionCard(d.optString("counterparty"),"${d.optString("direction")} · ${d.optDouble("amount")} ₽ · ${d.optString("status")}",Icons.Default.AccountBalance){}}
                 }
             }
         }
