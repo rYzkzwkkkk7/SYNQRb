@@ -49,3 +49,5 @@ jobs:
 # Native QR scanner and light theme compile check
 
 # Native SYNCORE AI feature compile check
+
+# Native build after AI analytics Kotlin fixes
