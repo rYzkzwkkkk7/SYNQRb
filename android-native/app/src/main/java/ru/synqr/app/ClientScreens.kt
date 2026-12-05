@@ -93,8 +93,8 @@ import java.util.Locale
     rows.forEach{SectionCard(it.name,"${it.category} · ${it.city}",Icons.Default.Storefront){nav.navigate("business/${it.id}")}}
 }
 @Composable internal fun BusinessScreen(id:String,user:SynqrUser?,nav:NavHostController)=Page{
-    BrandHeader(nav);var biz by remember{mutableStateOf<Biz?>(null)};var services by remember{mutableStateOf<List<Service>>(emptyList())};var error by remember{mutableStateOf("")}
-    LaunchedEffect(id){runCatching{Api.businesses().firstOrNull{it.id==id}}.onSuccess{biz=it}.onFailure{error=it.message?:"Ошибка"};if(biz!=null)services=runCatching{Api.services(id)}.getOrDefault(emptyList())}
+    BrandHeader(nav);var biz by remember{mutableStateOf<Biz?>(null)};var services by remember{mutableStateOf<List<Service>>(emptyList())};var error by remember{mutableStateOf("")};var favorite by remember{mutableStateOf(false)};var favoriteBusy by remember{mutableStateOf(false)};val scope= rememberCoroutineScope()
+    LaunchedEffect(id){runCatching{Api.businesses().firstOrNull{it.id==id}}.onSuccess{biz=it}.onFailure{error=it.message?:"Ошибка"};if(biz!=null)services=runCatching{Api.services(id)}.getOrDefault(emptyList());if(user!=null)favorite=runCatching{Api.favoriteBusinesses(user).any{it.id==id}}.getOrDefault(false)}
     if(biz==null)Text(if(error.isBlank())"Загрузка карточки…" else error,color=Muted) else{
         Text(biz!!.name,fontSize=27.sp,fontWeight=FontWeight.Black,color=Ink);Text("${biz!!.category} · ${biz!!.city}",color=Muted)
         Text(biz!!.description,color=Ink,modifier=Modifier.padding(vertical=12.dp));Text(biz!!.address,color=Muted)
@@ -130,4 +130,14 @@ import java.util.Locale
     else if(error.isNotBlank())Text(error,color=Color.Red) else if(rows.isEmpty())Text("Записей пока нет.",color=Muted)
     rows.forEach{b->SectionCard(b.optString("svc_name","Запись"),"${b.optString("starts_at")} · ${b.optString("status")}",Icons.Default.CalendarMonth){}}
 }
-@Composable internal fun InfoScreen(title:String,subtitle:String)=Page{BrandHeader();Text(title,fontSize=25.sp,fontWeight=FontWeight.Bold,color=Ink);Text(subtitle,color=Muted)}
+@Composable internal fun FavoritesScreen(user:SynqrUser?,nav:NavHostController)=Page{
+    BrandHeader(nav);Text("Избранное",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
+    if(user==null){Text("Войдите, чтобы сохранять любимые компании.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
+    else{var rows by remember{mutableStateOf<List<Biz>>(emptyList())};var error by remember{mutableStateOf("")}
+        LaunchedEffect(user.id){runCatching{Api.favoriteBusinesses(user)}.onSuccess{rows=it}.onFailure{error=it.message?:"Ошибка"}}
+        if(error.isNotBlank())Text(error,color=Color.Red)
+        if(rows.isEmpty()&&error.isBlank())Text("Здесь появятся сохранённые компании.",color=Muted)
+        rows.forEach{SectionCard(it.name,"${it.category} · ${it.city}",Icons.Default.Favorite){nav.navigate("business/${it.id}")}}
+    }
+}
+\n@Composable internal fun InfoScreen(title:String,subtitle:String)=Page{BrandHeader();Text(title,fontSize=25.sp,fontWeight=FontWeight.Bold,color=Ink);Text(subtitle,color=Muted)}
