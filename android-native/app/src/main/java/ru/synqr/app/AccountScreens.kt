@@ -17,13 +17,20 @@ import kotlinx.coroutines.launch
     BrandHeader(nav);Text("Профиль",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
     if(user==null){Text("Войдите или создайте аккаунт SYNQR.",color=Muted);Button(onClick={nav.navigate("auth")}){Text("Войти / регистрация")}}
     else{
-        Text(user.name,fontWeight=FontWeight.Bold,fontSize=19.sp,color=Ink);Text(user.email,color=Muted);Text("Роль: ${user.role}",color=Muted)
+        var name by remember{mutableStateOf(user.name)};var phone by remember{mutableStateOf("")};var city by remember{mutableStateOf("")}
+        var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
+        LaunchedEffect(user.id){runCatching{Api.profileDetails(user)}.onSuccess{name=it.optString("full_name",user.name);phone=it.optString("phone");city=it.optString("city")}}
+        Text(user.email,color=Muted);Text("Роль: ${user.role}",color=Muted)
+        OutlinedTextField(name,{name=it},label={Text("Имя")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(phone,{phone=it},label={Text("Телефон")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(city,{city=it},label={Text("Город")},modifier=Modifier.fillMaxWidth())
+        Button(enabled=!busy&&name.trim().length>=2,onClick={busy=true;scope.launch{runCatching{Api.updateProfile(user,name.trim(),phone,city)}.onSuccess{message="Профиль сохранён"}.onFailure{message=it.message?:"Не удалось сохранить"};busy=false}},modifier=Modifier.fillMaxWidth()){Text(if(busy)"Сохраняем…" else "Сохранить профиль")}
+        if(message.isNotBlank())Text(message,color=if(message=="Профиль сохранён")Teal else Color.Red)
         SectionCard("Мои записи","История и статусы визитов",Icons.Default.CalendarMonth){nav.navigate("bookings")}
         SectionCard("Избранное","Сохранённые компании",Icons.Default.Favorite){nav.navigate("favorites")}
         SectionCard("QR & Smart Link","Ваш QR-код и ссылка",Icons.Default.QrCode2){nav.navigate("qr")}
         SectionCard("Поддержка","Связаться с командой SYNQR",Icons.Default.SupportAgent){nav.navigate("support")}
         if(user.role=="BUSINESS")SectionCard("Кабинет предпринимателя","Управление вашим бизнесом",Icons.Default.Storefront){nav.navigate("business")}
-        SectionCard("Уведомления","Центр событий",Icons.Default.Notifications){nav.navigate("notifications")}
         if(user.role=="ADMIN"||user.role=="OWNER")SectionCard("Администрирование","Модерация и управление платформой",Icons.Default.AdminPanelSettings){nav.navigate("admin")}
         OutlinedButton(onClick=onLogout,modifier=Modifier.fillMaxWidth()){Text("Выйти из аккаунта")}
     }
