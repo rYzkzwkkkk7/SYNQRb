@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Tariffs, Codes, Rewards, PromosMod } from './Admin2'
 import { Overview, VerifyAdmin, Businesses, Moderation, Users, Complaints } from './Admin3'
-import { card, pri, dng, Field, Empty, Msg, ST, fmtD, logA } from './ui'
+import { card, pri, dng, Field, Empty, Msg, ST, fmtD, logA, Ico } from './ui'
 
-export default function Admin({ db, save, user, sub, section, onSwitch }: any) {
+export default function Admin({ db, save, user, sub, section, onSwitch, searchQuery = '' }: any) {
   const has = (p: string) => p === 'owner_only' ? user?.role === 'OWNER' : user?.role === 'OWNER' || (db.perms || []).some((x: any) => x.user_id === user?.id && x.perm === p)
   const can = (p: string) => p === 'moderate_business' ? has('moderate_business') || has('manage_businesses') : has(p)
   const [tab, setTab] = useState('')
@@ -11,6 +11,13 @@ export default function Admin({ db, save, user, sub, section, onSwitch }: any) {
   const [nc, setNc] = useState('')
   const [m, setM] = useState('')
   const [accountQuery, setAccountQuery] = useState('')
+  const [accountActionOpen, setAccountActionOpen] = useState('')
+  const [copyNotice, setCopyNotice] = useState('')
+  const globalSearch = String(searchQuery || '').trim().toLowerCase()
+  const copyAccountValue = async (value: string, label: string) => {
+    try { await navigator.clipboard.writeText(value); setCopyNotice(label + ' скопирован'); window.setTimeout(() => setCopyNotice(''), 2200) }
+    catch { setCopyNotice('Не удалось скопировать: проверьте разрешение браузера'); window.setTimeout(() => setCopyNotice(''), 2600) }
+  }
   const pend = db.biz.filter((b: any) => b.status === 'pending').length
   const newFb = db.feedback.filter((x: any) => x.status === 'new').length
   const allTabs: [string, string][] = [
@@ -70,19 +77,32 @@ export default function Admin({ db, save, user, sub, section, onSwitch }: any) {
 
   const navIcons: Record<string,string> = { st:'bars', mod:'shield', biz:'bag', verify:'check', usr:'users', tf:'crown', pc:'gift', rw:'wallet', pm:'percent', fb:'headphones', cat:'grid', bk:'calendar', log:'history', accounts:'user' }
   const metrics = [
-    ['Всего аккаунтов', db.users.length.toLocaleString('ru-RU'), 'users'],
-    ['Бизнес аккаунт', db.users.filter((x:any)=>x.role==='BUSINESS').length.toLocaleString('ru-RU'), 'bag'],
-    ['Клиент аккаунт', db.users.filter((x:any)=>x.role==='CLIENT').length.toLocaleString('ru-RU'), 'user'],
-    ['Админ аккаунт', db.users.filter((x:any)=>['ADMIN','OWNER'].includes(x.role)).length.toLocaleString('ru-RU'), 'crown']
+    ['Всего аккаунтов', db.users.length.toLocaleString('ru-RU'), 'users', 'blue'],
+    ['Бизнес аккаунт', db.users.filter((x:any)=>x.role==='BUSINESS').length.toLocaleString('ru-RU'), 'bag', 'teal'],
+    ['Клиент аккаунт', db.users.filter((x:any)=>x.role==='CLIENT').length.toLocaleString('ru-RU'), 'user', 'violet'],
+    ['Админ аккаунт', db.users.filter((x:any)=>['ADMIN','OWNER'].includes(x.role)).length.toLocaleString('ru-RU'), 'crown', 'gold']
   ]
+  const visibleUsers = db.users.filter((u:any)=>(String(u.name||'')+' '+String(u.email||'')+' '+String(u.role||'')).toLowerCase().includes((accountQuery+' '+globalSearch).trim().toLowerCase())).slice(0,12)
+  const createdLabel = (value:any) => {
+    if (!value) return '—'
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('ru-RU') + ' • ' + date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})
+  }
   return <div className="synqr-admin space-y-5 text-[#10234A]">
-    <section className="rounded-[30px] border border-blue-100 bg-[linear-gradient(135deg,#FFFFFF,#EAF4FF)] p-5 md:p-7 shadow-[0_16px_40px_-24px_rgba(21,94,239,.35)]">
-      <div className="flex items-start justify-between gap-3"><div><div className="text-xs font-bold tracking-[.2em] text-blue-600">SYNQR · CONTROL CENTER</div><h1 className="mt-1 text-2xl md:text-3xl font-black">Панель администратора</h1><p className="mt-1 text-sm text-slate-500">Управление платформой SYNQR</p></div><div className="rounded-2xl bg-blue-100 p-3 text-blue-700"><span className="text-2xl">⬡</span></div></div>
-      <div className="mt-5 grid grid-cols-3 gap-2 md:gap-3">
-        {metrics.map(([label,value,ico])=><div key={label} className="rounded-2xl border border-blue-100 bg-white/90 p-3 text-center shadow-sm"><div className="mx-auto mb-1 flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><span className="text-lg">{ico==='bag'?'▣':ico==='users'?'♙':'✓'}</span></div><div className="text-lg md:text-2xl font-black">{value}</div><div className="text-[10px] md:text-xs text-slate-500">{label}</div></div>)}
+    <div className="synqr-admin-dashboard-heading">
+      <div><div className="synqr-admin-eyebrow">SYNQR · CONTROL CENTER</div><h1>Панель управления</h1><p>Обзор системы и управление аккаунтами</p></div>
+      <span className="synqr-admin-heading-mark"><Ico n="shield" s={23}/></span>
+    </div>
+    <section className="synqr-admin-overview">
+      <div className="synqr-admin-metrics">
+        {metrics.map(([label,value,ico,tone])=><article key={label} className={'synqr-admin-metric-card tone-'+tone}>
+          <span className="synqr-admin-metric-icon"><Ico n={ico} s={27}/></span>
+          <span className="synqr-admin-metric-copy"><b>{value}</b><small>{label}</small></span>
+          <span className="synqr-admin-metric-trend" aria-hidden="true">↗</span>
+        </article>)}
       </div>
     </section>
-    <section className="rounded-[26px] border border-blue-100 bg-white p-3 md:p-4 shadow-sm">
+    <section className="synqr-admin-quicklinks rounded-[26px] border border-blue-100 bg-white p-3 md:p-4 shadow-sm">
       <h2 className="px-2 pb-2 text-sm font-bold text-slate-500">РАЗДЕЛЫ УПРАВЛЕНИЯ</h2>
       <div className="grid gap-2 md:grid-cols-2">
         {tabs.map(([k,label])=><button key={k} onClick={()=>{setTab(k);setDialogOpen(true);setM('')}} className={'flex items-center gap-3 rounded-2xl border px-3 py-3 text-left transition '+(tab===k?'border-blue-300 bg-blue-50 shadow-sm':'border-slate-100 bg-white hover:border-blue-200 hover:bg-slate-50')}>
@@ -92,15 +112,27 @@ export default function Admin({ db, save, user, sub, section, onSwitch }: any) {
       </div>
     </section>
     <section className="synqr-admin-accounts-table">
-      <div className="synqr-admin-table-heading"><div><h2>Аккаунты системы</h2><p>Пользователи и роли платформы SYNQR</p></div><label><span>⌕</span><input aria-label="Поиск аккаунтов" placeholder="Поиск по имени, email или роли..." value={accountQuery} onChange={e=>setAccountQuery(e.target.value)}/></label><a href="#/admin/users">Все пользователи ↗</a></div>
-      <div className="synqr-admin-table-scroll"><table><thead><tr><th>Пользователь</th><th>Роль</th><th>Статус</th><th>Регистрация</th><th>Действия</th></tr></thead><tbody>
-        {db.users.filter((u:any)=>(String(u.name||'')+' '+String(u.email||'')+' '+String(u.role||'')).toLowerCase().includes(accountQuery.toLowerCase())).slice(0,12).map((u:any)=>{
+      <div className="synqr-admin-table-heading">
+        <span className="synqr-admin-table-heading-icon"><Ico n="users" s={27}/></span>
+        <div><h2>Аккаунты системы</h2><p>Пользователи и роли платформы SYNQR</p></div>
+        <label><Ico n="search" s={19}/><input aria-label="Поиск аккаунтов" placeholder="Поиск по имени, email или роли..." value={accountQuery} onChange={e=>setAccountQuery(e.target.value)}/></label>
+        <a href="#/admin/users">Управление аккаунтами <span>↗</span></a>
+      </div>
+      {copyNotice&&<div className="synqr-admin-copy-notice" role="status">{copyNotice}</div>}
+      <div className="synqr-admin-table-scroll"><table><thead><tr><th>Пользователь</th><th>Роль</th><th>Статус</th><th>Дата регистрации</th><th>Действия</th></tr></thead><tbody>
+        {visibleUsers.map((u:any)=>{
           const blocked=db.blocks.some((b:any)=>b.user_id===u.id&&!b.lifted_at&&(!b.until||new Date(b.until)>new Date()))
-          const roleLabel=u.role==='OWNER'?'Владелец':u.role==='ADMIN'?'Админ':u.role==='BUSINESS'?'Бизнес':'Клиент'
+          const roleLabel=u.role==='OWNER'?'Администратор':u.role==='ADMIN'?'Админ':u.role==='BUSINESS'?'Бизнес':'Клиент'
           const created=u.created_at||u.createdAt||u.created
-          return <tr key={u.id}><td><span className={'synqr-admin-table-avatar role-'+String(u.role||'CLIENT').toLowerCase()}>{String(u.name||'?').slice(0,1).toUpperCase()}</span><span className="synqr-admin-table-user"><b>{u.name||'Без имени'}</b><small>{u.email||u.id}</small></span></td><td><span className={'synqr-admin-role role-'+String(u.role||'CLIENT').toLowerCase()}>{roleLabel}</span></td><td><span className={'synqr-admin-status '+(blocked?'is-blocked':'') }><i/>{blocked?'Заморожен':'Активен'}</span></td><td>{created?new Date(created).toLocaleDateString('ru-RU'):'—'}</td><td><a href={'#/admin/users/'+u.id}>Просмотр</a></td></tr>
+          return <tr key={u.id}>
+            <td><span className={'synqr-admin-table-avatar role-'+String(u.role||'CLIENT').toLowerCase()}>{String(u.name||'?').slice(0,1).toUpperCase()}</span><span className="synqr-admin-table-user"><b>{u.name||'Без имени'}</b><small>{u.email||u.id}</small></span></td>
+            <td><span className={'synqr-admin-role role-'+String(u.role||'CLIENT').toLowerCase()}>{roleLabel}</span></td>
+            <td><span className={'synqr-admin-status '+(blocked?'is-blocked':'') }><i/>{blocked?'Заморожен':'Активен'}</span></td>
+            <td>{createdLabel(created)}</td>
+            <td><div className="synqr-admin-row-actions"><a href={'#/admin/users/'+u.id} aria-label={'Просмотреть аккаунт '+(u.name||'')}><span className="synqr-admin-eye" aria-hidden="true">◉</span>Просмотр</a><div className="synqr-admin-row-menu-wrap"><button type="button" className="synqr-admin-row-more" aria-label="Дополнительные действия" aria-expanded={accountActionOpen===u.id} onClick={()=>setAccountActionOpen(v=>v===u.id?'':u.id)}>⋮</button>{accountActionOpen===u.id&&<div className="synqr-admin-row-menu"><a href={'#/admin/users/'+u.id} onClick={()=>setAccountActionOpen('')}>Открыть профиль</a><button type="button" onClick={()=>{void copyAccountValue(String(u.email||''),'Email');setAccountActionOpen('')}} disabled={!u.email}>Скопировать email</button><button type="button" onClick={()=>{void copyAccountValue(String(u.id||''),'ID аккаунта');setAccountActionOpen('')}}>Скопировать ID</button></div>}</div></div></td>
+          </tr>
         })}
-      </tbody></table>{db.users.length===0&&<div className="synqr-admin-table-empty">Аккаунты пока не найдены.</div>}</div>
+      </tbody></table>{visibleUsers.length===0&&<div className="synqr-admin-table-empty">По вашему запросу аккаунты не найдены.</div>}</div>
     </section>
     {dialogOpen && <div className="synqr-admin-modal-backdrop" onClick={() => { setDialogOpen(false); setTab(''); if (sub || section) location.hash = '#/admin' }}>
       <section className="synqr-admin-modal" role="dialog" aria-modal="true" aria-labelledby="synqr-admin-dialog-title" onClick={e => e.stopPropagation()}>
