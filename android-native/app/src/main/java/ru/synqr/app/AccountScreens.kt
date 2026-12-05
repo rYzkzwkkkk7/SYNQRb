@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
     else{
         Text(user.name,fontWeight=FontWeight.Bold,fontSize=19.sp,color=Ink);Text(user.email,color=Muted);Text("Роль: ${user.role}",color=Muted)
         SectionCard("Кабинет предпринимателя","Управление вашим бизнесом",Icons.Default.Storefront){nav.navigate("business")}
-        SectionCard("Уведомления","Центр событий",Icons.Default.Notifications){nav.navigate("notifications")}
+        SectionCard("Уведомления","Центр событий",Icons.Default.Notifications){nav.navigate("notifications")}\n        if(user.role=="ADMIN"||user.role=="OWNER")SectionCard("Администрирование","Модерация и управление платформой",Icons.Default.AdminPanelSettings){nav.navigate("admin")}
         OutlinedButton(onClick=onLogout,modifier=Modifier.fillMaxWidth()){Text("Выйти из аккаунта")}
     }
 }
