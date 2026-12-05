@@ -470,13 +470,22 @@ function Auth({ db, save, setUser, pre }: any) {
   )
 
   if (mode === 'choose') return (
-    <div className={card + ' space-y-4'}>
-      <div><h1 className="text-xl font-bold">Добро пожаловать в SYNQR</h1><p className="text-sm text-slate-500 mt-1">Выберите способ входа в аккаунт.</p></div>
-      <button className={pri + ' w-full'} onClick={() => { setLoginKind('regular'); setMode('login'); setMsg('') }}>Войти</button>
-      <button className={sec + ' w-full'} onClick={() => { setLoginKind('admin'); setMode('login'); setMsg('') }}>Войти как администратор</button>
-      <button className={sec + ' w-full'} disabled={otpBusy} onClick={telegramLogin}>Войти через Telegram</button>
-      <div className="text-center text-sm"><button className="text-brand font-semibold" onClick={() => { setLoginKind('regular'); setMode('register'); setMsg('') }}>Создать аккаунт</button></div>
-    </div>
+    <section className="synqr-auth-welcome">
+      <div className="synqr-auth-welcome-glow" aria-hidden="true" />
+      <div className="synqr-auth-brand"><span className="synqr-auth-brand-mark">S</span><span>SYN<span>QR</span></span></div>
+      <div className="synqr-auth-orbit" aria-hidden="true"><Ico n="qr" s={34}/><span>1 QR</span></div>
+      <p className="synqr-auth-eyebrow">ОДНА ЭКОСИСТЕМА · МНОГО ВОЗМОЖНОСТЕЙ</p>
+      <h1>Всё для бизнеса<br/><span>и клиентов</span></h1>
+      <p className="synqr-auth-description">Войдите, чтобы управлять записями, избранным и своим профилем. Или создайте аккаунт за пару минут.</p>
+      <div className="synqr-auth-actions">
+        <button className="synqr-auth-primary" onClick={() => { setLoginKind('regular'); setMode('login'); setMsg('') }}><Ico n="user" s={19}/> Войти в аккаунт <span>→</span></button>
+        <button className="synqr-auth-telegram" disabled={otpBusy} onClick={telegramLogin}><Ico n="send" s={19}/> Войти через Telegram</button>
+        <button className="synqr-auth-register" onClick={() => { setLoginKind('regular'); setMode('register'); setMsg('') }}>Создать новый аккаунт</button>
+        <button className="synqr-auth-admin" onClick={() => { setLoginKind('admin'); setMode('login'); setMsg('') }}>Вход для администратора</button>
+      </div>
+      {msg && <p role="status" className="synqr-auth-message">{msg}</p>}
+      <p className="synqr-auth-footnote">SYNQR — один QR-код, целая бизнес-экосистема</p>
+    </section>
   )
 
   return (
@@ -548,14 +557,21 @@ function BizCard({ b, db, user, save }: any) {
 }
 
 function GuestProfile() {
-  return <section className="synqr-guest-profile mx-auto my-8 flex min-h-[min(68svh,620px)] w-full max-w-2xl flex-col items-center justify-center rounded-[32px] border px-6 py-10 text-center md:px-12">
-    <div className="synqr-guest-icon mb-5 grid h-20 w-20 place-items-center rounded-[28px]"><Ico n="user" s={34} /></div>
-    <p className="text-[10px] font-black uppercase tracking-[.2em] text-brand">SYNQR · ваш профиль</p>
-    <h1 className="mt-3 text-3xl font-black tracking-tight md:text-4xl">Ваш профиль ждёт вас</h1>
-    <p className="mt-3 max-w-md text-sm leading-relaxed opacity-75">Войдите в SYNQR, чтобы просматривать записи, избранное, уведомления и управлять своим аккаунтом.</p>
-    <a href="#/auth/login" className="synqr-guest-login mt-7 inline-flex min-h-14 w-full max-w-xs items-center justify-center rounded-full px-7 text-base font-extrabold">Войти в аккаунт</a>
-    <p className="mt-5 text-sm opacity-70">Ещё нет аккаунта? <a href="#/auth/register" className="font-bold text-brand underline underline-offset-4">Зарегистрироваться</a></p>
-    <div className="mt-7 flex items-center gap-2 text-xs opacity-55"><span>❄</span><span>Ваши возможности — в одном месте</span><span>❄</span></div>
+  return <section className="synqr-guest-profile synqr-guest-profile--premium mx-auto my-8 w-full max-w-2xl rounded-[32px] border px-5 py-7 text-center md:px-10 md:py-10">
+    <div className="synqr-guest-profile-top"><div className="synqr-guest-icon grid h-16 w-16 place-items-center rounded-[22px]"><Ico n="user" s={30} /></div><span className="synqr-guest-status"><i/> ЛИЧНЫЙ ПРОФИЛЬ SYNQR</span></div>
+    <p className="mt-7 text-[10px] font-black uppercase tracking-[.2em] text-brand">ВАШЕ ПРОСТРАНСТВО В SYNQR</p>
+    <h1 className="mt-3 text-3xl font-black tracking-tight md:text-4xl">Всё важное —<br/><span>в одном профиле</span></h1>
+    <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed opacity-75">Войдите или создайте аккаунт, чтобы сохранять любимые бизнесы, управлять записями и получать уведомления.</p>
+    <div className="synqr-guest-benefits">
+      <div><Ico n="history" s={20}/><span>Мои записи</span></div>
+      <div><Ico n="star" s={20}/><span>Избранное</span></div>
+      <div><Ico n="info" s={20}/><span>Уведомления</span></div>
+    </div>
+    <div className="synqr-guest-actions">
+      <a href="#/auth" className="synqr-guest-login">Войти в SYNQR <span>→</span></a>
+      <a href="#/auth/register" className="synqr-guest-register">Создать аккаунт</a>
+    </div>
+    <div className="mt-6 flex items-center justify-center gap-2 text-xs opacity-55"><span>✦</span><span>SYNQR — один QR-код, целая бизнес-экосистема</span></div>
   </section>
 }
 
