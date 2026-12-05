@@ -109,6 +109,7 @@ import kotlinx.coroutines.launch
         selected?.let{b->
             Text(b.name,fontSize=20.sp,fontWeight=FontWeight.Bold,color=Ink)
             OutlinedButton(onClick={nav.navigate("syncore")},modifier=Modifier.fillMaxWidth()){Text("Открыть SYNCORE")}
+            OutlinedButton(onClick={nav.navigate("subscription")},modifier=Modifier.fillMaxWidth()){Text("Тариф и подписка")}
             Text("Статус: ${b.category} · ${b.city}",color=Muted)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 FilterChip(selected=tab==0,onClick={tab=0},label={Text("Услуги")})
