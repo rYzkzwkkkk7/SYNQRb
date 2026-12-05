@@ -53,7 +53,7 @@ internal val Canvas = Color(0xFF020817)
 internal val Navy = Color(0xFF020B2B)
 
 data class SynqrUser(val id:String,val email:String,val token:String,val refresh:String,val name:String,val role:String)
-data class Biz(val id:String,val slug:String,val name:String,val category:String,val city:String,val address:String,val description:String,val image:String,val open:String="09:00",val close:String="18:00",val days:List<Int> = listOf(1,2,3,4,5,6),val timezone:String="Europe/Moscow")
+data class Biz(val id:String,val slug:String,val name:String,val category:String,val city:String,val address:String,val description:String,val image:String,val open:String="09:00",val close:String="18:00",val days:List<Int> = listOf(1,2,3,4,5,6),val timezone:String="Europe/Moscow",val phone:String="")
 data class Service(val id:String,val businessId:String,val name:String,val price:Int,val duration:Int,val description:String)
 class TwoFactorRequired(val challengeId:String):IllegalStateException("Код подтверждения отправлен в Telegram.")
 
@@ -119,8 +119,8 @@ internal object Api {
     }
     suspend fun businesses(query:String=""):List<Biz>{
         val filter=if(query.isBlank())"" else "&or=(name.ilike.*${enc(query)}*,city.ilike.*${enc(query)}*,description.ilike.*${enc(query)}*)"
-        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,open_time,close_time,days,timezone,business_categories(name)&status=eq.approved&order=created_at.desc$filter"))
-        return (0 until a.length()).map{val x=a.getJSONObject(it);val cat=x.optJSONObject("business_categories")?.optString("name")?:"";Biz(x.getString("id"),x.optString("slug"),x.optString("name"),cat,x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"),x.optString("open_time","09:00"),x.optString("close_time","18:00"),(0 until (x.optJSONArray("days")?.length()?:0)).map{idx->x.getJSONArray("days").optInt(idx)}.ifEmpty{listOf(1,2,3,4,5,6)},x.optString("timezone","Europe/Moscow"))}
+        val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,phone,status,open_time,close_time,days,timezone,business_categories(name)&status=eq.approved&order=created_at.desc$filter"))
+        return (0 until a.length()).map{val x=a.getJSONObject(it);val cat=x.optJSONObject("business_categories")?.optString("name")?:"";Biz(x.getString("id"),x.optString("slug"),x.optString("name"),cat,x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"),x.optString("open_time","09:00"),x.optString("close_time","18:00"),(0 until (x.optJSONArray("days")?.length()?:0)).map{idx->x.getJSONArray("days").optInt(idx)}.ifEmpty{listOf(1,2,3,4,5,6)},x.optString("timezone","Europe/Moscow"),x.optString("phone"))}
     }
 
     suspend fun employees(businessId:String):List<JSONObject>{
@@ -167,6 +167,13 @@ internal object Api {
     suspend fun ownerBookings(user:SynqrUser,businessId:String):List<JSONObject>{
         val a=JSONArray(request("/rest/v1/bookings?select=id,starts_at,status,svc_name,price_rub,duration_min,client_name,client_phone&business_id=eq.${enc(businessId)}&order=starts_at.desc",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+
+    suspend fun updateBusiness(user:SynqrUser,businessId:String,name:String,description:String,address:String,city:String,phone:String){
+        request("/rest/v1/businesses?id=eq.${enc(businessId)}","PATCH",user.token,JSONObject().put("name",name).put("description",description).put("address",address).put("city",city).put("phone",phone))
+    }
+    suspend fun deactivateService(user:SynqrUser,serviceId:String){
+        request("/rest/v1/services?id=eq.${enc(serviceId)}","PATCH",user.token,JSONObject().put("is_active",false))
     }
     suspend fun addService(user:SynqrUser,businessId:String,name:String,price:Int,duration:Int){
         request("/rest/v1/services","POST",user.token,JSONObject().put("business_id",businessId).put("name",name).put("price_rub",price).put("duration_min",duration).put("is_active",true))
