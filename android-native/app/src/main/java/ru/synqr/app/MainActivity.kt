@@ -42,9 +42,9 @@ import java.util.Locale
 
 internal val Blue = Color(0xFF155EEF)
 internal val Teal = Color(0xFF12B8A6)
-internal val Ink = Color(0xFF101828)
-internal val Muted = Color(0xFF667085)
-internal val Canvas = Color(0xFFF5F8FF)
+internal val Ink = Color(0xFFF4F8FF)
+internal val Muted = Color(0xFFA9BDD9)
+internal val Canvas = Color(0xFF020817)
 internal val Navy = Color(0xFF020B2B)
 
 data class SynqrUser(val id:String,val email:String,val token:String,val refresh:String,val name:String,val role:String)
@@ -175,10 +175,10 @@ class MainActivity : ComponentActivity() {
         ready=true
     }
     val nav= rememberNavController()
-    MaterialTheme(colorScheme=lightColorScheme(primary=Blue,secondary=Teal,background=Canvas,surface=Color.White)){
+    MaterialTheme(colorScheme=darkColorScheme(primary=Blue,secondary=Teal,background=Canvas,surface=Color(0xFF071837),onSurface=Ink,onBackground=Ink)){
         if(!ready){StartupSplash()}
         else Scaffold(containerColor=Canvas,bottomBar={
-            NavigationBar(containerColor=Color.White){
+            NavigationBar(containerColor=Color(0xFF071837)){
                 val current=nav.currentBackStackEntryAsState().value?.destination?.route
                 listOf(Triple("home","Главная",Icons.Default.Home),Triple("catalog","Каталог",Icons.Default.Storefront),Triple("bookings","Записи",Icons.Default.CalendarMonth),Triple("profile","Профиль",Icons.Default.Person)).forEach{(route,label,icon)->
                     NavigationBarItem(selected=current==route,onClick={nav.navigate(route){launchSingleTop=true;popUpTo("home"){saveState=true};restoreState=true}},icon={Icon(icon,null)},label={Text(label,fontSize=10.sp)})
