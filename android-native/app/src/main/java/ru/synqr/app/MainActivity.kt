@@ -136,6 +136,24 @@ internal object Api {
         val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,business_categories(name)&owner_id=eq.${enc(user.id)}&order=created_at.desc",token=user.token))
         return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"))}
     }
+
+    suspend fun ownerBookings(user:SynqrUser,businessId:String):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/bookings?select=id,starts_at,status,svc_name,price_rub,duration_min,client_name,client_phone&business_id=eq.${enc(businessId)}&order=starts_at.desc",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun addService(user:SynqrUser,businessId:String,name:String,price:Int,duration:Int){
+        request("/rest/v1/services","POST",user.token,JSONObject().put("business_id",businessId).put("name",name).put("price_rub",price).put("duration_min",duration).put("is_active",true))
+    }
+    suspend fun updateBookingStatus(user:SynqrUser,bookingId:String,status:String){
+        request("/rest/v1/bookings?id=eq.${enc(bookingId)}","PATCH",user.token,JSONObject().put("status",status))
+    }
+    suspend fun notifications(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/notifications?select=id,title,body,is_read,created_at&user_id=eq.${enc(user.id)}&order=created_at.desc&limit=100",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun markNotificationRead(user:SynqrUser,id:String){
+        request("/rest/v1/notifications?id=eq.${enc(id)}&user_id=eq.${enc(user.id)}","PATCH",user.token,JSONObject().put("is_read",true))
+    }
     private fun enc(s:String)=URLEncoder.encode(s,"UTF-8")
 }
 
