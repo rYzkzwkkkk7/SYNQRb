@@ -238,6 +238,7 @@ class MainActivity : ComponentActivity() {
                 composable("wallet"){WalletScreen(user,nav)}
                 composable("qr"){QrScreen(user,nav)}
                 composable("support"){SupportScreen(user,nav)}
+                composable("favorites"){FavoritesScreen(user,nav)}
             }
         }
     }
