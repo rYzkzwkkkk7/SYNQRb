@@ -154,7 +154,8 @@ internal object Api {
     suspend fun syncoreRows(user:SynqrUser,businessId:String,table:String):List<JSONObject>{
         val allowed=setOf("syncore_tasks","syncore_finance_entries","syncore_inventory_items","employees","working_hours","syncore_budgets","syncore_debts","syncore_payroll_periods","syncore_payroll_items")
         require(table in allowed)
-        val a=JSONArray(request("/rest/v1/$table?select=*&business_id=eq.${enc(businessId)}&order=created_at.desc&limit=200",token=user.token))
+        val order=if(table=="employees")"name.asc" else if(table=="working_hours")"weekday.asc" else "created_at.desc"
+        val a=JSONArray(request("/rest/v1/$table?select=*&business_id=eq.${enc(businessId)}&order=$order&limit=200",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
     suspend fun syncoreAddTask(user:SynqrUser,businessId:String,title:String,description:String,priority:String){
@@ -268,6 +269,7 @@ class MainActivity : ComponentActivity() {
                 composable("wallet"){WalletScreen(user,nav)}
                 composable("qr"){QrScreen(user,nav)}
                 composable("support"){SupportScreen(user,nav)}
+                composable("syncore"){SyncoreScreen(user,nav)}
                 composable("favorites"){FavoritesScreen(user,nav)}
             }
         }
