@@ -36,6 +36,17 @@ SYNQR is a premium, approachable business platform. The interface should feel re
 - Mobile is first-class: compact spacing, readable labels, large touch targets and no horizontal overflow.
 - Respect reduced-motion preferences.
 
+## Six rollout stages
+1. **Foundation:** shared brand tokens, light/dark theme values, type and accessibility defaults.
+2. **Core components:** semantic cards, primary/secondary/danger buttons, form controls and focus states.
+3. **Application shell and discovery:** navigation surfaces, mobile bottom navigation, footer, home hero and business catalog cards.
+4. **Business page and booking:** preserve the public business page's own art direction while aligning booking actions and focus states.
+5. **Workspaces:** CRM calendar/client/waitlist, business cabinet, SYNCORE and administrator surfaces use the shared radius, controls and interaction rules while retaining their feature-specific theme variables.
+6. **Verification and release:** automated tests, TypeScript, Vite build and isolated preview review before production deployment.
+
 ## Implementation
-- `design-system.css` is loaded after the existing stylesheet so shared tokens and semantic primitives are available across the app.
-- Existing feature behavior, database schema, authentication and routing are not changed by this visual update.
+- `design-system.css` is loaded after the existing stylesheet.
+- Shared React primitives in `ui.tsx` carry semantic classes consumed by the stylesheet.
+- CRM has a scoped root class so its calendar and client workspace can be styled without leaking into other screens.
+- Existing feature behavior, database schema, authentication, bookings, payments and routing are not changed by this visual update.
+- Production deployment is intentionally separate from this pull request.
