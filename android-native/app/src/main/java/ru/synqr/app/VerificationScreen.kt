@@ -25,8 +25,7 @@ import org.json.JSONObject
         selected?.let{
             Text(it.name,fontWeight=FontWeight.Bold,color=Ink)
             val status=request.optString("status")
-            if(status.isNotBlank())SectionCard("Статус заявки",status+"
-"+request.optString("reason"),Icons.Default.Verified){}
+            if(status.isNotBlank())SectionCard("Статус заявки",status+" · "+request.optString("reason"),Icons.Default.Verified){}
             if(status!="pending"&&status!="approved"){
                 Text("Добавьте ссылку на официальный сайт, публичную страницу или документ, подтверждающий данные бизнеса.",color=Muted)
                 OutlinedTextField(link,{link=it},label={Text("Ссылка для проверки")},modifier=Modifier.fillMaxWidth())
