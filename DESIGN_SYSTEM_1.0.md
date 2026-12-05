@@ -50,3 +50,32 @@ SYNQR is a premium, approachable business platform. The interface should feel re
 - CRM has a scoped root class so its calendar and client workspace can be styled without leaking into other screens.
 - Existing feature behavior, database schema, authentication, bookings, payments and routing are not changed by this visual update.
 - Production deployment is intentionally separate from this pull request.
+
+
+## Approved desktop reference — 2026-12-05
+
+The desktop reference supplied by the user is the visual source of truth for the wide-screen application.
+
+### Composition
+- Fixed left Sidebar with the SYNQR mark, role-aware navigation and a branded QR promo card at the bottom.
+- Fixed horizontal Header to the right of the Sidebar. It contains the current section, a global search field, notifications and the active account/profile menu.
+- Wide central work area. Each route keeps the same shell; only its heading and working content change.
+- Desktop is designed independently for 1920×1080, 1600×900, 1440×900 and 1366×768. It must not be a stretched mobile layout.
+
+### Visual language
+- Primary desktop background: Deep Navy #020B2B with layered dark-blue gradients.
+- Panels and tables: translucent dark glass surfaces, subtle blue gradients, thin electric-blue borders, soft depth shadows and restrained cyan/blue glow.
+- Primary actions: blue gradient with white text, rounded corners and a soft blue shadow. Secondary actions: dark translucent surface with a fine blue border. Destructive actions use a restrained red accent.
+- Tables are wide, horizontal and translucent, with muted blue header rows, fine dividers, readable row spacing and a soft hover state.
+- Keep iconography consistent, typography crisp and content density appropriate to professional SaaS administration.
+- Sidebar, Header, cards, buttons, tables, dropdowns and modal windows share the same tokens across every role and section.
+
+### Seasonal layer
+- Desktop snowfall is enabled by default and remains subtle behind working content.
+- Users can disable snowfall and choose its intensity. Preferences persist between visits.
+- Respect prefers-reduced-motion; do not force continuous animation for users who request reduced motion.
+
+### Preservation
+- Keep the existing mobile design and behavior independent from the desktop shell.
+- This is a visual and layout system only. Preserve existing routes, features, business rules, database structure, authentication, permissions and server-side authorization.
+- Every visible action must remain connected to a real existing action. Do not introduce fake buttons or mock operational data.
