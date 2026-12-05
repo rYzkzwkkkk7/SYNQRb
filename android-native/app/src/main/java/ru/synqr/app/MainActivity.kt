@@ -70,13 +70,26 @@ internal object Api {
         return c
     }
     private suspend fun request(path:String,method:String="GET",token:String?=null,body:JSONObject?=null):String=withContext(Dispatchers.IO){
-        val c=connection(path,method,token,body?.toString())
-        val code=c.responseCode
-        val stream=if(code in 200..299)c.inputStream else c.errorStream
-        val text=stream?.bufferedReader()?.use{it.readText()} ?: ""
-        c.disconnect()
-        if(code !in 200..299) throw IllegalStateException(JSONObject(text.ifBlank{"{}"}).optString("message","Ошибка сервера ($code)"))
-        text
+        fun read(useToken:String?):Pair<Int,String>{
+            val c=connection(path,method,useToken,body?.toString());val code=c.responseCode
+            val stream=if(code in 200..299)c.inputStream else c.errorStream
+            val text=stream?.bufferedReader()?.use{it.readText()}?:"";c.disconnect();return code to text
+        }
+        var useToken=if(token!=null)activeAccess?:token else null
+        var response=read(useToken)
+        if(response.first==401&&token!=null&&!activeRefresh.isNullOrBlank()){
+            try{
+                val rc=connection("/auth/v1/token?grant_type=refresh_token","POST",null,JSONObject().put("refresh_token",activeRefresh).toString())
+                val rs=if(rc.responseCode in 200..299)rc.inputStream.bufferedReader().use{it.readText()} else rc.errorStream?.bufferedReader()?.use{it.readText()}?:"{}"
+                val rj=JSONObject(rs);rc.disconnect()
+                if(rj.has("access_token")){
+                    activeAccess=rj.getString("access_token");activeRefresh=rj.optString("refresh_token",activeRefresh)
+                    useToken=activeAccess;response=read(useToken)
+                }
+            }catch(_:Exception){}
+        }
+        if(response.first !in 200..299)throw IllegalStateException(runCatching{JSONObject(response.second.ifBlank{"{}"}).optString("message").ifBlank{JSONObject(response.second.ifBlank{"{}"}).optString("error_description")}}.getOrDefault("Ошибка сервера (${response.first})"))
+        response.second
     }
     private suspend fun sessionUser(access:String,refresh:String):SynqrUser{
         val u=JSONObject(request("/auth/v1/user",token=access));val id=u.getString("id");val p=profile(access,id)
@@ -85,7 +98,7 @@ internal object Api {
 
     suspend fun restoreSession(id:String,email:String,token:String,refresh:String):SynqrUser{
         return try{
-            val p=profile(token,id);SynqrUser(id,email,token,refresh,p.first.ifBlank{email},p.second)
+            val p=profile(token,id);activeAccess=token;activeRefresh=refresh;SynqrUser(id,email,token,refresh,p.first.ifBlank{email},p.second)
         }catch(_:Exception){
             val j=JSONObject(request("/auth/v1/token?grant_type=refresh_token","POST",body=JSONObject().put("refresh_token",refresh)))
             val s=j.getString("access_token");val r=j.optString("refresh_token",refresh)
@@ -106,7 +119,7 @@ internal object Api {
     suspend fun verifySignup(email:String,code:String,name:String):SynqrUser{
         val j=JSONObject(request("/auth/v1/verify","POST",body=JSONObject().put("type","signup").put("email",email).put("token",code)))
         val u=j.getJSONObject("user");val access=j.getString("access_token");val p=profile(access,u.getString("id"))
-        return SynqrUser(u.getString("id"),u.optString("email"),access,j.optString("refresh_token"),p.first.ifBlank{name},p.second)
+        val sessionUser=SynqrUser(u.getString("id"),u.optString("email"),access,j.optString("refresh_token"),p.first.ifBlank{name},p.second);setSession(sessionUser);return sessionUser
     }
     suspend fun createBusiness(user:SynqrUser,name:String,category:String,city:String,phone:String,description:String){
         val cats=JSONArray(request("/rest/v1/business_categories?select=id&name=eq.${enc(category)}",token=user.token))
@@ -120,7 +133,7 @@ internal object Api {
         if(!j.has("access_token")) return null
         val u=j.getJSONObject("user")
         val p=profile(j.getString("access_token"),u.getString("id"))
-        return SynqrUser(u.getString("id"),u.optString("email"),j.getString("access_token"),j.optString("refresh_token"),p.first.ifBlank{name},p.second)
+        val sessionUser=SynqrUser(u.getString("id"),u.optString("email"),j.getString("access_token"),j.optString("refresh_token"),p.first.ifBlank{name},p.second);setSession(sessionUser);return sessionUser
     }
     suspend fun profile(token:String,id:String):Pair<String,String>{
         val a=JSONArray(request("/rest/v1/profiles?select=full_name,role&id=eq.${enc(id)}&limit=1",token=token))
@@ -413,8 +426,8 @@ class MainActivity : ComponentActivity() {
                 composable("business/{id}"){entry->BusinessScreen(entry.arguments?.getString("id")?:"",user,nav)}
                 composable("booking/{businessId}/{serviceId}"){entry->BookingScreen(entry.arguments?.getString("businessId")?:"",entry.arguments?.getString("serviceId")?:"",user,nav)}
                 composable("bookings"){BookingsScreen(user,nav)}
-                composable("profile"){ProfileScreen(user,nav){user=null;prefs.edit().clear().apply();nav.navigate("home"){popUpTo("home"){inclusive=true}}}}
-                composable("auth"){AuthScreen({u->user=u;if(u!=null){prefs.edit().putString("id",u.id).putString("email",u.email).putString("token",u.token).putString("refresh",u.refresh).apply()}else prefs.edit().clear().apply();nav.popBackStack()})}
+                composable("profile"){ProfileScreen(user,nav){user=null;Api.clearSession();prefs.edit().clear().apply();nav.navigate("home"){popUpTo("home"){inclusive=true}}}}
+                composable("auth"){AuthScreen({u->user=u;if(u!=null){Api.setSession(u);prefs.edit().putString("id",u.id).putString("email",u.email).putString("token",u.token).putString("refresh",u.refresh).apply()}else prefs.edit().clear().apply();nav.popBackStack()})}
                 composable("business"){BusinessCabinetScreen(user,nav)}
                 composable("notifications"){NotificationsScreen(user,nav)}
                 composable("admin"){AdminScreen(user,nav)}
