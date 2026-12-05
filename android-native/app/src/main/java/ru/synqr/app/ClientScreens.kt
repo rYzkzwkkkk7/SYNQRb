@@ -84,13 +84,14 @@ import java.util.Locale
     rows.forEach{SectionCard(it.name,"${it.category} · ${it.city}",Icons.Default.Storefront){nav.navigate("business/${it.id}")}}
 }
 @Composable internal fun BusinessScreen(id:String,user:SynqrUser?,nav:NavHostController)=Page{
-    BrandHeader(nav);var biz by remember{mutableStateOf<Biz?>(null)};var services by remember{mutableStateOf<List<Service>>(emptyList())};var error by remember{mutableStateOf("")};var favorite by remember{mutableStateOf(false)};var favoriteBusy by remember{mutableStateOf(false)};val scope= rememberCoroutineScope()
-    LaunchedEffect(id){runCatching{Api.businesses().firstOrNull{it.id==id}}.onSuccess{biz=it}.onFailure{error=it.message?:"Ошибка"};if(biz!=null)services=runCatching{Api.services(id)}.getOrDefault(emptyList());if(user!=null)favorite=runCatching{Api.favoriteBusinesses(user!!).any{it.id==id}}.getOrDefault(false)}
+    BrandHeader(nav);var biz by remember{mutableStateOf<Biz?>(null)};var services by remember{mutableStateOf<List<Service>>(emptyList())};var error by remember{mutableStateOf("")};var reviews by remember{mutableStateOf<List<JSONObject>>(emptyList())};var favorite by remember{mutableStateOf(false)};var favoriteBusy by remember{mutableStateOf(false)};val scope= rememberCoroutineScope()
+    LaunchedEffect(id){runCatching{Api.businesses().firstOrNull{it.id==id}}.onSuccess{biz=it}.onFailure{error=it.message?:"Ошибка"};if(biz!=null)services=runCatching{Api.services(id)}.getOrDefault(emptyList());if(user!=null)favorite=runCatching{Api.favoriteBusinesses(user!!).any{it.id==id}}.getOrDefault(false);reviews=runCatching{Api.reviews(id)}.getOrDefault(emptyList())}
     if(biz==null)Text(if(error.isBlank())"Загрузка карточки…" else error,color=Muted) else{
         if(biz!!.image.isNotBlank())AsyncImage(model=biz!!.image,contentDescription=biz!!.name,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(22.dp)))
         Text(biz!!.name,fontSize=27.sp,fontWeight=FontWeight.Black,color=Ink);Text("${biz!!.category} · ${biz!!.city}",color=Muted)
         Text(biz!!.description,color=Ink,modifier=Modifier.padding(vertical=12.dp));Text(biz!!.address,color=Muted)
         if(user!=null)OutlinedButton(enabled=!favoriteBusy,onClick={favoriteBusy=true;scope.launch{runCatching{Api.toggleFavorite(user!!,biz!!.id)}.onSuccess{favorite=!favorite}.onFailure{error=it.message?:"Не удалось обновить избранное"};favoriteBusy=false}},modifier=Modifier.fillMaxWidth()){Text(if(favorite)"Убрать из избранного" else "Добавить в избранное")}
+        if(reviews.isNotEmpty()){val avg=reviews.map{it.optInt("rating")}.average();Text("★ ${String.format(Locale.US,"%.1f",avg)} · ${reviews.size} отзывов",color=Teal,fontWeight=FontWeight.Bold);reviews.forEach{SectionCard(it.optString("client_name","Клиент"),"★ ${it.optInt("rating")} · ${it.optString("comment")}",Icons.Default.Star){}}}
         Text("Услуги",fontSize=21.sp,fontWeight=FontWeight.Bold,color=Ink,modifier=Modifier.padding(top=18.dp))
         if(services.isEmpty())Text("У этого бизнеса пока нет опубликованных услуг.",color=Muted)
         services.forEach{s->SectionCard(s.name,"${s.price} ₽ · ${s.duration} мин",Icons.Default.EventAvailable){if(user==null)nav.navigate("auth")else nav.navigate("booking/${biz!!.id}/${s.id}")}}
@@ -124,8 +125,18 @@ import java.util.Locale
     LaunchedEffect(user?.id){if(user!=null)runCatching{Api.bookings(user)}.onSuccess{rows=it}.onFailure{error=it.message?:"Ошибка"}}
     if(user==null){Text("Войдите, чтобы увидеть свои записи.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
     else if(error.isNotBlank())Text(error,color=Color.Red) else if(rows.isEmpty())Text("Записей пока нет.",color=Muted)
-    rows.forEach{b->SectionCard(b.optString("svc_name","Запись"),"${b.optString("starts_at")} · ${b.optString("status")}",Icons.Default.CalendarMonth){}}
+    rows.forEach{b->SectionCard(b.optString("svc_name","Запись"),"${b.optString("businesses").let{runCatching{org.json.JSONObject(it).optString("name")}.getOrDefault("")}} · ${b.optString("starts_at")} · ${b.optString("status")}",Icons.Default.CalendarMonth){};if(b.optString("status")=="done")ReviewForm(user,b.optString("business_id"),b.optString("id"))}
 }
+@Composable private fun ReviewForm(user:SynqrUser,businessId:String,bookingId:String){
+    var rating by remember{mutableIntStateOf(5)};var comment by remember{mutableStateOf("")};var sent by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
+    if(sent){Text("Спасибо за отзыв!",color=Teal);return}
+    Text("Оцените визит",fontWeight=FontWeight.Bold,color=Ink)
+    Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){(1..5).forEach{n->FilterChip(selected=rating==n,onClick={rating=n},label={Text("★ $n")})}}
+    OutlinedTextField(comment,{comment=it},label={Text("Комментарий")},modifier=Modifier.fillMaxWidth())
+    if(error.isNotBlank())Text(error,color=Color.Red)
+    Button(enabled=comment.length>=3,onClick={scope.launch{runCatching{Api.addReview(user,businessId,bookingId,rating,comment)}.onSuccess{sent=true}.onFailure{error=it.message?:"Не удалось отправить отзыв"}}},modifier=Modifier.fillMaxWidth()){Text("Отправить отзыв")}
+}
+
 @Composable internal fun FavoritesScreen(user:SynqrUser?,nav:NavHostController)=Page{
     BrandHeader(nav);Text("Избранное",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
     if(user==null){Text("Войдите, чтобы сохранять любимые компании.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
