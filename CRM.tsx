@@ -104,7 +104,7 @@ export default function CRM({db,business,user}:any){
     finally{setLoading(false)}
   }
   const nav=(step:number)=>setDate(view==='month'?shiftMonth(date,step):shiftIsoDate(date,step*(view==='week'?7:1)))
-  return <div className="space-y-4">
+  return <div className="synqr-crm space-y-4">
     <div className="flex flex-wrap gap-2">
       {(['calendar','clients','waitlist'] as const).map(x=><Pill key={x} on={section===x} onClick={()=>setSection(x)}>{x==='calendar'?'Календарь':x==='clients'?'Клиенты':'Лист ожидания'}</Pill>)}
     </div>
