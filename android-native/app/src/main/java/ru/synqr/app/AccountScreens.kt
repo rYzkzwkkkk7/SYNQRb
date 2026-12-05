@@ -124,7 +124,7 @@ import kotlinx.coroutines.launch
                     OutlinedTextField(duration,{duration=it.filter(Char::isDigit)},label={Text("Минуты")},modifier=Modifier.weight(1f))
                 }
                 Button(enabled=!busy&&name.isNotBlank()&&price.toIntOrNull()!=null&&duration.toIntOrNull()!=null,onClick={busy=true;scope.launch{runCatching{Api.addService(user,b.id,name,price.toInt(),duration.toInt())}.onSuccess{services=Api.services(b.id);name="";price="";duration="30";error=""}.onFailure{error=it.message?:"Не удалось добавить услугу"};busy=false}},modifier=Modifier.fillMaxWidth()){Text(if(busy)"Сохраняем…" else "Добавить услугу")}
-            }else{
+            }else if(tab==1){
                 if(bookings.isEmpty())Text("Записей пока нет.",color=Muted)
                 bookings.forEach{booking->
                     val id=booking.optString("id");val status=booking.optString("status")
@@ -135,6 +135,14 @@ import kotlinx.coroutines.launch
                         if(status=="confirmed")OutlinedButton(onClick={scope.launch{runCatching{Api.updateBookingStatus(user,id,"done")}.onSuccess{bookings=Api.ownerBookings(user,b.id)}.onFailure{error=it.message?:"Ошибка"}}}){Text("Завершить")}
                     }
                 }
+            }else{
+                Text("Редактирование карточки бизнеса",fontWeight=FontWeight.Bold,color=Ink)
+                OutlinedTextField(editName,{editName=it},label={Text("Название бизнеса")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(editDescription,{editDescription=it},label={Text("Описание")},modifier=Modifier.fillMaxWidth(),minLines=3)
+                OutlinedTextField(editAddress,{editAddress=it},label={Text("Адрес")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(editCity,{editCity=it},label={Text("Город")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(editPhone,{editPhone=it},label={Text("Телефон")},modifier=Modifier.fillMaxWidth())
+                Button(enabled=!busy&&editName.isNotBlank()&&editCity.isNotBlank(),onClick={busy=true;scope.launch{runCatching{Api.updateBusiness(user,b.id,editName,editDescription,editAddress,editCity,editPhone)}.onSuccess{error="Карточка сохранена";rows=Api.myBusinesses(user);selected=rows.firstOrNull{it.id==b.id}}.onFailure{error=it.message?:"Не удалось сохранить карточку"};busy=false}},modifier=Modifier.fillMaxWidth()){Text(if(busy)"Сохраняем…" else "Сохранить карточку")}
             }
         }
     }
