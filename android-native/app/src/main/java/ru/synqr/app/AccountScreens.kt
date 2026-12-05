@@ -79,13 +79,21 @@ import kotlinx.coroutines.launch
                     if(role=="BUSINESS")Api.createBusiness(u,business,category,city,phone,description)
                     onDone(u)
                 }else if(challenge.isNotBlank()){
-                    onDone(Api.verifyTwoFactor(challenge,code))
+                    val u=Api.verifyTwoFactor(challenge,code)
+                    if(loginKind=="admin"&&u.role!="ADMIN"&&u.role!="OWNER")error="У аккаунта нет прав администратора"
+                    else if(loginKind=="regular"&&(u.role=="ADMIN"||u.role=="OWNER"))error="Для этого аккаунта выберите вход администратора"
+                    else onDone(u)
                 }else if(signup){
                     if(role=="BUSINESS"&&(business.length<2||city.isBlank()||phone.length<6||description.length<10))throw IllegalStateException("Заполните все данные карточки бизнеса.")
                     val u=Api.signup(email,password,name,role)
                     if(u==null){otp=true;error="Код подтверждения отправлен на почту."}
                     else{if(role=="BUSINESS")Api.createBusiness(u,business,category,city,phone,description);onDone(u)}
-                }else onDone(Api.login(email,password))
+                }else{
+                    val u=Api.login(email,password)
+                    if(loginKind=="admin"&&u.role!="ADMIN"&&u.role!="OWNER")error="У аккаунта нет прав администратора"
+                    else if(loginKind=="regular"&&(u.role=="ADMIN"||u.role=="OWNER"))error="Для этого аккаунта выберите вход администратора"
+                    else onDone(u)
+                }
             }catch(e:TwoFactorRequired){challenge=e.challengeId;error=e.message?:"Введите код из Telegram."}
             catch(e:Exception){error=e.message?:"Не удалось выполнить действие."}
             busy=false
