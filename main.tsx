@@ -10,7 +10,17 @@ else createRoot(document.getElementById('root')!).render(<App />)
 // Register the PWA worker only in production; it does not cache Supabase/API traffic.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error) => {
+    const hadController = Boolean(navigator.serviceWorker.controller)
+    if (hadController) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        window.location.reload()
+      }, { once: true })
+    }
+
+    void navigator.serviceWorker.register('/sw.js', {
+      scope: '/',
+      updateViaCache: 'none'
+    }).then((registration) => registration.update()).catch((error) => {
       console.warn('[SYNQR] PWA service worker registration failed', error)
     })
   })
