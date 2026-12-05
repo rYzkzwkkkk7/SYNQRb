@@ -148,6 +148,22 @@ internal object Api {
         request("/rest/v1/bookings?id=eq.${enc(bookingId)}","PATCH",user.token,JSONObject().put("status",status))
     }
 
+
+    suspend fun promotions():List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/promotions?select=id,title,description,kind,value,starts_on,ends_on,businesses(name)&status=eq.active&order=created_at.desc"))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun wallet(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/synqre_ledger?select=id,amount,reason,kind,created_at&user_id=eq.${enc(user.id)}&order=created_at.desc&limit=100",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun referralCode(user:SynqrUser):String{
+        val a=JSONArray(request("/rest/v1/profiles?select=ref_code&id=eq.${enc(user.id)}&limit=1",token=user.token))
+        return if(a.length()>0)a.getJSONObject(0).optString("ref_code") else ""
+    }
+    suspend fun sendFeedback(user:SynqrUser,topic:String,message:String){
+        request("/rest/v1/feedback","POST",user.token,JSONObject().put("user_id",user.id).put("user_name",user.name).put("type","question").put("topic",topic).put("message",message).put("status","new"))
+    }
     suspend fun pendingBusinesses(user:SynqrUser):List<Biz>{
         val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,business_categories(name)&status=eq.pending&order=created_at.asc",token=user.token))
         return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"))}
