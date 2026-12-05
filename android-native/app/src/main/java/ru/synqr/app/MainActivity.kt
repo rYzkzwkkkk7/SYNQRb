@@ -326,7 +326,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }){pad->
-            NavHost(nav,"home",Modifier.padding(pad)){
+            NavHost(nav,"home",Modifier.padding(pad),enterTransition={fadeIn(tween(220))+slideInHorizontally{it/10}},exitTransition={fadeOut(tween(160))+slideOutHorizontally{-it/12}},popEnterTransition={fadeIn(tween(180))+slideInHorizontally{-it/12}},popExitTransition={fadeOut(tween(160))+slideOutHorizontally{it/12}}){
                 composable("home"){HomeScreen(nav)}
                 composable("catalog"){CatalogScreen(nav)}
                 composable("search"){SearchScreen(nav)}
