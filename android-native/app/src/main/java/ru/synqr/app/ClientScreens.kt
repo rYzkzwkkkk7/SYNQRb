@@ -121,11 +121,16 @@ import java.util.Locale
 }
 @Composable internal fun BookingsScreen(user:SynqrUser?,nav:NavHostController)=Page{
     BrandHeader(nav);Text("Мои записи",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
-    var rows by remember{mutableStateOf<List<JSONObject>>(emptyList())};var error by remember{mutableStateOf("")}
+    var rows by remember{mutableStateOf<List<JSONObject>>(emptyList())};var error by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
     LaunchedEffect(user?.id){if(user!=null)runCatching{Api.bookings(user)}.onSuccess{rows=it}.onFailure{error=it.message?:"Ошибка"}}
     if(user==null){Text("Войдите, чтобы увидеть свои записи.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
     else if(error.isNotBlank())Text(error,color=Color.Red) else if(rows.isEmpty())Text("Записей пока нет.",color=Muted)
-    rows.forEach{b->SectionCard(b.optString("svc_name","Запись"),"${b.optJSONObject("businesses")?.optString("name").orEmpty()} · ${b.optString("starts_at")} · ${b.optString("status")}",Icons.Default.CalendarMonth){};if(b.optString("status")=="done")ReviewForm(user,b.optString("business_id"),b.optString("id"))}
+    rows.forEach{b->
+        val status=b.optString("status");val businessId=b.optString("business_id");val serviceId=b.optString("service_id")
+        SectionCard(b.optString("svc_name","Запись"),"${b.optJSONObject("businesses")?.optString("name").orEmpty()} · ${b.optString("starts_at")} · $status",Icons.Default.CalendarMonth){}
+        if(status=="pending"||status=="confirmed")TextButton(onClick={scope.launch{runCatching{Api.cancelBooking(user,b.optString("id"))}.onSuccess{rows=Api.bookings(user)}.onFailure{error=it.message?:"Не удалось отменить запись"}}}){Text("Отменить запись")}
+        if(status=="done"){ReviewForm(user,businessId,b.optString("id"));OutlinedButton(onClick={nav.navigate("booking/$businessId/$serviceId")},modifier=Modifier.fillMaxWidth()){Text("Записаться снова")}}
+    }
 }
 @Composable private fun ReviewForm(user:SynqrUser,businessId:String,bookingId:String){
     var rating by remember{mutableIntStateOf(5)};var comment by remember{mutableStateOf("")};var sent by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
