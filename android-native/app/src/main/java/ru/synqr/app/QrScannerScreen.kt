@@ -33,7 +33,7 @@ private tailrec fun Context.findActivity():Activity?=when(this){is Activity->thi
         val value=result.data?.getStringExtra("SCAN_RESULT").orEmpty()
         if(result.resultCode==Activity.RESULT_OK&&value.isNotBlank()){
             scanned=value;error=""
-            val slug=Regex("""synqr\\.ru/#/b/([^/?#]+)""",RegexOption.IGNORE_CASE).find(value)?.groupValues?.getOrNull(1)
+            val slug=Regex("""synqr\.ru/#/b/([^/?#]+)""",RegexOption.IGNORE_CASE).find(value)?.groupValues?.getOrNull(1)
             if(slug!=null)scope.launch{
                 runCatching{Api.businesses().firstOrNull{it.slug.equals(slug,true)}}.onSuccess{biz->
                     if(biz!=null)nav.navigate("business/${biz.id}") else error="QR найден, но бизнес не опубликован или ссылка устарела."
