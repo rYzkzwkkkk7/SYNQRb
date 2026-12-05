@@ -323,8 +323,8 @@ button { touch-action: manipulation; }
   .synqr-shell .synqr-main .synqr-admin .text-slate-600,
   .synqr-shell .synqr-main .text-slate-500,
   .synqr-shell .synqr-main .text-slate-600 { color: #91A9CE !important; }
-  .synqr-shell .synqr-main .synqr-admin .text-[#10234A],
-  .synqr-shell .synqr-main .text-[#10234A] { color: #EAF2FF !important; }
+  .synqr-shell .synqr-main .synqr-admin [class~="text-[#10234A]"],
+  .synqr-shell .synqr-main [class~="text-[#10234A]"] { color: #EAF2FF !important; }
   .synqr-shell .synqr-main .synqr-admin h1,
   .synqr-shell .synqr-main .synqr-admin h2,
   .synqr-shell .synqr-main .synqr-admin h3 { color: #F5F8FF !important; }
