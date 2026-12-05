@@ -168,8 +168,8 @@ class MainActivity : ComponentActivity() {
                 composable("search"){SearchScreen(nav)}
                 composable("business/{id}"){entry->BusinessScreen(entry.arguments?.getString("id")?:"",user,nav)}\n                composable("booking/{businessId}/{serviceId}"){entry->BookingScreen(entry.arguments?.getString("businessId")?:"",entry.arguments?.getString("serviceId")?:"",user,nav)}
                 composable("bookings"){BookingsScreen(user,nav)}
-                composable("profile"){ProfileScreen(user,nav)}
-                composable("auth"){AuthScreen(context,{u->user=u;if(u!=null){prefs.edit().putString("id",u.id).putString("email",u.email).putString("token",u.token).putString("refresh",u.refresh).apply()}else prefs.edit().clear().apply();nav.popBackStack()})}
+                composable("profile"){ProfileScreen(user,nav){user=null;prefs.edit().clear().apply();nav.navigate("home"){popUpTo("home"){inclusive=true}}}}
+                composable("auth"){AuthScreen({u->user=u;if(u!=null){prefs.edit().putString("id",u.id).putString("email",u.email).putString("token",u.token).putString("refresh",u.refresh).apply()}else prefs.edit().clear().apply();nav.popBackStack()})}
                 composable("business"){BusinessCabinetScreen(user,nav)}
                 composable("notifications"){InfoScreen("Уведомления","События по вашим записям появятся здесь после входа в аккаунт.")}
             }
