@@ -289,7 +289,8 @@ internal object Api {
         val j=JSONObject(request("/functions/v1/telegram-auth","POST",user.token,JSONObject().put("action","set-2fa").put("enabled",enabled)))
         if(!j.optBoolean("ok"))throw IllegalStateException(j.optString("error","Не удалось изменить настройку 2FA"))
     }
-    suspend fun sendPasswordReset(email:String){request("/auth/v1/recover","POST",body=JSONObject().put("email",email).put("redirect_to","https://synqr.ru"))}\n    suspend fun telegramActivity(user:SynqrUser):List<JSONObject>{
+    suspend fun sendPasswordReset(email:String){request("/auth/v1/recover","POST",body=JSONObject().put("email",email).put("redirect_to","https://synqr.ru"))}
+    suspend fun telegramActivity(user:SynqrUser):List<JSONObject>{
         val a=JSONArray(request("/rest/v1/telegram_account_activity?select=id,event,created_at&user_id=eq.${enc(user.id)}&order=created_at.desc&limit=50",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
@@ -414,6 +415,7 @@ class MainActivity : ComponentActivity() {
                 composable("nexus"){NexusScreen(user,nav)}
                 composable("subscription"){SubscriptionScreen(user,nav)}
                 composable("crm"){CrmScreen(user,nav)}
+                composable("security"){SecurityScreen(user,nav)}
                 composable("security"){SecurityScreen(user,nav)}
                 composable("favorites"){FavoritesScreen(user,nav)}
             }
