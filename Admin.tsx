@@ -88,7 +88,7 @@ export default function Admin({ db, save, user, sub, section, onSwitch, searchQu
     const date = new Date(value)
     return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('ru-RU') + ' • ' + date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})
   }
-  return <div className="synqr-admin space-y-5 text-[#10234A]">
+  return <div className={"synqr-admin space-y-5 text-[#10234A]"+(dialogOpen?" has-open-section":"")}>
     <div className="synqr-admin-dashboard-heading">
       <div><div className="synqr-admin-eyebrow">SYNQR · CONTROL CENTER</div><h1>Панель управления</h1><p>Обзор системы и управление аккаунтами</p></div>
       <span className="synqr-admin-heading-mark"><Ico n="shield" s={23}/></span>
