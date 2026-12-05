@@ -34,6 +34,14 @@ BEFORE EVERY CODE CHANGE, UPDATE, FIX OR DEPLOYMENT: READ THIS FILE COMPLETELY. 
 15. Проверяй адаптивность на мобильных экранах и компьютерах. Не считать desktop-версию готовой только потому, что мобильная выглядит правильно.
 16. Каждый новый или изменяемый интерфейс обязательно должен иметь полноценные светлую и тёмную версии; обе версии проверяются при каждом обновлении. Не использовать стандартные браузерные/системные серые диалоги, окна подтверждения, выпадающие списки и пикеры даты/времени — вместо них применять фирменные компоненты SYNQR, адаптированные к активной теме. Если конкретное системное окно ОС технически нельзя заменить средствами веб-приложения (например, защищённый выбор локального файла или системное разрешение), не имитировать его как собственное и заранее сообщать об этом ограничении.
 
+
+### Утверждённая Desktop-система SYNQR — референс от 05.12.2026
+17. Для Desktop-интерфейса действует утверждённый пользователем визуальный референс SYNQR: тёмно-синяя премиальная SaaS-панель с закреплённой левой навигацией, верхним горизонтальным Header, просторной рабочей областью, полупрозрачными стеклянными таблицами и карточками, тонкими электрически-синими границами, мягким свечением и синими градиентными кнопками. Компоновку, пропорции, иерархию, отступы, форму панелей и состояния кнопок следует максимально точно воспроизводить по предоставленному изображению.
+18. Все Desktop-разделы и роли должны использовать одну и ту же оболочку и дизайн-систему. При переходе меняется центральное содержимое и заголовок, но не расположение Sidebar/Header, палитра, стиль карточек, таблиц, полей, кнопок и навигации.
+19. Desktop является самостоятельным интерфейсом для широких экранов, а не растянутой мобильной версией. Мобильную компоновку и её поведение сохранять отдельно, не ломать и не подменять Desktop-стилями.
+20. Визуальная переработка не даёт права менять бизнес-логику, функции, маршруты, схему данных, авторизацию, роли или серверные проверки. Существующее поведение сохраняется; все изменения интерфейса должны подключаться к реальным действиям.
+21. Новогодний режим по умолчанию включает мягкий постоянный снегопад на фоне Desktop-интерфейса. Пользователь может отключать его и настраивать интенсивность; настройки сохраняются. Анимация должна уважать системное ограничение уменьшения движения.
+
 ## 2. Сохранность функций и ограничение объёма
 
 16. Не удаляй, не отключай, не подменяй и не упрощай существенные существующие функции ради удобства реализации или визуальной правки.
@@ -131,6 +139,14 @@ This section mirrors the Russian rules above. The Russian section is the canonic
 - Repair image defects only when a high-quality result is possible. Otherwise request a better source asset and disclose the limitation.
 - Inspect and report visual defects such as low contrast, clipped text, overlapping navigation and broken spacing.
 - Check mobile and desktop layouts.
+
+
+### Approved SYNQR desktop system — reference dated 2026-12-05
+- The approved desktop reference is a premium dark-navy SaaS workspace: fixed left navigation, horizontal top header, spacious work area, translucent glass tables/cards, fine electric-blue borders, restrained glow and blue-gradient buttons. Reproduce the reference composition, proportions, hierarchy, spacing, panel shapes and button states as closely as possible.
+- All desktop sections and roles use one shared shell and design system. Only the central content and section title change; Sidebar/Header placement, palette, cards, tables, fields, buttons and navigation style remain consistent.
+- Desktop is a standalone wide-screen interface, not a stretched mobile layout. Preserve the mobile composition independently and do not replace it with desktop styling.
+- Visual redesign does not authorize changes to business logic, features, routes, data schema, authentication, roles or server-side checks. Preserve existing behavior and connect controls to real actions.
+- The seasonal mode enables gentle continuous snowfall on the desktop background by default. Users can disable it and adjust intensity; preferences persist. Respect the system reduced-motion preference.
 
 ## Scope and feature preservation
 - Never remove, disable, replace or simplify important existing functionality without explicit approval.
