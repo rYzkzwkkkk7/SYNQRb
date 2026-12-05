@@ -16,7 +16,7 @@ import androidx.navigation.NavHostController
     var businesses by remember{mutableStateOf<List<Biz>>(emptyList())}
     var error by remember{mutableStateOf("")}
     var loading by remember{mutableStateOf(true)}
-    LaunchedEffect(syname){runCatching{Api.publicMember(syname)}.onSuccess{p->if(p.length()==0||p.optString("visibility")!="public")error="Публичный профиль не найден.";else{profile=p;businesses=Api.publicMemberBusinesses(p.optString("user_id"))}}.onFailure{error=it.message?:"Не удалось загрузить профиль"};loading=false}
+    LaunchedEffect(syname){runCatching{Api.publicMember(syname)}.onSuccess{p->if(p.length()==0||p.optString("visibility")!="public"){error="Публичный профиль не найден."}else{profile=p;businesses=Api.publicMemberBusinesses(p.optString("user_id"))}}.onFailure{error=it.message?:"Не удалось загрузить профиль"};loading=false}
     if(loading)CircularProgressIndicator()
     if(error.isNotBlank())Text(error,color=Muted)
     profile?.let{p->
