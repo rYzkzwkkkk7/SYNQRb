@@ -18,19 +18,19 @@ import org.json.JSONObject
     if(user==null){Text("Войдите, чтобы открыть SYNCORE.");Button(onClick={nav.navigate("auth")}){Text("Войти")}}
     else{
         var businesses by remember{mutableStateOf<List<Biz>>(emptyList())};var selected by remember{mutableStateOf<Biz?>(null)}
-        var tasks by remember{mutableStateOf<List<JSONObject>>(emptyList())};var finance by remember{mutableStateOf<List<JSONObject>>(emptyList())};var inventory by remember{mutableStateOf<List<JSONObject>>(emptyList())};var employees by remember{mutableStateOf<List<JSONObject>>(emptyList())}
+        var tasks by remember{mutableStateOf<List<JSONObject>>(emptyList())};var finance by remember{mutableStateOf<List<JSONObject>>(emptyList())};var inventory by remember{mutableStateOf<List<JSONObject>>(emptyList())};var employees by remember{mutableStateOf<List<JSONObject>>(emptyList())};var shifts by remember{mutableStateOf<List<JSONObject>>(emptyList())};var budgets by remember{mutableStateOf<List<JSONObject>>(emptyList())};var debts by remember{mutableStateOf<List<JSONObject>>(emptyList())};var payrollPeriods by remember{mutableStateOf<List<JSONObject>>(emptyList())};var payrollItems by remember{mutableStateOf<List<JSONObject>>(emptyList())}
         var tab by remember{mutableIntStateOf(0)};var loading by remember{mutableStateOf(true)};var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")}
         var taskTitle by remember{mutableStateOf("")};var taskDesc by remember{mutableStateOf("")}
         var financeKind by remember{mutableStateOf("income")};var financeCategory by remember{mutableStateOf("Продажи")};var financeAmount by remember{mutableStateOf("")};var financeDesc by remember{mutableStateOf("")}
         var itemName by remember{mutableStateOf("")};var itemUnit by remember{mutableStateOf("шт.")};var itemQty by remember{mutableStateOf("0")};var itemMin by remember{mutableStateOf("0")};var itemCost by remember{mutableStateOf("0")}
-        var employeeName by remember{mutableStateOf("")};var openTime by remember{mutableStateOf("09:00")};var closeTime by remember{mutableStateOf("18:00")};var days by remember{mutableStateOf(setOf(1,2,3,4,5,6))}
+        var employeeName by remember{mutableStateOf("")};var shiftDate by remember{mutableStateOf(java.time.LocalDate.now().toString())};var budgetKind by remember{mutableStateOf("expense")};var budgetCategory by remember{mutableStateOf("Операционные расходы")};var budgetAmount by remember{mutableStateOf("")};var budgetStart by remember{mutableStateOf(java.time.LocalDate.now().toString())};var budgetEnd by remember{mutableStateOf(java.time.LocalDate.now().plusDays(30).toString())};var debtDirection by remember{mutableStateOf("payable")};var debtCounterparty by remember{mutableStateOf("")};var debtAmount by remember{mutableStateOf("")};var debtDue by remember{mutableStateOf(java.time.LocalDate.now().plusDays(30).toString())};var payrollTitle by remember{mutableStateOf("Расчёт зарплаты")};var payrollStart by remember{mutableStateOf(java.time.LocalDate.now().withDayOfMonth(1).toString())};var payrollEnd by remember{mutableStateOf(java.time.LocalDate.now().toString())};var selectedPeriodId by remember{mutableStateOf("")};var payrollEmployeeId by remember{mutableStateOf("")};var payrollBase by remember{mutableStateOf("0")};var payrollCommission by remember{mutableStateOf("0")};var payrollBonus by remember{mutableStateOf("0")};var payrollDeduction by remember{mutableStateOf("0")};var openTime by remember{mutableStateOf("09:00")};var closeTime by remember{mutableStateOf("18:00")};var days by remember{mutableStateOf(setOf(1,2,3,4,5,6))}
         val scope= rememberCoroutineScope()
         LaunchedEffect(user.id){runCatching{Api.myBusinesses(user)}.onSuccess{businesses=it;selected=it.firstOrNull()}.onFailure{error=it.message?:"Ошибка"};loading=false}
         LaunchedEffect(selected?.id){val b=selected;if(b!=null){
             tasks=runCatching{Api.syncoreRows(user,b.id,"syncore_tasks")}.getOrDefault(emptyList())
             finance=runCatching{Api.syncoreRows(user,b.id,"syncore_finance_entries")}.getOrDefault(emptyList())
             inventory=runCatching{Api.syncoreRows(user,b.id,"syncore_inventory_items")}.getOrDefault(emptyList())
-            employees=runCatching{Api.syncoreRows(user,b.id,"employees")}.getOrDefault(emptyList())
+            employees=runCatching{Api.syncoreRows(user,b.id,"employees")}.getOrDefault(emptyList());shifts=runCatching{Api.syncoreRows(user,b.id,"syncore_shift_days")}.getOrDefault(emptyList());budgets=runCatching{Api.syncoreRows(user,b.id,"syncore_budgets")}.getOrDefault(emptyList());debts=runCatching{Api.syncoreRows(user,b.id,"syncore_debts")}.getOrDefault(emptyList());payrollPeriods=runCatching{Api.syncoreRows(user,b.id,"syncore_payroll_periods")}.getOrDefault(emptyList());payrollItems=runCatching{Api.syncoreRows(user,b.id,"syncore_payroll_items")}.getOrDefault(emptyList());selectedPeriodId=payrollPeriods.firstOrNull()?.optString("id")?:""
             openTime="09:00";closeTime="18:00"
         }}
         if(loading)CircularProgressIndicator()
@@ -40,7 +40,7 @@ import org.json.JSONObject
         selected?.let{b->
             Text(b.name,fontSize=20.sp,fontWeight=FontWeight.Bold,color=Ink)
             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                listOf("Обзор","Команда","Часы","Финансы","Склад","Задачи").forEachIndexed{i,label->FilterChip(selected=tab==i,onClick={tab=i},label={Text(label,fontSize=11.sp)})}
+                listOf("Обзор","Команда","Часы","Финансы","Склад","Задачи","Смены","Зарплата","Бюджет","Долги").forEachIndexed{i,label->FilterChip(selected=tab==i,onClick={tab=i},label={Text(label,fontSize=11.sp)})}
             }
             when(tab){
                 0->{
