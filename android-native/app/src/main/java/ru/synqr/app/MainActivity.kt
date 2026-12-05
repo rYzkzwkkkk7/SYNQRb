@@ -122,16 +122,22 @@ internal object Api {
         val a=JSONArray(request("/rest/v1/businesses?select=id,slug,name,description,address,city,status,open_time,close_time,days,timezone,business_categories(name)&status=eq.approved&order=created_at.desc$filter"))
         return (0 until a.length()).map{val x=a.getJSONObject(it);val cat=x.optJSONObject("business_categories")?.optString("name")?:"";Biz(x.getString("id"),x.optString("slug"),x.optString("name"),cat,x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"),x.optString("open_time","09:00"),x.optString("close_time","18:00"),(0 until (x.optJSONArray("days")?.length()?:0)).map{idx->x.getJSONArray("days").optInt(idx)}.ifEmpty{listOf(1,2,3,4,5,6)},x.optString("timezone","Europe/Moscow"))}
     }
+
+    suspend fun employees(businessId:String):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/employees?select=id,name,open_time,close_time&business_id=eq.${enc(businessId)}&is_active=eq.true&order=name.asc"))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
     suspend fun services(bid:String):List<Service>{
         val a=JSONArray(request("/rest/v1/services?select=id,business_id,name,price_rub,duration_min,description&business_id=eq.${enc(bid)}&is_active=eq.true&order=name"))
         return (0 until a.length()).map{val x=a.getJSONObject(it);Service(x.getString("id"),x.getString("business_id"),x.getString("name"),x.optInt("price_rub"),x.optInt("duration_min"),x.optString("description"))}
     }
-    suspend fun availableTimes(b:Biz,s:Service,date:String):List<String>{
+    suspend fun availableTimes(b:Biz,s:Service,date:String,employeeId:String?=null):List<String>{
         val zone=ZoneId.of(b.timezone);val day=LocalDate.parse(date);val weekday=day.dayOfWeek.value
         if(!b.days.contains(weekday))return emptyList()
         val from=day.atStartOfDay(zone).toInstant().minusSeconds(3600).toString()
         val until=day.plusDays(1).atStartOfDay(zone).toInstant().plusSeconds(3600).toString()
-        val busy=JSONArray(request("/rest/v1/public_busy_slots?select=starts_at,ends_at&business_id=eq.${enc(b.id)}&starts_at=lt.${enc(until)}&ends_at=gt.${enc(from)}"))
+        val employeeFilter=employeeId?.let{"&employee_id=eq.${enc(it)}"}?:""
+        val busy=JSONArray(request("/rest/v1/public_busy_slots?select=starts_at,ends_at&business_id=eq.${enc(b.id)}&starts_at=lt.${enc(until)}&ends_at=gt.${enc(from)}$employeeFilter"))
         val ranges=(0 until busy.length()).map{val x=busy.getJSONObject(it);java.time.Instant.parse(x.getString("starts_at")) to java.time.Instant.parse(x.getString("ends_at"))}
         var cursor=LocalTime.parse(b.open);val close=LocalTime.parse(b.close);val result=mutableListOf<String>()
         while(!cursor.plusMinutes(s.duration.toLong()).isAfter(close)){
@@ -145,11 +151,12 @@ internal object Api {
         val a=JSONArray(request("/rest/v1/bookings?select=id,starts_at,status,svc_name,price_rub,duration_min,client_name,client_id,businesses(name)&client_id=eq.${enc(user.id)}&order=starts_at.desc",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
-    suspend fun createBooking(user:SynqrUser,b:Biz,s:Service,date:String,time:String,clientName:String,phone:String){
+    suspend fun createBooking(user:SynqrUser,b:Biz,s:Service,date:String,time:String,clientName:String,phone:String,employeeId:String?=null,employeeName:String=""){
         val zone=ZoneId.of(b.timezone)
         val start=LocalDate.parse(date).atTime(LocalTime.parse(time)).atZone(zone)
         val end=start.plusMinutes(s.duration.toLong())
         val body=JSONObject().put("business_id",b.id).put("service_id",s.id).put("client_id",user.id).put("starts_at",start.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)).put("ends_at",end.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)).put("status","pending").put("svc_name",s.name).put("price_rub",s.price).put("duration_min",s.duration).put("client_name",clientName).put("client_phone",phone)
+        if(employeeId!=null)body.put("employee_id",employeeId).put("emp_name",employeeName)
         request("/rest/v1/bookings","POST",user.token,body)
     }
     suspend fun myBusinesses(user:SynqrUser):List<Biz>{
