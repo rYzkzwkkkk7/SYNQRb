@@ -995,7 +995,7 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 .synqr-desktop-profile-menu,.synqr-desktop-snow-menu{display:none}
 .synqr-snowfall span{animation-duration:calc(var(--snow-time) * var(--snow-speed,1))}
 .synqr-desktop-nav-item:focus-visible,.synqr-desktop-profile:focus-visible,.synqr-desktop-icon-button:focus-visible{outline:2px solid #00CFFF;outline-offset:3px}
-@media(min-width:1100px){
+@media(min-width:900px){
   body{overflow-x:hidden}
   .synqr-shell{min-height:100vh;padding:24px 26px 28px 306px!important;background:radial-gradient(ellipse at 70% 8%,rgba(0,75,255,.12),transparent 40rem),linear-gradient(145deg,#020817,#020B2B 65%,#04153A)}
   .synqr-desktop-sidebar{display:flex;position:fixed;z-index:24;left:24px;top:24px;bottom:24px;width:258px;flex-direction:column;padding:25px 16px 16px;border:1px solid rgba(37,111,255,.48);border-radius:25px;background:linear-gradient(160deg,rgba(2,12,39,.96),rgba(4,17,48,.94) 58%,rgba(2,11,43,.98));box-shadow:0 20px 70px -34px rgba(0,75,255,.6),inset 0 1px 0 rgba(255,255,255,.045);backdrop-filter:blur(22px)}
@@ -1112,7 +1112,7 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
   .synqr-admin-table-scroll td:last-child a:hover{border-color:#168BFF;background:rgba(21,94,239,.25)}
   .synqr-admin-table-empty{padding:30px;text-align:center;color:#8FA9D0}
 }
-@media(min-width:1100px) and (max-width:1399px){
+@media(min-width:900px) and (max-width:1399px){
   .synqr-shell{padding-left:280px!important}
   .synqr-desktop-sidebar{left:18px;width:238px;padding:20px 12px 14px}
   .synqr-desktop-header{left:280px;right:18px;top:20px;height:78px;grid-template-columns:minmax(205px,auto) minmax(180px,1fr) 42px auto 38px;gap:8px;padding:0 13px}
@@ -1129,13 +1129,48 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
   .synqr-desktop-sidebar{left:22px;width:250px}
   .synqr-desktop-header{left:294px;right:22px}
 }
-@media(max-width:1099px){
+@media(max-width:899px){
   .synqr-desktop-sidebar,.synqr-desktop-header{display:none!important}
 }
+
+/* Compact desktop workspace for laptop/tablet browser viewports (900–1099 CSS px). */
+@media(min-width:900px) and (max-width:1099px){
+  .synqr-shell{padding:18px 14px 24px 230px!important}
+  .synqr-desktop-sidebar{left:14px;top:18px;bottom:18px;width:198px;padding:18px 10px 12px;border-radius:20px}
+  .synqr-desktop-brand{gap:9px;padding:0 5px 16px}
+  .synqr-desktop-brand b{font-size:20px}
+  .synqr-desktop-mark{width:39px;height:39px;font-size:29px;border-radius:12px}
+  .synqr-desktop-sidebar-label{padding:18px 6px 8px;font-size:8px}
+  .synqr-desktop-nav{gap:4px}
+  .synqr-desktop-nav-item{min-height:40px;padding:0 9px;gap:9px;font-size:11px}
+  .synqr-desktop-nav-item svg{width:16px;height:16px}
+  .synqr-desktop-qr-card{grid-template-columns:64px 1fr;gap:6px;padding:9px 7px;border-radius:14px}
+  .synqr-desktop-qr-visual{width:62px;height:62px}
+  .synqr-desktop-qr-visual svg{width:56px;height:56px}
+  .synqr-desktop-qr-card b{font-size:13px}
+  .synqr-desktop-qr-card span{font-size:9px}
+  .synqr-desktop-qr-card>small{font-size:7px}
+  .synqr-desktop-header{left:230px;right:14px;top:18px;height:72px;grid-template-columns:minmax(145px,auto) minmax(80px,1fr) 40px minmax(104px,auto) 38px;gap:6px;padding:0 9px;border-radius:16px}
+  .synqr-desktop-current{gap:7px}
+  .synqr-desktop-current-icon{width:30px;height:30px}
+  .synqr-desktop-current b{font-size:12px}
+  .synqr-desktop-current i,.synqr-desktop-current>span:last-child{display:none}
+  .synqr-desktop-search{height:40px;padding:0 9px;gap:6px}
+  .synqr-desktop-search kbd{display:none}
+  .synqr-desktop-icon-button{width:38px;height:38px}
+  .synqr-desktop-profile{min-width:104px;gap:6px;padding:3px}
+  .synqr-desktop-avatar{width:32px;height:32px}
+  .synqr-desktop-profile b{font-size:10px;max-width:66px}
+  .synqr-desktop-profile small{font-size:8px}
+  .synqr-desktop-profile>svg{display:none}
+  .synqr-main{margin-top:104px!important;padding:0 4px 18px!important}
+  .synqr-main--profile{margin-top:104px!important}
+}
+
 @media(prefers-reduced-motion:reduce){.synqr-desktop-nav-item,.synqr-desktop-icon-button,.synqr-desktop-profile{transition:none!important}}
 
 
-@media(min-width:1100px){
+@media(min-width:900px){
   :root[data-synqr-theme="light"] .synqr-shell{background:radial-gradient(ellipse at 70% 8%,rgba(0,132,255,.09),transparent 40rem),linear-gradient(145deg,#F5F8FF,#EAF2FF 65%,#F5F8FF)}
   :root[data-synqr-theme="light"] .synqr-desktop-sidebar{background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(239,246,255,.96));border-color:rgba(21,94,239,.22);box-shadow:0 20px 60px -34px rgba(21,94,239,.24),inset 0 1px 0 #fff}
   :root[data-synqr-theme="light"] .synqr-desktop-brand{color:#10234A;border-bottom-color:rgba(21,94,239,.13)}

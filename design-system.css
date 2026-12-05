@@ -257,7 +257,7 @@ button { touch-action: manipulation; }
 
 /* SYNQR desktop workspace completion — shared glass surfaces for every existing module.
    Scoped to wide browser viewports; mobile layouts and feature behaviour remain unchanged. */
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
   :root[data-synqr-theme="dark"] {
     --synqr-surface: rgba(7, 22, 52, .82);
     --synqr-surface-soft: rgba(10, 31, 70, .72);
@@ -420,7 +420,7 @@ button { touch-action: manipulation; }
 }
 
 /* Preserve the selected light theme on wide screens while keeping the same premium geometry. */
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
   :root[data-synqr-theme="light"] .synqr-shell .synqr-main .synqr-card,
   :root[data-synqr-theme="light"] .synqr-shell .synqr-main .synqr-admin > section,
   :root[data-synqr-theme="light"] .synqr-shell .synqr-main .synqr-crm article,
