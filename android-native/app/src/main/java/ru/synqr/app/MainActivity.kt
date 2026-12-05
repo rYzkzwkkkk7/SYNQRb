@@ -82,6 +82,16 @@ internal object Api {
         val u=JSONObject(request("/auth/v1/user",token=access));val id=u.getString("id");val p=profile(access,id)
         return SynqrUser(id,u.optString("email"),access,refresh,p.first.ifBlank{u.optJSONObject("user_metadata")?.optString("name")?:u.optString("email")},p.second)
     }
+
+    suspend fun restoreSession(id:String,email:String,token:String,refresh:String):SynqrUser{
+        return try{
+            val p=profile(token,id);SynqrUser(id,email,token,refresh,p.first.ifBlank{email},p.second)
+        }catch(_:Exception){
+            val j=JSONObject(request("/auth/v1/token?grant_type=refresh_token","POST",body=JSONObject().put("refresh_token",refresh)))
+            val s=j.getString("access_token");val r=j.optString("refresh_token",refresh)
+            sessionUser(s,r)
+        }
+    }
     suspend fun login(email:String,password:String):SynqrUser {
         val j=JSONObject(request("/functions/v1/telegram-auth","POST",body=JSONObject().put("action","password-login").put("email",email).put("password",password)))
         if(j.optBoolean("requires_2fa"))throw TwoFactorRequired(j.optString("challenge_id"))
@@ -380,7 +390,8 @@ class MainActivity : ComponentActivity() {
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit){
         val id=prefs.getString("id",null);val token=prefs.getString("token",null)
-        if(id!=null&&token!=null){runCatching{val p=Api.profile(token,id);user=SynqrUser(id,prefs.getString("email","")?: "",token,prefs.getString("refresh","")?:"",p.first,p.second)}}
+        val refresh=prefs.getString("refresh",null);val email=prefs.getString("email","")?:""
+        if(id!=null&&token!=null&&refresh!=null){runCatching{Api.restoreSession(id,email,token,refresh)}.onSuccess{user=it;prefs.edit().putString("token",it.token).putString("refresh",it.refresh).apply()}.onFailure{prefs.edit().clear().apply()}}
         delay(2600)
         ready=true
     }
