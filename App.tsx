@@ -565,7 +565,7 @@ function Home({ db, user, save, all, q }: any) {
     .sort((a: any, b: any) => boosted(b) - boosted(a) || (sort === 'rate' ? rating(db, b.id).avg - rating(db, a.id).avg : sort === 'name' ? a.name.localeCompare(b.name) : cnt(b) - cnt(a)))
   const filtering = all || q || g >= 0
   const Grid = ({ items }: any) => <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5">{items.map((b: any) => <BizCard key={b.id} b={b} db={db} user={user} save={save} />)}</div>
-  return <>
+  return <div className="synqr-home space-y-6">
     <section className="synqr-winter-banner relative overflow-hidden rounded-[30px] text-white p-6 md:p-10 min-h-[270px] md:min-h-[370px]">
       <div className="synqr-winter-banner-content relative z-10 max-w-[610px]">
         <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] md:text-xs font-bold tracking-[.14em] uppercase"><span className="h-1.5 w-1.5 rounded-full bg-[#7AF4E4]"/> SYNQR · зимний сезон</div>
