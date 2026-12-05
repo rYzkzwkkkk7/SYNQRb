@@ -380,7 +380,7 @@ class MainActivity : ComponentActivity() {
             }
             Spacer(Modifier.height(24.dp))
             Text("SYNQR",fontSize=34.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp,color=Color.White,
-                modifier=Modifier.drawWithContent{clipRect(right=size.width*reveal.value){this@drawWithContent.drawContent()}})
+                modifier=Modifier.drawWithContent{clipRect(right=size.width*reveal.value){drawContent()}})
             Spacer(Modifier.height(8.dp))
             Box(Modifier.width(186.dp).height(3.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(.12f))){
                 Box(Modifier.fillMaxHeight().fillMaxWidth(reveal.value).background(Brush.horizontalGradient(listOf(Blue,Color.Cyan))))
