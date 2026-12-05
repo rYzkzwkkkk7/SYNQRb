@@ -288,6 +288,11 @@ internal object Api {
     suspend fun adminAdjustSynqre(user:SynqrUser,target:String,amount:Int,reason:String){
         request("/rest/v1/rpc/admin_adjust_synqre","POST",user.token,JSONObject().put("p_user",target).put("p_amount",amount).put("p_reason",reason))
     }
+
+    suspend fun currentSubscription(user:SynqrUser,businessId:String):JSONObject{
+        val a=JSONArray(request("/rest/v1/subscriptions?select=plan,price_rub,status,plan_start,current_period_end&business_id=eq.${enc(businessId)}&order=plan_start.desc&limit=1",token=user.token))
+        return if(a.length()>0)a.getJSONObject(0) else JSONObject()
+    }
     suspend fun subscriptionPlans():List<JSONObject>{
         val a=JSONArray(request("/rest/v1/subscription_plans?select=plan,price_rub,max_services,max_employees,max_promos,features,active&active=eq.true&order=price_rub.asc"))
         return (0 until a.length()).map{a.getJSONObject(it)}
@@ -358,6 +363,7 @@ class MainActivity : ComponentActivity() {
                 composable("support"){SupportScreen(user,nav)}
                 composable("syncore"){SyncoreScreen(user,nav)}
                 composable("nexus"){NexusScreen(user,nav)}
+                composable("subscription"){SubscriptionScreen(user,nav)}
                 composable("favorites"){FavoritesScreen(user,nav)}
             }
         }
