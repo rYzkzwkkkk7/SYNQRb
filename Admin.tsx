@@ -102,11 +102,11 @@ export default function Admin({ db, save, user, sub, section, onSwitch }: any) {
         })}
       </tbody></table>{db.users.length===0&&<div className="synqr-admin-table-empty">Аккаунты пока не найдены.</div>}</div>
     </section>
-    {dialogOpen && <div className="synqr-admin-modal-backdrop" onClick={() => { if (sub || section) location.hash = '#/admin'; else { setDialogOpen(false); setTab('') } }}>
+    {dialogOpen && <div className="synqr-admin-modal-backdrop" onClick={() => { setDialogOpen(false); setTab(''); if (sub || section) location.hash = '#/admin' }}>
       <section className="synqr-admin-modal" role="dialog" aria-modal="true" aria-labelledby="synqr-admin-dialog-title" onClick={e => e.stopPropagation()}>
         <header className="synqr-admin-modal-header">
           <div><small>SYNQR · CONTROL CENTER</small><h2 id="synqr-admin-dialog-title">{allTabs.find(([k]) => k === tab)?.[1]?.replace(/ \(\d+\)/g, '') || 'Раздел управления'}</h2></div>
-          <button type="button" aria-label="Закрыть окно" onClick={() => { if (sub || section) location.hash = '#/admin'; else { setDialogOpen(false); setTab('') } }}>✕</button>
+          <button type="button" aria-label="Закрыть окно" onClick={() => { setDialogOpen(false); setTab(''); if (sub || section) location.hash = '#/admin' }}>✕</button>
         </header>
         <div className="synqr-admin-modal-content space-y-3">
     {tab === 'st' && <Overview db={db} can={can} />}
