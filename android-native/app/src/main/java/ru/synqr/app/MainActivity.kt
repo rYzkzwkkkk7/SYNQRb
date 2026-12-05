@@ -150,6 +150,31 @@ internal object Api {
 
 
 
+
+    suspend fun syncoreRows(user:SynqrUser,businessId:String,table:String):List<JSONObject>{
+        val allowed=setOf("syncore_tasks","syncore_finance_entries","syncore_inventory_items","employees","working_hours","syncore_budgets","syncore_debts","syncore_payroll_periods","syncore_payroll_items")
+        require(table in allowed)
+        val a=JSONArray(request("/rest/v1/$table?select=*&business_id=eq.${enc(businessId)}&order=created_at.desc&limit=200",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun syncoreAddTask(user:SynqrUser,businessId:String,title:String,description:String,priority:String){
+        request("/rest/v1/syncore_tasks","POST",user.token,JSONObject().put("business_id",businessId).put("title",title).put("description",description).put("priority",priority).put("created_by",user.id))
+    }
+    suspend fun syncoreAddFinance(user:SynqrUser,businessId:String,kind:String,category:String,amount:Double,description:String){
+        request("/rest/v1/syncore_finance_entries","POST",user.token,JSONObject().put("business_id",businessId).put("kind",kind).put("category",category).put("amount",amount).put("description",description).put("created_by",user.id))
+    }
+    suspend fun syncoreAddInventory(user:SynqrUser,businessId:String,name:String,unit:String,quantity:Double,minQuantity:Double,cost:Double){
+        request("/rest/v1/syncore_inventory_items","POST",user.token,JSONObject().put("business_id",businessId).put("name",name).put("unit",unit).put("quantity",quantity).put("min_quantity",minQuantity).put("unit_cost",cost).put("created_by",user.id))
+    }
+    suspend fun syncoreAddEmployee(user:SynqrUser,businessId:String,name:String){
+        request("/rest/v1/employees","POST",user.token,JSONObject().put("business_id",businessId).put("name",name).put("is_active",true))
+    }
+    suspend fun syncoreUpdateSchedule(user:SynqrUser,businessId:String,days:List<Int>,open:String,close:String){
+        request("/rest/v1/rpc/syncore_update_business_hours","POST",user.token,JSONObject().put("p_business_id",businessId).put("p_days",JSONArray(days)).put("p_open_time",open).put("p_close_time",close))
+    }
+    suspend fun syncoreCompleteTask(user:SynqrUser,taskId:String){
+        request("/rest/v1/syncore_tasks?id=eq.${enc(taskId)}","PATCH",user.token,JSONObject().put("status","done").put("completed_at",java.time.Instant.now().toString()))
+    }
     suspend fun favoriteBusinesses(user:SynqrUser):List<Biz>{
         val a=JSONArray(request("/rest/v1/favorites?select=businesses(id,slug,name,description,address,city,business_categories(name))&user_id=eq.${enc(user.id)}",token=user.token))
         return (0 until a.length()).mapNotNull{a.getJSONObject(it).optJSONObject("businesses")?.let{x->Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),"")}}
