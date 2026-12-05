@@ -546,6 +546,7 @@ class MainActivity : ComponentActivity() {
                 composable("nexus"){NexusScreen(user,nav)}
                 composable("subscription"){SubscriptionScreen(user,nav)}
                 composable("crm"){CrmScreen(user,nav)}
+                composable("loyalty"){LoyaltyScreen(user,nav)}
                 composable("promotion-manager"){PromotionManagerScreen(user,nav)}
                 composable("verification"){VerificationScreen(user,nav)}
                 composable("security"){SecurityScreen(user,nav){user=null;Api.clearSession();prefs.edit().clear().apply();nav.navigate("auth"){popUpTo("home"){inclusive=true}}}}
