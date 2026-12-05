@@ -81,7 +81,7 @@ import org.json.JSONObject
                 links.filter{it.optString("kind")=="fusion"&&(it.optString("from_business_id") in myIds||it.optString("to_business_id") in myIds)}.forEach{l->
                     val incoming=l.optString("to_business_id") in myIds&&l.optString("status")=="pending"
                     val other=if(l.optString("from_business_id") in myIds)l.optString("to_business_id") else l.optString("from_business_id")
-                    SectionCard("Партнёрство",businesses.firstOrNull{it.id==other}?.name.orEmpty()+" · "+l.optString("status"),Icons.Default.Handshake){}
+                    SectionCard("Партнёрство",businesses.firstOrNull{it.id==other}?.name.orEmpty()+" · "+l.optString("status"),Icons.Default.Link){}
                     if(incoming)Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         Button(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.answerNexusLink(user,l.optString("id"),"accepted")}.onSuccess{message="Партнёрство принято";refresh()}.onFailure{message=it.message?:"Ошибка"};busy=false}}){Text("Принять")}
                         OutlinedButton(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.answerNexusLink(user,l.optString("id"),"declined")}.onSuccess{message="Предложение отклонено";refresh()}.onFailure{message=it.message?:"Ошибка"};busy=false}}){Text("Отклонить")}
@@ -113,7 +113,7 @@ import org.json.JSONObject
                         OutlinedTextField(staffSyname,{staffSyname=it.lowercase().filter{ch->ch.isLetterOrDigit()||ch=='_'}.take(24)},label={Text("SYNAME сотрудника")},modifier=Modifier.fillMaxWidth())
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=staffRole=="manager",onClick={staffRole="manager"},label={Text("Менеджер")});FilterChip(selected=staffRole=="viewer",onClick={staffRole="viewer"},label={Text("Наблюдатель")})}
                         Button(enabled=!busy&&staffSyname.length>=3,onClick={busy=true;scope.launch{runCatching{Api.inviteGroupStaff(user,gid,staffSyname,staffRole)}.onSuccess{refresh();message="Приглашение в команду отправлено";staffSyname=""}.onFailure{message=it.message?:"Ошибка"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Пригласить участника")}
-                        staff.filter{it.optString("group_id")==gid}.forEach{s->SectionCard("@${s.optString("user_id").take(8)}",s.optString("role")+" · "+s.optString("status"),Icons.Default.Badge){}
+                        staff.filter{it.optString("group_id")==gid}.forEach{s->SectionCard("@${s.optString("user_id").take(8)}",s.optString("role")+" · "+s.optString("status"),Icons.Default.Person){}
                             if(s.optString("status")=="active")Row{FilterChip(selected=s.optString("role")=="manager",onClick={scope.launch{runCatching{Api.updateGroupStaffRole(user,s.optString("id"),"manager");refresh()}}},label={Text("Менеджер")});FilterChip(selected=s.optString("role")=="viewer",onClick={scope.launch{runCatching{Api.updateGroupStaffRole(user,s.optString("id"),"viewer");refresh()}}},label={Text("Наблюдатель")})}
                         }
                     }
