@@ -228,7 +228,7 @@ export default function App() {
         <div className="synqr-desktop-sidebar-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
         <nav className="synqr-desktop-nav">
           {(['ADMIN','OWNER'].includes(user?.role) ? [
-            ['Главная','#/admin','home','st'],['Пользователи','#/admin/users','userplus','usr'],['Бизнес','#/admin/business','wallet','biz'],['Клиенты','#/admin/users','user','usr'],['Записи','#/admin/bookings','history','bk'],['Услуги','#/admin/categories','grid','cat'],['Подписки','#/admin/tariffs','wallet','tf'],['Модерация','#/admin/moderation','shield','mod'],['Обратная связь','#/admin/feedback','headphones','fb'],['Аналитика','#/admin/stats','grid','st'],['Настройки','#/admin/accounts','info','accounts']
+            ['Главная','#/admin','home','st'],['Пользователи','#/admin/users','userplus','usr'],['Бизнес','#/admin/business','wallet','biz'],['Клиенты','#/admin/users','user','usr'],['Записи','#/admin/bookings','history','bk'],['Услуги','#/admin/categories','grid','cat'],['Подписки','#/admin/tariffs','wallet','tf'],['Модерация','#/admin/moderation','shield','mod'],['Обратная связь','#/admin/feedback','headphones','fb'],['Аналитика','#/admin/stats','grid','st'],...(user?.role==='OWNER'?[['Аккаунты','#/admin/accounts','info','accounts']]:[])
           ] : user?.role === 'BUSINESS' ? [
             ['Главная','#/','home'],['Мой бизнес','#/cab','wallet'],['Записи','#/cab','history'],['Услуги','#/cab/manage','grid'],['Клиенты','#/cab/manage','userplus'],['QR-код','#/qr','qr'],['Подписка','#/cab/manage','wallet'],['Обратная связь','#/support','headphones'],['Настройки','#/me','info']
           ] : [
