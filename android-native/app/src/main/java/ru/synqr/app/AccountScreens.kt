@@ -206,5 +206,5 @@ import kotlinx.coroutines.launch
     Text(item.optString("message"),color=Muted)
     OutlinedTextField(reply,{reply=it},label={Text("Ответ пользователю")},modifier=Modifier.fillMaxWidth(),minLines=2)
     if(message.isNotBlank())Text(message,color=Teal)
-    Button(enabled=!busy&&reply.isNotBlank(),onClick={busy=true;scope.launch{runCatching{Api.adminReplyFeedback(user,item.optString("id"),reply)}.onSuccess{message="Ответ сохранён";onUpdated()}.onFailure{message=it.message?:"Ошибка"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Отправить ответ")}
+    Button(enabled=!busy&&reply.isNotBlank(),onClick={busy=true;scope.launch{try{Api.adminReplyFeedback(user,item.optString("id"),reply);message="Ответ сохранён";onUpdated()}catch(e:Exception){message=e.message?:"Ошибка"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Отправить ответ")}
 }
