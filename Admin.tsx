@@ -3,13 +3,14 @@ import { Tariffs, Codes, Rewards, PromosMod } from './Admin2'
 import { Overview, VerifyAdmin, Businesses, Moderation, Users, Complaints } from './Admin3'
 import { card, pri, dng, Field, Empty, Msg, ST, fmtD, logA } from './ui'
 
-export default function Admin({ db, save, user, sub, onSwitch }: any) {
+export default function Admin({ db, save, user, sub, section, onSwitch }: any) {
   const has = (p: string) => p === 'owner_only' ? user?.role === 'OWNER' : user?.role === 'OWNER' || (db.perms || []).some((x: any) => x.user_id === user?.id && x.perm === p)
   const can = (p: string) => p === 'moderate_business' ? has('moderate_business') || has('manage_businesses') : has(p)
   const [tab, setTab] = useState('')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [nc, setNc] = useState('')
   const [m, setM] = useState('')
+  const [accountQuery, setAccountQuery] = useState('')
   const pend = db.biz.filter((b: any) => b.status === 'pending').length
   const newFb = db.feedback.filter((x: any) => x.status === 'new').length
   const allTabs: [string, string][] = [
@@ -38,9 +39,15 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
   }
   const tabs = allTabs.filter(([k]) => permissionMap[k].some(can))
   const tabKey = tabs.map(([k]) => k).join('|')
+  const sectionMap: Record<string,string> = { users:'usr', business:'biz', bookings:'bk', categories:'cat', tariffs:'tf', moderation:'mod', feedback:'fb', stats:'st', accounts:'accounts' }
   useEffect(() => {
     if (sub) {
       setTab('usr')
+      setDialogOpen(true)
+      return
+    }
+    if (section && sectionMap[section] && tabs.some(([k]) => k === sectionMap[section])) {
+      setTab(sectionMap[section])
       setDialogOpen(true)
       return
     }
@@ -48,7 +55,7 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
       setTab('')
       setDialogOpen(false)
     }
-  }, [sub, tab, tabKey])
+  }, [sub, section, tab, tabKey])
   const addCat = () => {
     const n = nc.trim()
     if (n.length < 2 || db.cats.includes(n)) return setM('Введите новое название категории')
@@ -63,9 +70,10 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
 
   const navIcons: Record<string,string> = { st:'bars', mod:'shield', biz:'bag', verify:'check', usr:'users', tf:'crown', pc:'gift', rw:'wallet', pm:'percent', fb:'headphones', cat:'grid', bk:'calendar', log:'history', accounts:'user' }
   const metrics = [
-    ['Бизнесы', db.biz.length.toLocaleString('ru-RU'), 'bag'],
-    ['Пользователи', db.users.length.toLocaleString('ru-RU'), 'users'],
-    ['Заявки', (db.verifs.filter((x:any)=>x.status==='pending').length + pend).toLocaleString('ru-RU'), 'shield']
+    ['Всего аккаунтов', db.users.length.toLocaleString('ru-RU'), 'users'],
+    ['Бизнес аккаунт', db.users.filter((x:any)=>x.role==='BUSINESS').length.toLocaleString('ru-RU'), 'bag'],
+    ['Клиент аккаунт', db.users.filter((x:any)=>x.role==='CLIENT').length.toLocaleString('ru-RU'), 'user'],
+    ['Админ аккаунт', db.users.filter((x:any)=>['ADMIN','OWNER'].includes(x.role)).length.toLocaleString('ru-RU'), 'crown']
   ]
   return <div className="synqr-admin space-y-5 text-[#10234A]">
     <section className="rounded-[30px] border border-blue-100 bg-[linear-gradient(135deg,#FFFFFF,#EAF4FF)] p-5 md:p-7 shadow-[0_16px_40px_-24px_rgba(21,94,239,.35)]">
@@ -83,11 +91,22 @@ export default function Admin({ db, save, user, sub, onSwitch }: any) {
         </button>)}
       </div>
     </section>
-    {dialogOpen && <div className="synqr-admin-modal-backdrop" onClick={() => { if (sub) location.hash = '#/admin'; else { setDialogOpen(false); setTab('') } }}>
+    <section className="synqr-admin-accounts-table">
+      <div className="synqr-admin-table-heading"><div><h2>Аккаунты системы</h2><p>Пользователи и роли платформы SYNQR</p></div><label><span>⌕</span><input aria-label="Поиск аккаунтов" placeholder="Поиск по имени, email или роли..." value={accountQuery} onChange={e=>setAccountQuery(e.target.value)}/></label><a href="#/admin/users">Все пользователи ↗</a></div>
+      <div className="synqr-admin-table-scroll"><table><thead><tr><th>Пользователь</th><th>Роль</th><th>Статус</th><th>Регистрация</th><th>Действия</th></tr></thead><tbody>
+        {db.users.filter((u:any)=>(String(u.name||'')+' '+String(u.email||'')+' '+String(u.role||'')).toLowerCase().includes(accountQuery.toLowerCase())).slice(0,12).map((u:any)=>{
+          const blocked=db.blocks.some((b:any)=>b.user_id===u.id&&!b.lifted_at&&(!b.until||new Date(b.until)>new Date()))
+          const roleLabel=u.role==='OWNER'?'Владелец':u.role==='ADMIN'?'Админ':u.role==='BUSINESS'?'Бизнес':'Клиент'
+          const created=u.created_at||u.createdAt||u.created
+          return <tr key={u.id}><td><span className={'synqr-admin-table-avatar role-'+String(u.role||'CLIENT').toLowerCase()}>{String(u.name||'?').slice(0,1).toUpperCase()}</span><span className="synqr-admin-table-user"><b>{u.name||'Без имени'}</b><small>{u.email||u.id}</small></span></td><td><span className={'synqr-admin-role role-'+String(u.role||'CLIENT').toLowerCase()}>{roleLabel}</span></td><td><span className={'synqr-admin-status '+(blocked?'is-blocked':'') }><i/>{blocked?'Заморожен':'Активен'}</span></td><td>{created?new Date(created).toLocaleDateString('ru-RU'):'—'}</td><td><a href={'#/admin/users/'+u.id}>Просмотр</a></td></tr>
+        })}
+      </tbody></table>{db.users.length===0&&<div className="synqr-admin-table-empty">Аккаунты пока не найдены.</div>}</div>
+    </section>
+    {dialogOpen && <div className="synqr-admin-modal-backdrop" onClick={() => { setDialogOpen(false); setTab(''); if (sub || section) location.hash = '#/admin' }}>
       <section className="synqr-admin-modal" role="dialog" aria-modal="true" aria-labelledby="synqr-admin-dialog-title" onClick={e => e.stopPropagation()}>
         <header className="synqr-admin-modal-header">
           <div><small>SYNQR · CONTROL CENTER</small><h2 id="synqr-admin-dialog-title">{allTabs.find(([k]) => k === tab)?.[1]?.replace(/ \(\d+\)/g, '') || 'Раздел управления'}</h2></div>
-          <button type="button" aria-label="Закрыть окно" onClick={() => { if (sub) location.hash = '#/admin'; else { setDialogOpen(false); setTab('') } }}>✕</button>
+          <button type="button" aria-label="Закрыть окно" onClick={() => { setDialogOpen(false); setTab(''); if (sub || section) location.hash = '#/admin' }}>✕</button>
         </header>
         <div className="synqr-admin-modal-content space-y-3">
     {tab === 'st' && <Overview db={db} can={can} />}
