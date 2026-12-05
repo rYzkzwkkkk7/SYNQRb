@@ -140,4 +140,5 @@ import java.util.Locale
         rows.forEach{SectionCard(it.name,"${it.category} · ${it.city}",Icons.Default.Favorite){nav.navigate("business/${it.id}")}}
     }
 }
-\n@Composable internal fun InfoScreen(title:String,subtitle:String)=Page{BrandHeader();Text(title,fontSize=25.sp,fontWeight=FontWeight.Bold,color=Ink);Text(subtitle,color=Muted)}
+
+@Composable internal fun InfoScreen(title:String,subtitle:String)=Page{BrandHeader();Text(title,fontSize=25.sp,fontWeight=FontWeight.Bold,color=Ink);Text(subtitle,color=Muted)}
