@@ -415,6 +415,9 @@ internal object Api {
     }
     suspend fun createNexusGroup(user:SynqrUser,name:String,description:String){
         request("/rest/v1/business_groups","POST",user.token,JSONObject().put("owner_id",user.id).put("name",name).put("description",description))
+        val created=JSONArray(request("/rest/v1/business_groups?select=id&owner_id=eq.${enc(user.id)}&name=eq.${enc(name)}&order=created_at.desc&limit=1",token=user.token))
+        val first= myBusinesses(user).firstOrNull()
+        if(created.length()>0&&first!=null)request("/rest/v1/business_group_members","POST",user.token,JSONObject().put("group_id",created.getJSONObject(0).getString("id")).put("business_id",first.id).put("invited_by",user.id).put("status","active"))
     }
     suspend fun requestNexusLink(user:SynqrUser,businessId:String){
         request("/rest/v1/nexus_links","POST",user.token,JSONObject().put("kind","loopa").put("from_user_id",user.id).put("to_business_id",businessId).put("status","pending"))
