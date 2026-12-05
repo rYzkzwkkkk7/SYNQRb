@@ -10,8 +10,8 @@ android {
         applicationId = "ru.synqr.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         buildConfigField("String", "SUPABASE_URL", "\"https://bcneflgeixaplpogdsme.supabase.co\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjbmVmbGdlaXhhcGxwb2dkc21lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MzcyNDIsImV4cCI6MjExMTUxMzI0Mn0.qwFNAzowEleGZuKO9bxj2BSNxKpLzP8cnzuq6bXNx4A\"")
     }
