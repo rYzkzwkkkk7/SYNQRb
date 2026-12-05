@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
         if(message.isNotBlank())Text(message,color=if(message=="Профиль сохранён")Teal else Color.Red)
         SectionCard("Мои записи","История и статусы визитов",Icons.Default.CalendarMonth){nav.navigate("bookings")}
         SectionCard("Избранное","Сохранённые компании",Icons.Default.Favorite){nav.navigate("favorites")}
+        SectionCard("NEXUS","Деловая сеть SYNQR",Icons.Default.Hub){nav.navigate("nexus")}
         SectionCard("QR & Smart Link","Ваш QR-код и ссылка",Icons.Default.QrCode2){nav.navigate("qr")}
         SectionCard("Поддержка","Связаться с командой SYNQR",Icons.Default.SupportAgent){nav.navigate("support")}
         if(user.role=="BUSINESS")SectionCard("Кабинет предпринимателя","Управление вашим бизнесом",Icons.Default.Storefront){nav.navigate("business")}
