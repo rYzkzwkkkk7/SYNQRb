@@ -210,6 +210,14 @@ internal object Api {
     suspend fun syncoreCompleteTask(user:SynqrUser,taskId:String){
         request("/rest/v1/syncore_tasks?id=eq.${enc(taskId)}","PATCH",user.token,JSONObject().put("status","done").put("completed_at",java.time.Instant.now().toString()))
     }
+
+    suspend fun reviews(businessId:String):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/reviews?select=id,rating,comment,created_at,client_name&business_id=eq.${enc(businessId)}&order=created_at.desc&limit=100"))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun addReview(user:SynqrUser,businessId:String,bookingId:String,rating:Int,comment:String){
+        request("/rest/v1/reviews","POST",user.token,JSONObject().put("business_id",businessId).put("client_id",user.id).put("booking_id",bookingId).put("rating",rating).put("comment",comment).put("client_name",user.name))
+    }
     suspend fun favoriteBusinesses(user:SynqrUser):List<Biz>{
         val a=JSONArray(request("/rest/v1/favorites?select=businesses(id,slug,name,description,address,city,business_categories(name))&user_id=eq.${enc(user.id)}",token=user.token))
         return (0 until a.length()).mapNotNull{a.getJSONObject(it).optJSONObject("businesses")?.let{x->Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),"")}}
