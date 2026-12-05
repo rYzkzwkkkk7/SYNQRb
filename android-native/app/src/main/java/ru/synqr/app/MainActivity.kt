@@ -145,7 +145,7 @@ class MainActivity : ComponentActivity() {
                 composable("home"){HomeScreen(nav)}
                 composable("catalog"){CatalogScreen(nav)}
                 composable("search"){SearchScreen(nav)}
-                composable("business/{id}"){entry->BusinessScreen(entry.arguments?.getString("id")?:"",user,nav)}
+                composable("business/{id}"){entry->BusinessScreen(entry.arguments?.getString("id")?:"",user,nav)}\n                composable("booking/{businessId}/{serviceId}"){entry->BookingScreen(entry.arguments?.getString("businessId")?:"",entry.arguments?.getString("serviceId")?:"",user,nav)}
                 composable("bookings"){BookingsScreen(user,nav)}
                 composable("profile"){ProfileScreen(user,nav)}
                 composable("auth"){AuthScreen(context,{u->user=u;if(u!=null){prefs.edit().putString("id",u.id).putString("email",u.email).putString("token",u.token).putString("refresh",u.refresh).apply()}else prefs.edit().clear().apply();nav.popBackStack()})}
@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable private fun Page(content:@Composable ColumnScope.()->Unit){Column(Modifier.fillMaxSize().background(Canvas).verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=16.dp),content=content)}
 @Composable private fun LogoMark(size:Int){Canvas(Modifier.size(size.dp)){val sx=this.size.width/512f;val sy=this.size.height/512f
-    drawRoundRect(Navy,topLeft=Offset(7*sx,7*sy),size=androidx.compose.ui.geometry.Size(498*sx,498*sy),cornerRadius=androidx.compose.ui.geometry.CornerRadius(112*sx),style=Stroke(5*sx),brush=Brush.linearGradient(listOf(Blue,Color(0xFF12D6D0))))
+    drawRoundRect(Navy,topLeft=Offset(7*sx,7*sy),size=androidx.compose.ui.geometry.Size(498*sx,498*sy),cornerRadius=androidx.compose.ui.geometry.CornerRadius(112*sx))\n    drawRoundRect(brush=Brush.linearGradient(listOf(Blue,Color(0xFF12D6D0))),topLeft=Offset(7*sx,7*sy),size=androidx.compose.ui.geometry.Size(498*sx,498*sy),cornerRadius=androidx.compose.ui.geometry.CornerRadius(112*sx),style=Stroke(5*sx))
     val frame=Brush.linearGradient(listOf(Blue,Color(0xFF12D6D0)))
     val p=Path().apply{moveTo(174*sx,139*sy);lineTo(144*sx,139*sy);quadraticTo(120*sx,139*sy,120*sx,163*sy);lineTo(120*sx,193*sy);moveTo(338*sx,139*sy);lineTo(368*sx,139*sy);quadraticTo(392*sx,139*sy,392*sx,163*sy);lineTo(392*sx,193*sy);moveTo(120*sx,319*sy);lineTo(120*sx,349*sy);quadraticTo(120*sx,373*sy,144*sx,373*sy);lineTo(174*sx,373*sy);moveTo(392*sx,319*sy);lineTo(392*sx,349*sy);quadraticTo(392*sx,373*sy,368*sx,373*sy);lineTo(338*sx,373*sy)}
     drawPath(p,frame,style=Stroke(17*sx,cap=StrokeCap.Round,join=PathJoin.Round))
@@ -201,10 +201,31 @@ class MainActivity : ComponentActivity() {
         Text(biz!!.name,fontSize=27.sp,fontWeight=FontWeight.Black,color=Ink);Text("${biz!!.category} · ${biz!!.city}",color=Muted)
         Text(biz!!.description,color=Ink,modifier=Modifier.padding(vertical=12.dp));Text(biz!!.address,color=Muted)
         Text("Услуги",fontSize=21.sp,fontWeight=FontWeight.Bold,color=Ink,modifier=Modifier.padding(top=18.dp))
-        services.forEach{s->SectionCard(s.name,"${s.price} ₽ · ${s.duration} мин",Icons.Default.EventAvailable){if(user==null)nav.navigate("auth")else nav.navigate("bookings")}}
+        services.forEach{s->SectionCard(s.name,"${s.price} ₽ · ${s.duration} мин",Icons.Default.EventAvailable){if(user==null)nav.navigate("auth")else nav.navigate("booking/${biz!!.id}/${s.id}")}}
     }
 }
-@Composable private fun BookingsScreen(user:SynqrUser?,nav:NavHostController)=Page{
+@Composable private fun BookingScreen(businessId:String,serviceId:String,user:SynqrUser?,nav:NavHostController)=Page{
+    BrandHeader(nav)
+    var biz by remember{mutableStateOf<Biz?>(null)};var service by remember{mutableStateOf<Service?>(null)}
+    var date by remember{mutableStateOf(SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date()))}
+    var time by remember{mutableStateOf("12:00")};var clientName by remember{mutableStateOf(user?.name?:"")};var phone by remember{mutableStateOf("")}
+    var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
+    LaunchedEffect(businessId,serviceId){biz=runCatching{Api.businesses().firstOrNull{it.id==businessId}}.getOrNull();service=runCatching{Api.services(businessId).firstOrNull{it.id==serviceId}}.getOrNull()}
+    Text("Запись на услугу",fontSize=25.sp,fontWeight=FontWeight.Black,color=Ink)
+    if(service==null||biz==null)Text("Загружаем услугу…",color=Muted) else {
+        Text(biz!!.name,fontWeight=FontWeight.Bold,color=Ink);Text("${service!!.name} · ${service!!.price} ₽ · ${service!!.duration} мин",color=Muted)
+        OutlinedTextField(date,{date=it},label={Text("Дата (ГГГГ-ММ-ДД)")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(time,{time=it},label={Text("Время (ЧЧ:ММ)")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(clientName,{clientName=it},label={Text("Ваше имя")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(phone,{phone=it},label={Text("Телефон")},modifier=Modifier.fillMaxWidth())
+        if(message.isNotBlank())Text(message,color=if(message.startsWith("Запись"))Teal else Color.Red)
+        Button(enabled=!busy&&user!=null&&date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))&&time.matches(Regex("\\d{2}:\\d{2}"))&&clientName.isNotBlank(),onClick={
+            busy=true;scope.launch{runCatching{Api.createBooking(user!!,biz!!,service!!,date,time,clientName,phone)}.onSuccess{message="Запись отправлена. Статус можно проверить в разделе «Записи»."}.onFailure{message=it.message?:"Не удалось создать запись"};busy=false}
+        },modifier=Modifier.fillMaxWidth()){Text(if(busy)"Отправляем…" else "Подтвердить запись")}
+        if(user==null)TextButton(onClick={nav.navigate("auth")}){Text("Сначала войдите в аккаунт")}
+    }
+}
+\n@Composable private fun BookingsScreen(user:SynqrUser?,nav:NavHostController)=Page{
     BrandHeader(nav);Text("Мои записи",fontSize=26.sp,fontWeight=FontWeight.Black,color=Ink)
     var rows by remember{mutableStateOf<List<JSONObject>>(emptyList())};var error by remember{mutableStateOf("")}
     LaunchedEffect(user?.id){if(user!=null)runCatching{Api.bookings(user)}.onSuccess{rows=it}.onFailure{error=it.message?:"Ошибка"}}
