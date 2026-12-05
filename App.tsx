@@ -557,14 +557,21 @@ function BizCard({ b, db, user, save }: any) {
 }
 
 function GuestProfile() {
-  return <section className="synqr-guest-profile mx-auto my-8 flex min-h-[min(68svh,620px)] w-full max-w-2xl flex-col items-center justify-center rounded-[32px] border px-6 py-10 text-center md:px-12">
-    <div className="synqr-guest-icon mb-5 grid h-20 w-20 place-items-center rounded-[28px]"><Ico n="user" s={34} /></div>
-    <p className="text-[10px] font-black uppercase tracking-[.2em] text-brand">SYNQR · ваш профиль</p>
-    <h1 className="mt-3 text-3xl font-black tracking-tight md:text-4xl">Ваш профиль ждёт вас</h1>
-    <p className="mt-3 max-w-md text-sm leading-relaxed opacity-75">Войдите в SYNQR, чтобы просматривать записи, избранное, уведомления и управлять своим аккаунтом.</p>
-    <a href="#/auth/login" className="synqr-guest-login mt-7 inline-flex min-h-14 w-full max-w-xs items-center justify-center rounded-full px-7 text-base font-extrabold">Войти в аккаунт</a>
-    <p className="mt-5 text-sm opacity-70">Ещё нет аккаунта? <a href="#/auth/register" className="font-bold text-brand underline underline-offset-4">Зарегистрироваться</a></p>
-    <div className="mt-7 flex items-center gap-2 text-xs opacity-55"><span>❄</span><span>Ваши возможности — в одном месте</span><span>❄</span></div>
+  return <section className="synqr-guest-profile synqr-guest-profile--premium mx-auto my-8 w-full max-w-2xl rounded-[32px] border px-5 py-7 text-center md:px-10 md:py-10">
+    <div className="synqr-guest-profile-top"><div className="synqr-guest-icon grid h-16 w-16 place-items-center rounded-[22px]"><Ico n="user" s={30} /></div><span className="synqr-guest-status"><i/> ЛИЧНЫЙ ПРОФИЛЬ SYNQR</span></div>
+    <p className="mt-7 text-[10px] font-black uppercase tracking-[.2em] text-brand">ВАШЕ ПРОСТРАНСТВО В SYNQR</p>
+    <h1 className="mt-3 text-3xl font-black tracking-tight md:text-4xl">Всё важное —<br/><span>в одном профиле</span></h1>
+    <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed opacity-75">Войдите или создайте аккаунт, чтобы сохранять любимые бизнесы, управлять записями и получать уведомления.</p>
+    <div className="synqr-guest-benefits">
+      <div><Ico n="calendar" s={20}/><span>Мои записи</span></div>
+      <div><Ico n="star" s={20}/><span>Избранное</span></div>
+      <div><Ico n="bell" s={20}/><span>Уведомления</span></div>
+    </div>
+    <div className="synqr-guest-actions">
+      <a href="#/auth" className="synqr-guest-login">Войти в SYNQR <span>→</span></a>
+      <a href="#/auth/register" className="synqr-guest-register">Создать аккаунт</a>
+    </div>
+    <div className="mt-6 flex items-center justify-center gap-2 text-xs opacity-55"><span>✦</span><span>SYNQR — один QR-код, целая бизнес-экосистема</span></div>
   </section>
 }
 
