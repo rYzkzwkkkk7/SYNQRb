@@ -47,3 +47,5 @@ jobs:
 # Native build after security route callback fix
 
 # Native QR scanner and light theme compile check
+
+# Native SYNCORE AI feature compile check
