@@ -30,7 +30,7 @@ import org.json.JSONObject
             Text("Откройте бота SYNQR в Telegram и отправьте команду /auth. Бот выдаст одноразовый код привязки.",color=Muted)
             OutlinedButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://t.me/synqragent")))},modifier=Modifier.fillMaxWidth()){Text("Открыть @synqragent")}
             OutlinedTextField(code,{code=it.filter(Char::isDigit).take(6)},label={Text("Код привязки из Telegram")},modifier=Modifier.fillMaxWidth())
-            Button(enabled=!busy&&code.length==6,onClick={busy=true;scope.launch{runCatching{Api.verifyTelegramCode(user,code)}.onSuccess{message="Telegram привязан";code="";refresh()}.onFailure{error=it.message?:"Не удалось привязать"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Подтвердить привязку")}
+            Button(enabled=!busy&&code.length==6,onClick={busy=true;scope.launch{try{Api.verifyTelegramCode(user,code);message="Telegram привязан";code="";refresh()}catch(e:Exception){error=e.message?:"Не удалось привязать"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Подтвердить привязку")}
         }else{
             Text("Telegram подключён · ID $telegramId",color=Teal)
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Text("Двухфакторная защита через Telegram",color=Ink,modifier=Modifier.weight(1f));Switch(checked=enabled,onCheckedChange={value->busy=true;scope.launch{runCatching{Api.setTelegram2fa(user,value)}.onSuccess{enabled=value;message=if(value)"2FA включена" else "2FA выключена"}.onFailure{error=it.message?:"Ошибка настройки"};busy=false}})}
