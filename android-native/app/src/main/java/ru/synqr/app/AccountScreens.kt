@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 @Composable internal fun AuthScreen(onDone:(SynqrUser?)->Unit)=Page{
     var signup by remember{mutableStateOf(false)};var role by remember{mutableStateOf("CLIENT")}
     var email by remember{mutableStateOf("")};var password by remember{mutableStateOf("")};var name by remember{mutableStateOf("")}
-    var business by remember{mutableStateOf("")};var category by remember{mutableStateOf("Частные специалисты")};var city by remember{mutableStateOf("")};var phone by remember{mutableStateOf("")};var description by remember{mutableStateOf("")}
+    var business by remember{mutableStateOf("")};var category by remember{mutableStateOf("Частные специалисты")};var categoryOpen by remember{mutableStateOf(false)};var city by remember{mutableStateOf("")};var phone by remember{mutableStateOf("")};var description by remember{mutableStateOf("")}
     var otp by remember{mutableStateOf(false)};var code by remember{mutableStateOf("")};var challenge by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")};val scope= rememberCoroutineScope()
     Text("SYNQR",fontSize=29.sp,fontWeight=FontWeight.Black,color=Ink);Text(if(otp)"Подтверждение почты" else if(signup)"Создать аккаунт" else if(challenge.isNotBlank())"Подтверждение входа" else "Вход в аккаунт",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Ink)
@@ -41,7 +41,14 @@ import kotlinx.coroutines.launch
     if(signup&&role=="BUSINESS"&&!otp){
         Text("Данные карточки бизнеса",fontWeight=FontWeight.Bold,color=Ink)
         OutlinedTextField(business,{business=it},label={Text("Название бизнеса")},modifier=Modifier.fillMaxWidth())
-        OutlinedTextField(category,{category=it},label={Text("Категория (как на сайте)")},modifier=Modifier.fillMaxWidth())
+        Box{
+            OutlinedButton(onClick={categoryOpen=true},modifier=Modifier.fillMaxWidth()){Text("Категория: $category")}
+            DropdownMenu(expanded=categoryOpen,onDismissRequest={categoryOpen=false}){
+                listOf("Салоны красоты","Автосервисы","Образование","Спорт","Частные специалисты","Ремонт").forEach{item->
+                    DropdownMenuItem(text={Text(item)},onClick={category=item;categoryOpen=false})
+                }
+            }
+        }
         OutlinedTextField(city,{city=it},label={Text("Город")},modifier=Modifier.fillMaxWidth())
         OutlinedTextField(phone,{phone=it},label={Text("Телефон")},modifier=Modifier.fillMaxWidth())
         OutlinedTextField(description,{description=it},label={Text("Описание (от 10 символов)")},modifier=Modifier.fillMaxWidth(),minLines=3)
