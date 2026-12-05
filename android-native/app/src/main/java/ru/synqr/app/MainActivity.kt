@@ -362,6 +362,53 @@ internal object Api {
         if(nexusProfile(user).has("syname"))request("/rest/v1/member_profiles?user_id=eq.${enc(user.id)}","PATCH",user.token,row)
         else request("/rest/v1/member_profiles","POST",user.token,row)
     }
+
+    suspend fun nexusLinks(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/nexus_links?select=*&order=created_at.desc&limit=300",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun groupMembers(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/business_group_members?select=*&order=created_at.desc&limit=300",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun groupStaff(user:SynqrUser):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/business_group_staff?select=*&order=created_at.desc&limit=300",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun createFusion(user:SynqrUser,fromBusiness:String,toBusiness:String){
+        request("/rest/v1/nexus_links","POST",user.token,JSONObject().put("kind","fusion").put("from_business_id",fromBusiness).put("to_business_id",toBusiness).put("status","pending"))
+    }
+    suspend fun answerNexusLink(user:SynqrUser,id:String,status:String){
+        require(status=="accepted"||status=="declined")
+        request("/rest/v1/nexus_links?id=eq.${enc(id)}","PATCH",user.token,JSONObject().put("status",status))
+    }
+    suspend fun inviteGroupBusiness(user:SynqrUser,groupId:String,businessId:String){
+        request("/rest/v1/business_group_members","POST",user.token,JSONObject().put("group_id",groupId).put("business_id",businessId).put("invited_by",user.id))
+    }
+    suspend fun answerGroupBusiness(user:SynqrUser,id:String,status:String){
+        require(status=="active"||status=="declined")
+        request("/rest/v1/business_group_members?id=eq.${enc(id)}","PATCH",user.token,JSONObject().put("status",status))
+    }
+    suspend fun removeGroupBusiness(user:SynqrUser,id:String){
+        request("/rest/v1/business_group_members?id=eq.${enc(id)}","DELETE",user.token)
+    }
+    suspend fun inviteGroupStaff(user:SynqrUser,groupId:String,syname:String,role:String){
+        require(role=="manager"||role=="viewer")
+        val a=JSONArray(request("/rest/v1/member_profiles?select=user_id&syname=eq.${enc(syname)}&visibility=eq.public&limit=1",token=user.token))
+        if(a.length()==0)throw IllegalStateException("Публичный SYNAME не найден")
+        request("/rest/v1/business_group_staff","POST",user.token,JSONObject().put("group_id",groupId).put("user_id",a.getJSONObject(0).getString("user_id")).put("role",role).put("invited_by",user.id))
+    }
+    suspend fun answerGroupStaff(user:SynqrUser,id:String,status:String){
+        require(status=="active"||status=="declined")
+        request("/rest/v1/business_group_staff?id=eq.${enc(id)}","PATCH",user.token,JSONObject().put("status",status))
+    }
+    suspend fun updateGroupStaffRole(user:SynqrUser,id:String,role:String){
+        require(role=="manager"||role=="viewer")
+        request("/rest/v1/business_group_staff?id=eq.${enc(id)}","PATCH",user.token,JSONObject().put("role",role))
+    }
+    suspend fun removeGroupStaff(user:SynqrUser,id:String){
+        request("/rest/v1/business_group_staff?id=eq.${enc(id)}","DELETE",user.token)
+    }
     suspend fun nexusGroups(user:SynqrUser):List<JSONObject>{
         val a=JSONArray(request("/rest/v1/business_groups?select=id,name,description,created_at&owner_id=eq.${enc(user.id)}&order=created_at.desc",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
