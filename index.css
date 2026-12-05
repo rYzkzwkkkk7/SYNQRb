@@ -1385,3 +1385,44 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
   .synqr-admin-global-results>a small{margin-left:auto;color:#91A9CE;font-size:9px}
   .synqr-admin-global-results>a i{font-style:normal}
 }
+
+
+@media(max-width:1099px){
+  .synqr-admin-dashboard-heading h1{color:#10234A!important}
+  .synqr-admin-dashboard-heading p{color:#64748B!important}
+  .synqr-admin-eyebrow{color:#155EEF!important}
+  .synqr-admin-metric-card{border-color:#DCE9FA!important;background:linear-gradient(145deg,#FFFFFF,#F2F7FF)!important;box-shadow:0 8px 24px -16px rgba(21,94,239,.28)!important}
+  .synqr-admin-metric-icon{background:#EAF2FF!important;color:#155EEF!important}
+  .synqr-admin-metric-card.tone-teal .synqr-admin-metric-icon{background:#E0F8F5!important;color:#079E94!important}
+  .synqr-admin-metric-card.tone-violet .synqr-admin-metric-icon{background:#F1EAFE!important;color:#8254D6!important}
+  .synqr-admin-metric-card.tone-gold .synqr-admin-metric-icon{background:#FFF3D7!important;color:#C58A1D!important}
+  .synqr-admin-metric-copy b{color:#10234A!important}
+  .synqr-admin-metric-copy small{color:#64748B!important}
+  .synqr-admin-accounts-table{overflow:hidden;border:1px solid #DCE9FA;border-radius:19px;background:#fff;color:#10234A;box-shadow:0 8px 24px -16px rgba(21,94,239,.28)}
+  .synqr-admin-table-heading{display:flex;align-items:center;gap:11px;padding:14px;border-bottom:1px solid #E5EEF9}
+  .synqr-admin-table-heading-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:#EAF2FF;color:#155EEF}
+  .synqr-admin-table-heading>div{flex:1;min-width:120px}
+  .synqr-admin-table-heading h2{color:#10234A!important;font-size:15px!important;font-weight:850}
+  .synqr-admin-table-heading p{color:#64748B!important;font-size:10px!important}
+  .synqr-admin-table-heading label{display:flex;align-items:center;gap:8px;width:100%;height:42px;padding:0 11px;border:1px solid #DCE9FA;border-radius:11px;background:#F7FAFF;color:#6B83A8}
+  .synqr-admin-table-heading input{width:100%;min-width:0;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#10234A!important;font-size:12px}
+  .synqr-admin-table-heading>a{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:42px;padding:0 12px;border-radius:11px;background:linear-gradient(100deg,#064BFF,#087DFF);color:#fff;font-size:12px;font-weight:800;text-decoration:none}
+  .synqr-admin-table-scroll{overflow-x:auto}
+  .synqr-admin-table-scroll table{width:100%;min-width:720px;border-collapse:collapse;color:#334B70;font-size:12px}
+  .synqr-admin-table-scroll th{padding:12px 14px;background:#F2F7FF;color:#607797;text-align:left;font-size:10px;font-weight:750;white-space:nowrap}
+  .synqr-admin-table-scroll td{padding:10px 14px;border-top:1px solid #EAF0F8;white-space:nowrap}
+  .synqr-admin-table-scroll tbody tr:hover{background:#F6FAFF}
+  .synqr-admin-table-scroll td:first-child{display:flex;align-items:center;gap:10px;min-height:64px}
+  .synqr-admin-table-avatar{width:39px!important;height:39px!important;font-size:15px!important}
+  .synqr-admin-table-user b{color:#10234A!important;font-size:11px!important}
+  .synqr-admin-table-user small{color:#7185A4!important;font-size:9px!important}
+  .synqr-admin-role{padding:5px 9px!important;font-size:10px!important}
+  .synqr-admin-status{font-size:10px!important}
+  .synqr-admin-row-actions{display:flex;align-items:center;gap:6px;justify-content:flex-start}
+  .synqr-admin-row-actions>a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 9px;border:1px solid #DCE9FA;border-radius:10px;background:#F7FAFF;color:#155EEF;text-decoration:none;font-size:10px}
+  .synqr-admin-row-more{display:grid;place-items:center;width:38px;height:38px;border:1px solid #DCE9FA;border-radius:10px;background:#F7FAFF;color:#155EEF;font-size:20px}
+  .synqr-admin-row-menu{position:absolute;z-index:50;right:0;top:calc(100% + 6px);display:flex;min-width:175px;flex-direction:column;gap:3px;padding:7px;border:1px solid #DCE9FA;border-radius:12px;background:#fff;box-shadow:0 15px 38px rgba(10,40,90,.16)}
+  .synqr-admin-row-menu a,.synqr-admin-row-menu button{padding:9px 10px;border-radius:8px;color:#243B60;text-align:left;font-size:11px}
+  .synqr-admin-row-menu a:hover,.synqr-admin-row-menu button:hover{background:#EDF4FF}
+  .synqr-admin-row-menu button:disabled{opacity:.4}
+}
