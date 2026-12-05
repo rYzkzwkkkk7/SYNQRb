@@ -205,7 +205,7 @@ export default function App() {
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
   else if (r[0] === 'cab') page = need('BUSINESS') || (r[1] === 'manage' ? <><Me db={db} save={save} user={user} /><div className="synqr-business-manager-backdrop" onClick={() => go('cab')}><section className="synqr-business-manager-modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><Cab db={db} save={save} user={user} /></section></div></> : <Me db={db} save={save} user={user} />)
   else if (r[0] === 'me') page = !user ? <GuestProfile /> : <Me db={db} save={save} user={user} />
-  else if (r[0] === 'admin') page = !user ? need('ADMIN') : !['ADMIN', 'OWNER'].includes(user.role) ? <div className={card}>Нет доступа к этому разделу.</div> : <Admin db={db} save={save} user={user} sub={r[2]} onSwitch={switchToTestAccount} />
+  else if (r[0] === 'admin') page = !user ? need('ADMIN') : !['ADMIN', 'OWNER'].includes(user.role) ? <div className={card}>Нет доступа к этому разделу.</div> : <Admin db={db} save={save} user={user} sub={r[2]} section={r[1]} onSwitch={switchToTestAccount} />
   else if (r[0] === 'promo') page = <Promo db={db} user={user} />
   else if (r[0] === 'wallet') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <Wallet db={db} user={user} />
   else if (r[0] === 'qr') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <QRSection db={db} user={user} />
