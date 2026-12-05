@@ -27,7 +27,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withContext\nimport kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
     }
     val nav= rememberNavController()
     MaterialTheme(colorScheme=lightColorScheme(primary=Blue,secondary=Teal,background=Canvas,surface=Color.White)){
-        if(!ready){Box(Modifier.fillMaxSize().background(Navy),contentAlignment=Alignment.Center){Column(horizontalAlignment=Alignment.CenterHorizontally){LogoMark(116);Spacer(Modifier.height(18.dp));Text("SYNQR",color=Color.White,fontSize=30.sp,fontWeight=FontWeight.Black);Text("ВОЗМОЖНОСТИ",color=Color.White.copy(.7f),letterSpacing=5.sp,fontSize=10.sp)}}}
+        if(!ready){StartupSplash()}
         else Scaffold(containerColor=Canvas,bottomBar={
             NavigationBar(containerColor=Color.White){
                 val current=nav.currentBackStackEntryAsState().value?.destination?.route
@@ -156,7 +156,48 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable private fun Page(content:@Composable ColumnScope.()->Unit){Column(Modifier.fillMaxSize().background(Canvas).verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=16.dp),content=content)}
+@Composable private fun StartupSplash(){
+    var phase by remember{mutableIntStateOf(0)}
+    val scan= remember{Animatable(0f)}
+    val reveal= remember{Animatable(0f)}
+    LaunchedEffect(Unit){
+        scan.animateTo(1f,tween(950,easing=LinearEasing))
+        phase=1
+        delay(120)
+        reveal.animateTo(1f,tween(850,easing=FastOutSlowInEasing))
+        phase=2
+    }
+    Box(Modifier.fillMaxSize().background(Navy),contentAlignment=Alignment.Center){
+        Column(horizontalAlignment=Alignment.CenterHorizontally){
+            Box(Modifier.size(176.dp),contentAlignment=Alignment.Center){
+                if(phase==0){
+                    Canvas(Modifier.fillMaxSize().padding(12.dp)){
+                        val n=21;val cell=size.width/n
+                        for(r in 0 until n)for(col in 0 until n){
+                            val finder=(r<7&&col<7)||(r<7&&col>=n-7)||(r>=n-7&&col<7)
+                            val on=if(finder){val rr=if(r>=n-7)r-(n-7) else r;val cc=if(col>=n-7)col-(n-7) else col;(rr==0||rr==6||cc==0||cc==6)||(rr in 2..4&&cc in 2..4)}else ((r*13+col*7+r*col)%11<5)
+                            if(on)drawRoundRect(Color(0xFF42BDFE),Offset(col*cell,r*cell),androidx.compose.ui.geometry.Size(cell*.82f,cell*.82f),androidx.compose.ui.geometry.CornerRadius(cell*.12f))
+                        }
+                        val y=size.height*scan.value
+                        drawLine(Color.Cyan,Offset(0f,y),Offset(size.width,y),strokeWidth=4.dp.toPx())
+                        drawLine(Color.Cyan.copy(alpha=.22f),Offset(0f,y-18.dp.toPx()),Offset(size.width,y-18.dp.toPx()),strokeWidth=14.dp.toPx())
+                    }
+                }else{
+                    LogoMark(150)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+            Text("SYNQR",fontSize=34.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp,color=Color.White)
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.width(186.dp).height(3.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(.12f))){
+                Box(Modifier.fillMaxHeight().fillMaxWidth(reveal.value).background(Brush.horizontalGradient(listOf(Blue,Color.Cyan))))
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("ВОЗМОЖНОСТИ",fontSize=11.sp,letterSpacing=5.sp,color=Color.White.copy(alpha=.78f))
+        }
+    }
+}
+\n@Composable private fun Page(content:@Composable ColumnScope.()->Unit){Column(Modifier.fillMaxSize().background(Canvas).verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=16.dp),content=content)}
 @Composable private fun LogoMark(size:Int){Canvas(Modifier.size(size.dp)){val sx=this.size.width/512f;val sy=this.size.height/512f
     drawRoundRect(Navy,topLeft=Offset(7*sx,7*sy),size=androidx.compose.ui.geometry.Size(498*sx,498*sy),cornerRadius=androidx.compose.ui.geometry.CornerRadius(112*sx))\n    drawRoundRect(brush=Brush.linearGradient(listOf(Blue,Color(0xFF12D6D0))),topLeft=Offset(7*sx,7*sy),size=androidx.compose.ui.geometry.Size(498*sx,498*sy),cornerRadius=androidx.compose.ui.geometry.CornerRadius(112*sx),style=Stroke(5*sx))
     val frame=Brush.linearGradient(listOf(Blue,Color(0xFF12D6D0)))
