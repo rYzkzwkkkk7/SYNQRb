@@ -354,6 +354,7 @@ class MainActivity : ComponentActivity() {
     var phase by remember{mutableIntStateOf(0)}
     val scan= remember{Animatable(0f)}
     val reveal= remember{Animatable(0f)}
+    val taglineAlpha by animateFloatAsState(if(phase>=2)1f else 0f,tween(500),label="tagline")
     LaunchedEffect(Unit){
         scan.animateTo(1f,tween(1100,easing=LinearEasing))
         phase=1
@@ -363,10 +364,10 @@ class MainActivity : ComponentActivity() {
     }
     Box(Modifier.fillMaxSize().background(Navy),contentAlignment=Alignment.Center){
         Column(horizontalAlignment=Alignment.CenterHorizontally){
-            Box(Modifier.size(176.dp),contentAlignment=Alignment.Center){
-                AnimatedVisibility(visible=phase==0,exit=fadeOut(tween(320))){
+            Crossfade(targetState=phase>=1,animationSpec=tween(500),label="qr-to-logo"){showLogo->
+                if(showLogo)LogoMark(150) else {
                     val qr= remember { QRCodeWriter().encode("https://synqr.ru",BarcodeFormat.QR_CODE,420,420) }
-                    Canvas(Modifier.fillMaxSize().padding(12.dp)){
+                    Canvas(Modifier.size(176.dp).padding(12.dp)){
                         val n=qr.width;val cell=size.width/n
                         for(r in 0 until n)for(col in 0 until n)if(qr[col,r]){
                             drawRect(Color(0xFF42BDFE),Offset(col*cell,r*cell),androidx.compose.ui.geometry.Size(cell*.96f,cell*.96f))
@@ -376,19 +377,21 @@ class MainActivity : ComponentActivity() {
                         drawLine(Color.Cyan.copy(alpha=.22f),Offset(0f,y-18.dp.toPx()),Offset(size.width,y-18.dp.toPx()),strokeWidth=14.dp.toPx())
                     }
                 }
-                AnimatedVisibility(visible=phase>=1,enter=fadeIn(tween(520))){LogoMark(150)}
             }
             Spacer(Modifier.height(24.dp))
             Text("SYNQR",fontSize=34.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp,color=Color.White,
-                modifier=Modifier.drawWithContent{clipRect(right=size.width*reveal.value){drawContent()}})
+                modifier=Modifier.drawWithContent{
+                    drawContext.canvas.save()
+                    drawContext.canvas.clipRect(0f,0f,size.width*reveal.value,size.height)
+                    drawContent()
+                    drawContext.canvas.restore()
+                })
             Spacer(Modifier.height(8.dp))
             Box(Modifier.width(186.dp).height(3.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(.12f))){
                 Box(Modifier.fillMaxHeight().fillMaxWidth(reveal.value).background(Brush.horizontalGradient(listOf(Blue,Color.Cyan))))
             }
             Spacer(Modifier.height(14.dp))
-            AnimatedVisibility(visible=phase>=2,enter=fadeIn(tween(500))){
-                Text("ВОЗМОЖНОСТИ",fontSize=11.sp,letterSpacing=5.sp,color=Color.White.copy(alpha=.78f))
-            }
+            Text("ВОЗМОЖНОСТИ",fontSize=11.sp,letterSpacing=5.sp,color=Color.White.copy(alpha=.78f*taglineAlpha))
         }
     }
 }
