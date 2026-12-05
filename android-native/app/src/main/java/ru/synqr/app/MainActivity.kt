@@ -410,7 +410,7 @@ internal object Api {
         request("/rest/v1/business_group_staff?id=eq.${enc(id)}","DELETE",user.token)
     }
     suspend fun nexusGroups(user:SynqrUser):List<JSONObject>{
-        val a=JSONArray(request("/rest/v1/business_groups?select=id,name,description,created_at&owner_id=eq.${enc(user.id)}&order=created_at.desc",token=user.token))
+        val a=JSONArray(request("/rest/v1/business_groups?select=id,name,description,owner_id,created_at&order=created_at.desc",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
     }
     suspend fun createNexusGroup(user:SynqrUser,name:String,description:String){
