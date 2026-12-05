@@ -241,7 +241,7 @@ export default function App() {
           {user ? tab(mine[0], 'user', mine[1], unread > 0) : tab('auth', 'user', 'Войти')}
         </div>
       </nav>}
-      {!['me','u','b'].includes(r[0]) && <footer className="synqr-footer mx-auto mt-8 w-full max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-8">
+      {!nativeApp && !['me','u','b'].includes(r[0]) && <footer className="synqr-footer mx-auto mt-8 w-full max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-8">
         <div className="rounded-3xl border border-sky-100/70 bg-white/70 p-5 shadow-sm backdrop-blur md:flex md:items-center md:justify-between md:gap-6">
           <div className="mb-4 md:mb-0"><a href="#/" className="text-xl font-black tracking-tight"><span className="text-ink">SYN</span><span className="text-brand">Q</span><span className="text-aqua">R</span></a><p className="mt-1 text-xs text-slate-500">1 QR code — целая бизнес-экосистема.</p></div>
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-slate-500">

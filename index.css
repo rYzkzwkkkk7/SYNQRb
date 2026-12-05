@@ -837,3 +837,60 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
 .synqr-profile-page[data-theme="light"] .synqr-profile-security a{color:#155EEF!important}
 .synqr-profile-page[data-theme="light"] .synqr-profile-security input{background:#fff!important;color:#101828!important;border-color:#C9DFFF!important}
 @media(max-width:380px){.synqr-wallet-tab{font-size:8px;min-height:68px;padding-inline:1px}.synqr-wallet-tabs{gap:4px}}
+
+
+/* SYNQR Android app shell: one viewport, internal screen scrolling, no website footer. */
+.synqr-app-mode {
+  height: 100dvh;
+  min-height: 100dvh !important;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0 !important;
+}
+.synqr-app-mode .synqr-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  scrollbar-width: none;
+}
+.synqr-app-mode .synqr-main::-webkit-scrollbar { display: none; }
+.synqr-app-mode .synqr-snowfall { pointer-events: none; }
+.synqr-app-mode .synqr-bottom-nav { margin-bottom: 0; }
+.synqr-app-mode .synqr-footer { display: none !important; }
+.synqr-app-mode .synqr-profile-page { min-height: auto; padding-bottom: 24px !important; }
+.synqr-app-mode .synqr-profile-subpage-backdrop { position: fixed; inset: 0; z-index: 45; overflow-y: auto; padding: max(12px, env(safe-area-inset-top)) 12px calc(92px + env(safe-area-inset-bottom)); }
+.synqr-app-mode .synqr-profile-subpage { min-height: calc(100dvh - 120px); }
+.synqr-app-mode .synqr-profile-subpage-header { position: sticky; top: 0; z-index: 2; min-height: 48px; margin: -4px 0 14px; background: transparent; }
+.synqr-app-mode .synqr-profile-header--home { grid-template-columns: 1fr auto; }
+.synqr-app-mode .synqr-profile-header-actions { display: flex; flex-direction: row; align-items: center; justify-self: end; gap: 8px; }
+.synqr-app-mode .synqr-profile-header-actions .synqr-profile-round { flex: 0 0 42px; }
+.synqr-app-mode .synqr-profile-core-link { min-width: 104px; }
+.synqr-app-mode .synqr-wallet-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.synqr-app-mode .synqr-wallet-tab { min-width: 0; width: 100%; padding: 10px 3px; gap: 5px; border-radius: 16px; }
+.synqr-app-mode .synqr-wallet-tab span { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere; text-align: center; font-size: clamp(10px, 2.8vw, 13px); line-height: 1.15; }
+.synqr-app-mode .synqr-wallet-tab svg { flex: 0 0 auto; width: 21px; height: 21px; }
+.synqr-profile-page[data-theme="light"] .synqr-profile-security {
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(239,246,255,.98)) !important;
+  border-color: rgba(21,94,239,.18) !important;
+  color: #10234A !important;
+  box-shadow: 0 14px 34px -22px rgba(21,94,239,.28) !important;
+}
+.synqr-profile-page[data-theme="light"] .synqr-profile-security .text-slate-300,
+.synqr-profile-page[data-theme="light"] .synqr-profile-security .text-slate-400 { color: #526582 !important; }
+.synqr-profile-page[data-theme="light"] .synqr-profile-security input {
+  background: #FFFFFF !important;
+  color: #10234A !important;
+  border-color: rgba(21,94,239,.2) !important;
+}
+.synqr-profile-page[data-theme="light"] .synqr-profile-security a { color: #155EEF !important; }
+@media (max-width: 380px) {
+  .synqr-app-mode .synqr-profile-core-link { min-width: 88px; padding: 5px 7px; }
+  .synqr-app-mode .synqr-profile-core-link strong { font-size: 10px; }
+  .synqr-app-mode .synqr-profile-core-link small { font-size: 8px; }
+}
