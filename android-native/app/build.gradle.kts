@@ -13,7 +13,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         buildConfigField("String", "SUPABASE_URL", "\"https://bcneflgeixaplpogdsme.supabase.co\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"sb_publishable_P2kiEYw2OLzUD8mOkCNexQ_A3VNtK1W\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjbmVmbGdlaXhhcGxwb2dkc21lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MzcyNDIsImV4cCI6MjExMTUxMzI0Mn0.qwFNAzowEleGZuKO9bxj2BSNxKpLzP8cnzuq6bXNx4A\"")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
