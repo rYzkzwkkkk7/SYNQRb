@@ -1,6 +1,5 @@
 import { Children, isValidElement, useEffect, useState } from 'react'
 import { IMG } from './assets'
-import { removeEdgeWhiteMatte } from './image-matte.js'
 import { QRCodeCanvas } from 'qrcode.react'
 import { todayInZone, employeeSlotConflicts, intervalsOverlap } from './time.js'
 export const SITE = window.location.origin
@@ -159,46 +158,20 @@ export function FeedbackForm({ db, save, user }: any) {
 }
 
 // ---------- Бренд: QUBI, SYNQRE, логотип, иконки ----------
-const QUBI_CLEAN_CACHE: Record<string, string> = {}
 export const Qubi = ({ pose = 'wave', h = 80, className = '' }: any) => {
-  const [src, setSrc] = useState(IMG[pose]), [ready, setReady] = useState(false)
-  useEffect(() => {
-    let alive = true
-    setReady(false)
-    if (QUBI_CLEAN_CACHE[pose]) { setSrc(QUBI_CLEAN_CACHE[pose]); setReady(true); return }
-    const source = IMG[pose]
-    if (!source || typeof document === 'undefined') { setReady(true); return }
-    const img = new Image()
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas')
-        canvas.width = img.naturalWidth
-        canvas.height = img.naturalHeight
-        const ctx = canvas.getContext('2d', { willReadFrequently: true })
-        if (!ctx) { QUBI_CLEAN_CACHE[pose] = source; if (alive) { setSrc(source); setReady(true) }; return }
-        ctx.drawImage(img, 0, 0)
-        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height)
-        const cleaned = removeEdgeWhiteMatte(frame.data, canvas.width, canvas.height)
-        let changed = false
-        for (let i = 3; i < cleaned.length; i += 4) {
-          if (cleaned[i] !== frame.data[i]) { changed = true; break }
-        }
-        if (changed) {
-          frame.data.set(cleaned)
-          ctx.putImageData(frame, 0, 0)
-          QUBI_CLEAN_CACHE[pose] = canvas.toDataURL('image/webp', .96)
-        } else QUBI_CLEAN_CACHE[pose] = source
-        if (alive) { setSrc(QUBI_CLEAN_CACHE[pose]); setReady(true) }
-      } catch {
-        QUBI_CLEAN_CACHE[pose] = source
-        if (alive) { setSrc(source); setReady(true) }
-      }
-    }
-    img.onerror = () => { if (alive) { setSrc(source); setReady(true) } }
-    img.src = source
-    return () => { alive = false }
-  }, [pose])
-  return <img src={src} alt="QUBI" style={{ height: h, opacity: ready ? 1 : 0, transition: 'opacity .12s ease' }} className={'object-contain select-none ' + className} draggable={false} />
+  const source = IMG[pose] || IMG.wave
+  const [src, setSrc] = useState(source)
+  useEffect(() => { setSrc(IMG[pose] || IMG.wave) }, [pose])
+  return <img
+    src={src}
+    alt="QUBI"
+    loading="eager"
+    decoding="async"
+    onError={() => { if (src !== IMG.wave && IMG.wave) setSrc(IMG.wave) }}
+    style={{ height: h, maxWidth: '100%', opacity: 1, transition: 'opacity .18s ease' }}
+    className={'object-contain select-none ' + className}
+    draggable={false}
+  />
 }
 export const Coin = ({ s = 22, big = false }: any) => <img src={big ? IMG.coin2 : IMG.coin} alt="SYNQRE" width={s} height={s} className="inline-block align-middle shrink-0" />
 export const Glyph = ({ h = 34 }: any) => <img src={IMG.logo} alt="" style={{ height: h }} />
