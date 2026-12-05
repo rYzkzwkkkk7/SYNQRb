@@ -1,5 +1,5 @@
 /* SYNQR Design System 1.0
-   Shared visual language for the app shell. Existing profile/business themes remain scoped.
+   Shared tokens and restrained component styling. Feature-specific profile themes stay scoped.
 */
 :root {
   --synqr-brand: #155EEF;
@@ -12,11 +12,10 @@
   --synqr-text: #101828;
   --synqr-muted: #526582;
   --synqr-border: rgba(21, 94, 239, .14);
-  --synqr-focus: rgba(21, 94, 239, .28);
+  --synqr-focus: rgba(21, 94, 239, .24);
   --synqr-shadow: 0 14px 36px -24px rgba(16, 54, 120, .30);
   --synqr-radius-card: 22px;
   --synqr-radius-control: 14px;
-  color-scheme: light;
 }
 :root[data-synqr-theme="dark"] {
   --synqr-bg: #020B2B;
@@ -40,7 +39,7 @@
   --synqr-shadow: 0 14px 36px -24px rgba(16, 54, 120, .30);
   color-scheme: light;
 }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; background: var(--synqr-bg); }
 body {
   color: var(--synqr-text);
   background: var(--synqr-bg);
@@ -57,15 +56,8 @@ button { touch-action: manipulation; }
 }
 ::selection { background: rgba(21, 94, 239, .22); color: inherit; }
 
-/* Shared app surfaces — deliberately scoped away from the custom public profile. */
+/* Shared app surfaces. Scoped colors avoid overriding feature-specific headings and brand treatments. */
 .synqr-shell { color: var(--synqr-text); }
-.synqr-shell h1, .synqr-shell h2, .synqr-shell h3 {
-  color: var(--synqr-text);
-  letter-spacing: -.025em;
-  text-wrap: pretty;
-}
-.synqr-shell h1 { line-height: 1.08; }
-.synqr-shell h2 { line-height: 1.16; }
 .synqr-shell p { text-wrap: pretty; }
 .synqr-shell [class~="bg-white"],
 .synqr-shell [class~="bg-white/80"],
@@ -76,10 +68,6 @@ button { touch-action: manipulation; }
 .synqr-shell [class~="border-sky-100/80"],
 .synqr-shell [class~="border-sky-200"] {
   border-color: var(--synqr-border);
-}
-.synqr-shell [class*="shadow-"] { box-shadow: var(--synqr-shadow); }
-.synqr-shell [class*="rounded-3xl"][class*="border"] {
-  border-radius: var(--synqr-radius-card);
 }
 .synqr-shell input:not([type="checkbox"]):not([type="radio"]),
 .synqr-shell textarea,
@@ -100,37 +88,31 @@ button { touch-action: manipulation; }
   box-shadow: 0 0 0 4px var(--synqr-focus);
 }
 .synqr-shell button:disabled { cursor: not-allowed; }
-.synqr-shell button[class*="from-brand"],
-.synqr-shell a[class*="from-brand"],
-.synqr-shell .synqr-brand-btn.primary {
-  color: #fff;
-  border: 1px solid rgba(255,255,255,.12);
-  background-image: linear-gradient(112deg, #155EEF 0%, #2678F5 58%, #12AFA8 120%);
-  box-shadow: 0 10px 24px -14px rgba(21,94,239,.8);
-}
-.synqr-shell button[class*="from-brand"]:hover,
-.synqr-shell a[class*="from-brand"]:hover,
-.synqr-shell .synqr-brand-btn.primary:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-}
-.synqr-shell button[class*="border-sky-200"],
-.synqr-shell .synqr-brand-btn.secondary {
-  border-color: var(--synqr-border);
-  background: var(--synqr-surface-soft);
-  color: var(--synqr-text);
-}
 .synqr-topbar {
-  background: color-mix(in srgb, var(--synqr-surface) 86%, transparent);
+  background: color-mix(in srgb, var(--synqr-surface) 88%, transparent);
   border-bottom-color: var(--synqr-border);
 }
 .synqr-toplink:hover { background: color-mix(in srgb, var(--synqr-brand) 10%, transparent); }
-.synqr-winter-banner {
-  background: radial-gradient(ellipse at 82% 18%, rgba(0,207,255,.24), transparent 28rem),
-              linear-gradient(118deg, #020B2B 0%, #103D91 58%, #087E88 120%);
+.synqr-topbar-search { border-color: var(--synqr-border); }
+.synqr-bottom-nav {
+  background: color-mix(in srgb, var(--synqr-surface) 94%, transparent) !important;
+  border-color: var(--synqr-border) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.synqr-footer > div {
+  background: color-mix(in srgb, var(--synqr-surface) 88%, transparent);
+  border-color: var(--synqr-border);
+  box-shadow: var(--synqr-shadow);
+}
+.synqr-home { width: 100%; }
+.synqr-home > section:first-child {
   border: 1px solid rgba(110, 178, 255, .22);
-  border-radius: 28px;
   box-shadow: 0 24px 58px -34px rgba(0, 42, 110, .72);
+}
+.synqr-home .synqr-winter-banner {
+  background:
+    radial-gradient(ellipse at 82% 18%, rgba(0,207,255,.24), transparent 28rem),
+    linear-gradient(118deg, #020B2B 0%, #103D91 58%, #087E88 120%);
 }
 .synqr-winter-primary {
   display: inline-flex; min-height: 46px; align-items: center; justify-content: center;
@@ -147,51 +129,8 @@ button { touch-action: manipulation; }
   backdrop-filter: blur(12px);
 }
 .synqr-winter-secondary:hover { background: rgba(255,255,255,.16); }
-.synqr-shell .text-slate-500,
-.synqr-shell .text-slate-400 { color: var(--synqr-muted); }
-.synqr-shell .text-ink { color: var(--synqr-text); }
 
-/* Dark application surfaces: keep contrast consistent without changing the public business/profile themes. */
-:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-white"],
-:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-white/80"],
-:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-white/90"] {
-  background-color: var(--synqr-surface);
-  color: var(--synqr-text);
-}
-:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-sky-50"],
-:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-slate-50"],
-:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-slate-100"] {
-  background-color: var(--synqr-surface-soft);
-  color: var(--synqr-text);
-}
-:root[data-synqr-theme="dark"] .synqr-shell [class~="text-ink"],
-:root[data-synqr-theme="dark"] .synqr-shell [class~="text-slate-700"],
-:root[data-synqr-theme="dark"] .synqr-shell [class~="text-slate-800"],
-:root[data-synqr-theme="dark"] .synqr-shell [class~="text-slate-900"] {
-  color: var(--synqr-text);
-}
-:root[data-synqr-theme="dark"] .synqr-shell input:not([type="checkbox"]):not([type="radio"]),
-:root[data-synqr-theme="dark"] .synqr-shell textarea,
-:root[data-synqr-theme="dark"] .synqr-shell select {
-  background-color: #071832;
-  color: #F4F8FF;
-}
-:root[data-synqr-theme="light"] .synqr-shell input:not([type="checkbox"]):not([type="radio"]),
-:root[data-synqr-theme="light"] .synqr-shell textarea,
-:root[data-synqr-theme="light"] .synqr-shell select {
-  background-color: #fff;
-  color: #101828;
-}
-@media (max-width: 640px) {
-  .synqr-shell [class*="rounded-3xl"][class*="border"] { border-radius: 19px; }
-  .synqr-winter-banner { border-radius: 22px; }
-  .synqr-shell button { min-height: 40px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
-}
-
-/* Semantic primitives shared by Biz, CRM, SYNCORE, booking and profile-adjacent flows. */
+/* Reusable semantic primitives shared by the client, business, CRM and admin flows. */
 .synqr-shell .synqr-card {
   background: var(--synqr-surface);
   color: var(--synqr-text);
@@ -234,4 +173,83 @@ button { touch-action: manipulation; }
   outline: none;
   border-color: var(--synqr-brand);
   box-shadow: 0 0 0 4px var(--synqr-focus);
+}
+
+/* Public business page: retain its own dark/light art direction and standardize controls. */
+.synqr-business-public .synqr-business-booking-cta {
+  min-height: 54px;
+  border-radius: 16px;
+  font-weight: 800;
+  box-shadow: 0 12px 28px -18px rgba(21,94,239,.85);
+}
+.synqr-business-public .synqr-business-service-card,
+.synqr-business-public .synqr-business-team-card {
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.synqr-business-public .synqr-business-service-card:focus-within,
+.synqr-business-public .synqr-business-team-card:focus-within {
+  outline: 2px solid var(--synqr-focus);
+  outline-offset: 2px;
+}
+
+/* CRM calendar and client workspace. */
+.synqr-crm { color: var(--synqr-text); }
+.synqr-crm > .flex:first-child {
+  padding: 4px;
+  border: 1px solid var(--synqr-border);
+  border-radius: 18px;
+  background: var(--synqr-surface-soft);
+}
+.synqr-crm article,
+.synqr-crm section {
+  border-color: var(--synqr-border);
+}
+.synqr-crm button:focus-visible,
+.synqr-crm textarea:focus-visible,
+.synqr-crm select:focus-visible {
+  outline: 3px solid var(--synqr-focus);
+  outline-offset: 2px;
+}
+.synqr-crm textarea,
+.synqr-crm select,
+.synqr-crm input:not([type="checkbox"]):not([type="radio"]) {
+  border-color: var(--synqr-border);
+  border-radius: var(--synqr-radius-control);
+  background: var(--synqr-surface);
+  color: var(--synqr-text);
+}
+
+/* SYNCORE owns its own scoped theme variables; align its accent and shape with the shared system. */
+.syn-core-page {
+  --sc-radius: var(--synqr-radius-card);
+}
+.syn-core-page .syn-core-card { border-radius: var(--sc-radius); }
+.syn-core-page .syn-core-module,
+.syn-core-page .syn-core-business { border-radius: 18px; }
+.syn-core-page .syn-core-module[aria-pressed="true"] {
+  box-shadow: 0 14px 28px -18px rgba(21,94,239,.8);
+}
+
+/* Administrator control center uses the same surface and action hierarchy. */
+.synqr-admin > section {
+  border-radius: var(--synqr-radius-card);
+}
+.synqr-admin button { min-height: 40px; }
+.synqr-admin button:focus-visible {
+  outline: 3px solid var(--synqr-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .synqr-home .synqr-winter-banner { border-radius: 22px; }
+  .synqr-shell [class*="rounded-3xl"][class*="border"] { border-radius: 19px; }
+  .synqr-crm { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
