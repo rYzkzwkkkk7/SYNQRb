@@ -159,6 +159,11 @@ internal object Api {
         if(a.length()>0)request("/rest/v1/favorites?user_id=eq.${enc(user.id)}&business_id=eq.${enc(businessId)}","DELETE",user.token)
         else request("/rest/v1/favorites","POST",user.token,JSONObject().put("user_id",user.id).put("business_id",businessId))
     }
+
+    suspend fun profileDetails(user:SynqrUser):JSONObject{
+        val a=JSONArray(request("/rest/v1/profiles?select=full_name,phone,city&id=eq.${enc(user.id)}&limit=1",token=user.token))
+        return if(a.length()>0)a.getJSONObject(0) else JSONObject()
+    }
     suspend fun updateProfile(user:SynqrUser,name:String,phone:String,city:String){
         request("/rest/v1/profiles?id=eq.${enc(user.id)}","PATCH",user.token,JSONObject().put("full_name",name).put("phone",phone).put("city",city))
     }
