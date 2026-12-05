@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
         Button(enabled=!busy&&name.trim().length>=2,onClick={busy=true;scope.launch{runCatching{Api.updateProfile(user,name.trim(),phone,city)}.onSuccess{message="Профиль сохранён"}.onFailure{message=it.message?:"Не удалось сохранить"};busy=false}},modifier=Modifier.fillMaxWidth()){Text(if(busy)"Сохраняем…" else "Сохранить профиль")}
         if(message.isNotBlank())Text(message,color=if(message=="Профиль сохранён")Teal else Color.Red)
         SectionCard("Мои записи","История и статусы визитов",Icons.Default.CalendarMonth){nav.navigate("bookings")}
-        SectionCard("Избранное","Сохранённые компании",Icons.Default.Favorite){nav.navigate("favorites")}
+        SectionCard("Избранное","Сохранённые компании",Icons.Default.Favorite){nav.navigate("favorites")}\n        SectionCard("Лояльность","Бонусные баллы и персональные предложения",Icons.Default.Stars){nav.navigate("loyalty")}
         SectionCard("NEXUS","Деловая сеть SYNQR",Icons.Default.Hub){nav.navigate("nexus")}
         SectionCard("QR & Smart Link","Ваш QR-код и ссылка",Icons.Default.QrCode2){nav.navigate("qr")}
         SectionCard("Безопасность","Telegram 2FA и смена пароля",Icons.Default.Security){nav.navigate("security")}
