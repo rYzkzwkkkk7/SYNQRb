@@ -253,3 +253,194 @@ button { touch-action: manipulation; }
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* SYNQR desktop workspace completion — shared glass surfaces for every existing module.
+   Scoped to wide browser viewports; mobile layouts and feature behaviour remain unchanged. */
+@media (min-width: 1100px) {
+  :root[data-synqr-theme="dark"] {
+    --synqr-surface: rgba(7, 22, 52, .82);
+    --synqr-surface-soft: rgba(10, 31, 70, .72);
+    --synqr-border: rgba(78, 145, 245, .24);
+    --synqr-shadow: 0 18px 48px -30px rgba(0, 0, 0, .72), 0 0 0 1px rgba(0, 104, 255, .035);
+  }
+  .synqr-shell {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at 76% 2%, rgba(0, 91, 255, .12), transparent 34rem),
+      radial-gradient(ellipse at 18% 82%, rgba(0, 207, 255, .055), transparent 30rem),
+      linear-gradient(145deg, #020817 0%, #020B2B 58%, #041638 100%);
+  }
+  .synqr-shell .synqr-main {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    padding: 0 clamp(18px, 2vw, 34px) 42px;
+    margin-top: 116px !important;
+  }
+  .synqr-shell .synqr-main > * { min-width: 0; }
+  .synqr-shell .synqr-main h1,
+  .synqr-shell .synqr-main h2,
+  .synqr-shell .synqr-main h3 { letter-spacing: -.025em; }
+  .synqr-shell .synqr-main h1 { font-size: clamp(26px, 2.2vw, 38px); line-height: 1.12; }
+  .synqr-shell .synqr-main h2 { font-size: clamp(18px, 1.45vw, 24px); }
+  .synqr-shell .synqr-main p { line-height: 1.6; }
+
+  /* Replace legacy white cards with translucent navy panels without touching feature logic. */
+  .synqr-shell .synqr-main .synqr-card,
+  .synqr-shell .synqr-main .synqr-admin > section,
+  .synqr-shell .synqr-main .synqr-crm article,
+  .synqr-shell .synqr-main .synqr-crm section,
+  .synqr-shell .synqr-main .synqr-cab-section-item,
+  .synqr-shell .synqr-main .synqr-profile-settings-list button {
+    color: #EAF2FF !important;
+    background: linear-gradient(145deg, rgba(8, 28, 66, .88), rgba(3, 16, 43, .84)) !important;
+    border-color: rgba(73, 139, 235, .27) !important;
+    box-shadow: 0 18px 46px -32px rgba(0, 82, 220, .62), inset 0 1px 0 rgba(255,255,255,.035);
+    backdrop-filter: blur(18px) saturate(135%);
+  }
+  .synqr-shell .synqr-main .synqr-admin > section:first-child {
+    background:
+      radial-gradient(ellipse at 88% 8%, rgba(0, 207, 255, .16), transparent 22rem),
+      linear-gradient(125deg, rgba(7, 30, 75, .96), rgba(3, 14, 40, .96)) !important;
+  }
+  .synqr-shell .synqr-main .synqr-admin > section:nth-child(2) {
+    background: rgba(5, 20, 49, .78) !important;
+  }
+  .synqr-shell .synqr-main .synqr-admin > section:first-child .grid > div,
+  .synqr-shell .synqr-main .synqr-admin > section:nth-child(2) button,
+  .synqr-shell .synqr-main .synqr-admin-accounts-table {
+    background: linear-gradient(145deg, rgba(11, 37, 83, .88), rgba(5, 22, 54, .9)) !important;
+    border-color: rgba(72, 139, 235, .25) !important;
+    color: #EAF2FF !important;
+  }
+  .synqr-shell .synqr-main .synqr-admin > section:nth-child(2) button:hover {
+    background: linear-gradient(110deg, rgba(21, 94, 239, .3), rgba(0, 207, 255, .11)) !important;
+    border-color: rgba(0, 207, 255, .42) !important;
+  }
+  .synqr-shell .synqr-main .synqr-admin .text-slate-400,
+  .synqr-shell .synqr-main .synqr-admin .text-slate-500,
+  .synqr-shell .synqr-main .synqr-admin .text-slate-600,
+  .synqr-shell .synqr-main .text-slate-500,
+  .synqr-shell .synqr-main .text-slate-600 { color: #91A9CE !important; }
+  .synqr-shell .synqr-main .synqr-admin .text-[#10234A],
+  .synqr-shell .synqr-main .text-[#10234A] { color: #EAF2FF !important; }
+  .synqr-shell .synqr-main .synqr-admin h1,
+  .synqr-shell .synqr-main .synqr-admin h2,
+  .synqr-shell .synqr-main .synqr-admin h3 { color: #F5F8FF !important; }
+
+  /* Common utility-card surfaces used by the client, business cabinet and booking screens. */
+  .synqr-shell .synqr-main [class~="bg-white"],
+  .synqr-shell .synqr-main [class~="bg-white/80"],
+  .synqr-shell .synqr-main [class~="bg-white/90"],
+  .synqr-shell .synqr-main [class~="bg-white/95"] {
+    background-color: rgba(7, 24, 55, .82) !important;
+    color: #EAF2FF;
+  }
+  .synqr-shell .synqr-main [class~="border-sky-100"],
+  .synqr-shell .synqr-main [class~="border-sky-100/80"],
+  .synqr-shell .synqr-main [class~="border-sky-200"],
+  .synqr-shell .synqr-main [class~="border-blue-100"],
+  .synqr-shell .synqr-main [class~="border-slate-100"] {
+    border-color: rgba(78, 145, 245, .24) !important;
+  }
+  .synqr-shell .synqr-main input:not([type="checkbox"]):not([type="radio"]),
+  .synqr-shell .synqr-main textarea,
+  .synqr-shell .synqr-main select {
+    background: rgba(2, 13, 36, .78) !important;
+    color: #F5F8FF !important;
+    border-color: rgba(82, 149, 244, .3) !important;
+    min-height: 44px;
+  }
+  .synqr-shell .synqr-main input::placeholder,
+  .synqr-shell .synqr-main textarea::placeholder { color: #7894BF !important; }
+  .synqr-shell .synqr-main button:not(.synqr-desktop-profile):not(.synqr-desktop-icon-button) {
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
+  }
+  .synqr-shell .synqr-main .synqr-button--primary,
+  .synqr-shell .synqr-main button[class*="from-brand"],
+  .synqr-shell .synqr-main a[class*="from-brand"] {
+    border: 1px solid rgba(115, 190, 255, .3);
+    box-shadow: 0 10px 26px -15px rgba(0, 104, 255, .85);
+  }
+  .synqr-shell .synqr-main table {
+    border-color: rgba(78, 145, 245, .22);
+  }
+  .synqr-shell .synqr-main th {
+    color: #AFC7EB;
+    background: rgba(10, 35, 78, .78);
+    border-color: rgba(78, 145, 245, .2);
+  }
+  .synqr-shell .synqr-main td {
+    border-color: rgba(78, 145, 245, .16);
+  }
+  .synqr-shell .synqr-main tr:hover td {
+    background: rgba(21, 94, 239, .08);
+  }
+  .synqr-shell .synqr-main .synqr-home > .grid:first-of-type button > span:first-child {
+    border: 1px solid rgba(75, 146, 245, .22);
+    box-shadow: 0 10px 24px -18px rgba(0, 104, 255, .8);
+  }
+  .synqr-shell .synqr-main .synqr-home > .grid:first-of-type button > span:last-child {
+    color: #C6D8F5 !important;
+  }
+  .synqr-shell .synqr-main .synqr-winter-banner {
+    min-height: clamp(300px, 34vh, 430px);
+    border-radius: 26px;
+    background:
+      radial-gradient(ellipse at 83% 18%, rgba(0,207,255,.24), transparent 27rem),
+      linear-gradient(118deg, #020B2B 0%, #103D91 58%, #087E88 120%);
+  }
+  .synqr-shell .synqr-footer { max-width: none; padding-left: clamp(18px, 2vw, 34px); padding-right: clamp(18px, 2vw, 34px); }
+  .synqr-shell .synqr-footer > div {
+    background: rgba(5, 20, 49, .72) !important;
+    border-color: rgba(78, 145, 245, .2) !important;
+    color: #DCEAFF;
+  }
+  .synqr-shell .synqr-footer a { color: #AFC7EB; }
+  .synqr-shell .synqr-footer a:hover { color: #00CFFF; }
+  .synqr-shell .synqr-main .synqr-admin-table-heading h2,
+  .synqr-shell .synqr-main .synqr-admin-table-user b { color: #F5F8FF !important; }
+  .synqr-shell .synqr-main .synqr-admin-table-heading label {
+    background: rgba(2, 13, 36, .78);
+    border-color: rgba(82, 149, 244, .28);
+  }
+  .synqr-shell .synqr-main .synqr-admin-table-scroll th { background: rgba(10, 35, 78, .9); }
+  .synqr-shell .synqr-main .synqr-admin-table-scroll tbody tr { background: rgba(3, 16, 42, .48); }
+  .synqr-shell .synqr-main .synqr-admin-table-scroll tbody tr:hover { background: rgba(21, 94, 239, .16); }
+  .synqr-shell .synqr-main .synqr-admin-table-scroll td:last-child a {
+    background: rgba(9, 34, 78, .72);
+    color: #DDEBFF;
+    border-color: rgba(77, 139, 234, .28);
+  }
+  .synqr-shell .synqr-main .synqr-admin-table-scroll td:last-child a:hover {
+    background: rgba(21, 94, 239, .28);
+    border-color: #168BFF;
+  }
+}
+
+/* Preserve the selected light theme on wide screens while keeping the same premium geometry. */
+@media (min-width: 1100px) {
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main .synqr-card,
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main .synqr-admin > section,
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main .synqr-crm article,
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main .synqr-crm section {
+    color: #10234A !important;
+    background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(235,244,255,.9)) !important;
+    border-color: rgba(21,94,239,.18) !important;
+  }
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main [class~="bg-white"],
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main [class~="bg-white/80"],
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main [class~="bg-white/90"],
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main [class~="bg-white/95"] {
+    background-color: rgba(255,255,255,.88) !important;
+    color: #10234A;
+  }
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main input:not([type="checkbox"]):not([type="radio"]),
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main textarea,
+  :root[data-synqr-theme="light"] .synqr-shell .synqr-main select {
+    background: #FFFFFF !important;
+    color: #10234A !important;
+    border-color: rgba(21,94,239,.2) !important;
+  }
+}
