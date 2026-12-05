@@ -1,0 +1,192 @@
+/* SYNQR Design System 1.0
+   Shared visual language for the app shell. Existing profile/business themes remain scoped.
+*/
+:root {
+  --synqr-brand: #155EEF;
+  --synqr-brand-strong: #1049C6;
+  --synqr-teal: #12B8A6;
+  --synqr-ink: #101828;
+  --synqr-bg: #F5F8FF;
+  --synqr-surface: #FFFFFF;
+  --synqr-surface-soft: #F7FAFF;
+  --synqr-text: #101828;
+  --synqr-muted: #526582;
+  --synqr-border: rgba(21, 94, 239, .14);
+  --synqr-focus: rgba(21, 94, 239, .28);
+  --synqr-shadow: 0 14px 36px -24px rgba(16, 54, 120, .30);
+  --synqr-radius-card: 22px;
+  --synqr-radius-control: 14px;
+  color-scheme: light;
+}
+:root[data-synqr-theme="dark"] {
+  --synqr-bg: #020B2B;
+  --synqr-surface: rgba(7, 24, 55, .92);
+  --synqr-surface-soft: rgba(10, 32, 70, .82);
+  --synqr-text: #F4F8FF;
+  --synqr-muted: #AFC1DF;
+  --synqr-border: rgba(91, 151, 238, .22);
+  --synqr-focus: rgba(0, 207, 255, .30);
+  --synqr-shadow: 0 18px 42px -26px rgba(0, 0, 0, .62);
+  color-scheme: dark;
+}
+:root[data-synqr-theme="light"] {
+  --synqr-bg: #F5F8FF;
+  --synqr-surface: #FFFFFF;
+  --synqr-surface-soft: #F7FAFF;
+  --synqr-text: #101828;
+  --synqr-muted: #526582;
+  --synqr-border: rgba(21, 94, 239, .14);
+  --synqr-focus: rgba(21, 94, 239, .24);
+  --synqr-shadow: 0 14px 36px -24px rgba(16, 54, 120, .30);
+  color-scheme: light;
+}
+html { scroll-behavior: smooth; }
+body {
+  color: var(--synqr-text);
+  background: var(--synqr-bg);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { touch-action: manipulation; }
+:where(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid var(--synqr-focus);
+  outline-offset: 2px;
+}
+::selection { background: rgba(21, 94, 239, .22); color: inherit; }
+
+/* Shared app surfaces — deliberately scoped away from the custom public profile. */
+.synqr-shell { color: var(--synqr-text); }
+.synqr-shell h1, .synqr-shell h2, .synqr-shell h3 {
+  color: var(--synqr-text);
+  letter-spacing: -.025em;
+  text-wrap: pretty;
+}
+.synqr-shell h1 { line-height: 1.08; }
+.synqr-shell h2 { line-height: 1.16; }
+.synqr-shell p { text-wrap: pretty; }
+.synqr-shell [class~="bg-white"],
+.synqr-shell [class~="bg-white/80"],
+.synqr-shell [class~="bg-white/90"] {
+  background-color: var(--synqr-surface);
+}
+.synqr-shell [class~="border-sky-100"],
+.synqr-shell [class~="border-sky-100/80"],
+.synqr-shell [class~="border-sky-200"] {
+  border-color: var(--synqr-border);
+}
+.synqr-shell [class*="shadow-"] { box-shadow: var(--synqr-shadow); }
+.synqr-shell [class*="rounded-3xl"][class*="border"] {
+  border-radius: var(--synqr-radius-card);
+}
+.synqr-shell input:not([type="checkbox"]):not([type="radio"]),
+.synqr-shell textarea,
+.synqr-shell select {
+  min-height: 44px;
+  border-radius: var(--synqr-radius-control);
+  border-color: var(--synqr-border);
+  background-color: var(--synqr-surface);
+  color: var(--synqr-text);
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.synqr-shell input::placeholder,
+.synqr-shell textarea::placeholder { color: var(--synqr-muted); opacity: .78; }
+.synqr-shell input:focus,
+.synqr-shell textarea:focus,
+.synqr-shell select:focus {
+  border-color: var(--synqr-brand);
+  box-shadow: 0 0 0 4px var(--synqr-focus);
+}
+.synqr-shell button:disabled { cursor: not-allowed; }
+.synqr-shell button[class*="from-brand"],
+.synqr-shell a[class*="from-brand"],
+.synqr-shell .synqr-brand-btn.primary {
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.12);
+  background-image: linear-gradient(112deg, #155EEF 0%, #2678F5 58%, #12AFA8 120%);
+  box-shadow: 0 10px 24px -14px rgba(21,94,239,.8);
+}
+.synqr-shell button[class*="from-brand"]:hover,
+.synqr-shell a[class*="from-brand"]:hover,
+.synqr-shell .synqr-brand-btn.primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+.synqr-shell button[class*="border-sky-200"],
+.synqr-shell .synqr-brand-btn.secondary {
+  border-color: var(--synqr-border);
+  background: var(--synqr-surface-soft);
+  color: var(--synqr-text);
+}
+.synqr-topbar {
+  background: color-mix(in srgb, var(--synqr-surface) 86%, transparent);
+  border-bottom-color: var(--synqr-border);
+}
+.synqr-toplink:hover { background: color-mix(in srgb, var(--synqr-brand) 10%, transparent); }
+.synqr-winter-banner {
+  background: radial-gradient(ellipse at 82% 18%, rgba(0,207,255,.24), transparent 28rem),
+              linear-gradient(118deg, #020B2B 0%, #103D91 58%, #087E88 120%);
+  border: 1px solid rgba(110, 178, 255, .22);
+  border-radius: 28px;
+  box-shadow: 0 24px 58px -34px rgba(0, 42, 110, .72);
+}
+.synqr-winter-primary {
+  display: inline-flex; min-height: 46px; align-items: center; justify-content: center;
+  border-radius: 999px; padding: 0 22px; color: #fff; font-weight: 750;
+  background: linear-gradient(110deg, #155EEF, #12AFA8);
+  box-shadow: 0 12px 26px -14px rgba(0, 207, 255, .6);
+  transition: transform .18s ease, filter .18s ease;
+}
+.synqr-winter-primary:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.synqr-winter-secondary {
+  display: inline-flex; min-height: 46px; align-items: center; justify-content: center;
+  border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 0 22px;
+  color: #fff; font-weight: 700; background: rgba(255,255,255,.09);
+  backdrop-filter: blur(12px);
+}
+.synqr-winter-secondary:hover { background: rgba(255,255,255,.16); }
+.synqr-shell .text-slate-500,
+.synqr-shell .text-slate-400 { color: var(--synqr-muted); }
+.synqr-shell .text-ink { color: var(--synqr-text); }
+
+/* Dark application surfaces: keep contrast consistent without changing the public business/profile themes. */
+:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-white"],
+:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-white/80"],
+:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-white/90"] {
+  background-color: var(--synqr-surface);
+  color: var(--synqr-text);
+}
+:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-sky-50"],
+:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-slate-50"],
+:root[data-synqr-theme="dark"] .synqr-shell [class~="bg-slate-100"] {
+  background-color: var(--synqr-surface-soft);
+  color: var(--synqr-text);
+}
+:root[data-synqr-theme="dark"] .synqr-shell [class~="text-ink"],
+:root[data-synqr-theme="dark"] .synqr-shell [class~="text-slate-700"],
+:root[data-synqr-theme="dark"] .synqr-shell [class~="text-slate-800"],
+:root[data-synqr-theme="dark"] .synqr-shell [class~="text-slate-900"] {
+  color: var(--synqr-text);
+}
+:root[data-synqr-theme="dark"] .synqr-shell input:not([type="checkbox"]):not([type="radio"]),
+:root[data-synqr-theme="dark"] .synqr-shell textarea,
+:root[data-synqr-theme="dark"] .synqr-shell select {
+  background-color: #071832;
+  color: #F4F8FF;
+}
+:root[data-synqr-theme="light"] .synqr-shell input:not([type="checkbox"]):not([type="radio"]),
+:root[data-synqr-theme="light"] .synqr-shell textarea,
+:root[data-synqr-theme="light"] .synqr-shell select {
+  background-color: #fff;
+  color: #101828;
+}
+@media (max-width: 640px) {
+  .synqr-shell [class*="rounded-3xl"][class*="border"] { border-radius: 19px; }
+  .synqr-winter-banner { border-radius: 22px; }
+  .synqr-shell button { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
