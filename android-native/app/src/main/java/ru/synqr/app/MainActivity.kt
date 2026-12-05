@@ -149,6 +149,7 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(Unit){
         val id=prefs.getString("id",null);val token=prefs.getString("token",null)
         if(id!=null&&token!=null){runCatching{val p=Api.profile(token,id);user=SynqrUser(id,prefs.getString("email","")?: "",token,prefs.getString("refresh","")?:"",p.first,p.second)}}
+        delay(2600)
         ready=true
     }
     val nav= rememberNavController()
