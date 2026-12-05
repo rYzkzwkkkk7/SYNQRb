@@ -46,6 +46,7 @@ dependencies {
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
     implementation("io.ktor:ktor-client-android:3.3.2")
     implementation("com.google.zxing:core:3.5.3")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.caverock:androidsvg-aar:1.4")
     implementation("io.coil-kt:coil-compose:2.7.0")
 }
