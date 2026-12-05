@@ -563,9 +563,9 @@ function GuestProfile() {
     <h1 className="mt-3 text-3xl font-black tracking-tight md:text-4xl">Всё важное —<br/><span>в одном профиле</span></h1>
     <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed opacity-75">Войдите или создайте аккаунт, чтобы сохранять любимые бизнесы, управлять записями и получать уведомления.</p>
     <div className="synqr-guest-benefits">
-      <div><Ico n="calendar" s={20}/><span>Мои записи</span></div>
+      <div><Ico n="history" s={20}/><span>Мои записи</span></div>
       <div><Ico n="star" s={20}/><span>Избранное</span></div>
-      <div><Ico n="bell" s={20}/><span>Уведомления</span></div>
+      <div><Ico n="info" s={20}/><span>Уведомления</span></div>
     </div>
     <div className="synqr-guest-actions">
       <a href="#/auth" className="synqr-guest-login">Войти в SYNQR <span>→</span></a>
