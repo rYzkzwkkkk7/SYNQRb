@@ -475,9 +475,11 @@ class MainActivity : ComponentActivity() {
         else Scaffold(containerColor=Canvas,bottomBar={
             NavigationBar(containerColor=Color(0xFF071837)){
                 val current=nav.currentBackStackEntryAsState().value?.destination?.route
-                listOf(Triple("home","Главная",Icons.Default.Home),Triple("promo","Акции",Icons.Default.Percent),Triple("wallet","Кошелёк",Icons.Default.AccountBalanceWallet),Triple("qr","QR",Icons.Default.QrCode2),Triple("profile","Профиль",Icons.Default.Person)).forEach{(route,label,icon)->
-                    NavigationBarItem(selected=current==route,onClick={nav.navigate(route){launchSingleTop=true;popUpTo("home"){saveState=true};restoreState=true}},icon={Icon(icon,null)},label={Text(label,fontSize=10.sp)})
-                }
+                NavigationBarItem(selected=current=="home",onClick={nav.navigate("home"){launchSingleTop=true;popUpTo("home"){saveState=true};restoreState=true}},icon={Icon(Icons.Default.Home,null)},label={Text("Главная",fontSize=10.sp)})
+                NavigationBarItem(selected=current=="promo",onClick={nav.navigate("promo"){launchSingleTop=true;popUpTo("home"){saveState=true};restoreState=true}},icon={Icon(Icons.Default.Percent,null)},label={Text("Акции",fontSize=10.sp)})
+                NavigationBarItem(selected=current=="wallet",onClick={nav.navigate("wallet"){launchSingleTop=true;popUpTo("home"){saveState=true};restoreState=true}},icon={Icon(Icons.Default.AccountBalanceWallet,null)},label={Text("Кошелёк",fontSize=10.sp)})
+                NavigationBarItem(selected=current=="qr",onClick={nav.navigate("qr"){launchSingleTop=true;popUpTo("home"){saveState=true};restoreState=true}},icon={Icon(Icons.Default.QrCode2,null)},label={Text("QR",fontSize=10.sp)})
+                NavigationBarItem(selected=current=="profile",onClick={nav.navigate("profile"){launchSingleTop=true;popUpTo("home"){saveState=true};restoreState=true}},icon={Icon(Icons.Default.Person,null)},label={Text("Профиль",fontSize=10.sp)})
             }
         }){pad->
             NavHost(nav,"home",Modifier.padding(pad),enterTransition={fadeIn(tween(220))+slideInHorizontally{it/10}},exitTransition={fadeOut(tween(160))+slideOutHorizontally{-it/12}},popEnterTransition={fadeIn(tween(180))+slideInHorizontally{-it/12}},popExitTransition={fadeOut(tween(160))+slideOutHorizontally{it/12}}){
