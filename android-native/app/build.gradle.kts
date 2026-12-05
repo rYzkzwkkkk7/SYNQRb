@@ -47,4 +47,5 @@ dependencies {
     implementation("io.ktor:ktor-client-android:3.3.2")
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.caverock:androidsvg-aar:1.4")
+    implementation("io.coil-kt:coil-compose:2.7.0")
 }
