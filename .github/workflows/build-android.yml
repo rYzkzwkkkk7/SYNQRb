@@ -8,6 +8,9 @@ on:
       - '.github/workflows/build-android.yml'
       - 'package.json'
       - 'package-lock.json'
+      - '*.tsx'
+      - '*.ts'
+      - '*.css'
   push:
     branches: [main]
     paths:
@@ -15,6 +18,9 @@ on:
       - '.github/workflows/build-android.yml'
       - 'package.json'
       - 'package-lock.json'
+      - '*.tsx'
+      - '*.ts'
+      - '*.css'
   workflow_dispatch:
 
 permissions:
