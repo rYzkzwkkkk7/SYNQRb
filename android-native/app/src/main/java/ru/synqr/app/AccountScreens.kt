@@ -223,7 +223,7 @@ import kotlinx.coroutines.launch
                 if(pendingVerifications.isEmpty())Text("Новых заявок нет.",color=Muted)
                 pendingVerifications.forEach{v->
                     val biz=v.optJSONObject("businesses")
-                    SectionCard(biz?.optString("name")?:"Бизнес", "${biz?.optString("city").orEmpty()} · ${v.optString("created_at")}",Icons.Default.Verified){}
+                    SectionCard(biz?.optString("name")?:"Бизнес", "${biz?.optString("city").orEmpty()} · ${v.optString("created_at")}",Icons.Default.VerifiedUser){}
                     Text(v.optString("link"),color=Blue)
                     if(v.optString("reason").isNotBlank())Text("Причина: ${v.optString("reason")}",color=Muted)
                     OutlinedTextField(verifyReason,{verifyReason=it},label={Text("Причина решения")},modifier=Modifier.fillMaxWidth())
@@ -233,7 +233,7 @@ import kotlinx.coroutines.launch
                     }
                 }
                 Text("Бизнесы с подтверждением",fontWeight=FontWeight.Bold,color=Ink,modifier=Modifier.padding(top=16.dp))
-                verified.forEach{b->SectionCard(b.name,b.city,Icons.Default.Verified){}
+                verified.forEach{b->SectionCard(b.name,b.city,Icons.Default.VerifiedUser){}
                     OutlinedButton(enabled=!busy,onClick={busy=true;scope.launch{runCatching{Api.revokeVerification(user,b.id,verifyReason)}.onSuccess{verified=Api.adminVerifiedBusinesses(user);error="Подтверждение снято"}.onFailure{error=it.message?:"Не удалось снять знак"};busy=false}},modifier=Modifier.fillMaxWidth()){Text("Снять знак")}
                 }
             }
