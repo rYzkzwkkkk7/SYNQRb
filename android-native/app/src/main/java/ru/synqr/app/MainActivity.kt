@@ -164,6 +164,30 @@ internal object Api {
         return (0 until a.length()).map{val x=a.getJSONObject(it);Biz(x.getString("id"),x.optString("slug"),x.optString("name"),x.optJSONObject("business_categories")?.optString("name")?:"",x.optString("city"),x.optString("address"),x.optString("description"),x.optString("image_url"),x.optString("open_time","09:00"),x.optString("close_time","18:00"),(0 until (x.optJSONArray("days")?.length()?:0)).map{idx->x.getJSONArray("days").optInt(idx)}.ifEmpty{listOf(1,2,3,4,5,6)},x.optString("timezone","Europe/Moscow"))}
     }
 
+
+    suspend fun businessClients(user:SynqrUser,businessId:String):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/bookings?select=client_id,client_name,client_phone,starts_at,status&business_id=eq.${enc(businessId)}&order=starts_at.desc&limit=300",token=user.token))
+        val seen=mutableSetOf<String>();return (0 until a.length()).map{a.getJSONObject(it)}.filter{seen.add(it.optString("client_id"))}
+    }
+    suspend fun clientNotes(user:SynqrUser,businessId:String,clientId:String):List<JSONObject>{
+        val a=JSONArray(request("/rest/v1/business_client_notes?select=id,note,created_at&business_id=eq.${enc(businessId)}&client_id=eq.${enc(clientId)}&order=created_at.desc",token=user.token))
+        return (0 until a.length()).map{a.getJSONObject(it)}
+    }
+    suspend fun addClientNote(user:SynqrUser,businessId:String,clientId:String,note:String){
+        request("/rest/v1/business_client_notes","POST",user.token,JSONObject().put("business_id",businessId).put("client_id",clientId).put("note",note).put("created_by",user.id))
+    }
+    suspend fun loyaltySettings(user:SynqrUser,businessId:String):JSONObject{
+        val a=JSONArray(request("/rest/v1/business_loyalty_settings?select=enabled,points_per_100_rub&business_id=eq.${enc(businessId)}&limit=1",token=user.token))
+        return if(a.length()>0)a.getJSONObject(0) else JSONObject()
+    }
+    suspend fun saveLoyaltySettings(user:SynqrUser,businessId:String,enabled:Boolean,points:Double){
+        val row=JSONObject().put("business_id",businessId).put("enabled",enabled).put("points_per_100_rub",points).put("created_by",user.id).put("updated_by",user.id)
+        if(loyaltySettings(user,businessId).has("enabled"))request("/rest/v1/business_loyalty_settings?business_id=eq.${enc(businessId)}","PATCH",user.token,JSONObject().put("enabled",enabled).put("points_per_100_rub",points).put("updated_by",user.id))
+        else request("/rest/v1/business_loyalty_settings","POST",user.token,row)
+    }
+    suspend fun createPersonalOffer(user:SynqrUser,businessId:String,clientId:String,title:String,description:String,value:Int,starts:String,ends:String){
+        request("/rest/v1/business_personal_offers","POST",user.token,JSONObject().put("business_id",businessId).put("client_id",clientId).put("title",title).put("description",description).put("kind","percent").put("value",value).put("starts_on",starts).put("ends_on",ends).put("created_by",user.id))
+    }
     suspend fun ownerBookings(user:SynqrUser,businessId:String):List<JSONObject>{
         val a=JSONArray(request("/rest/v1/bookings?select=id,starts_at,status,svc_name,price_rub,duration_min,client_name,client_phone&business_id=eq.${enc(businessId)}&order=starts_at.desc",token=user.token))
         return (0 until a.length()).map{a.getJSONObject(it)}
