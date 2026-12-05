@@ -470,13 +470,22 @@ function Auth({ db, save, setUser, pre }: any) {
   )
 
   if (mode === 'choose') return (
-    <div className={card + ' space-y-4'}>
-      <div><h1 className="text-xl font-bold">Добро пожаловать в SYNQR</h1><p className="text-sm text-slate-500 mt-1">Выберите способ входа в аккаунт.</p></div>
-      <button className={pri + ' w-full'} onClick={() => { setLoginKind('regular'); setMode('login'); setMsg('') }}>Войти</button>
-      <button className={sec + ' w-full'} onClick={() => { setLoginKind('admin'); setMode('login'); setMsg('') }}>Войти как администратор</button>
-      <button className={sec + ' w-full'} disabled={otpBusy} onClick={telegramLogin}>Войти через Telegram</button>
-      <div className="text-center text-sm"><button className="text-brand font-semibold" onClick={() => { setLoginKind('regular'); setMode('register'); setMsg('') }}>Создать аккаунт</button></div>
-    </div>
+    <section className="synqr-auth-welcome">
+      <div className="synqr-auth-welcome-glow" aria-hidden="true" />
+      <div className="synqr-auth-brand"><span className="synqr-auth-brand-mark">S</span><span>SYN<span>QR</span></span></div>
+      <div className="synqr-auth-orbit" aria-hidden="true"><Ico n="qr" s={34}/><span>1 QR</span></div>
+      <p className="synqr-auth-eyebrow">ОДНА ЭКОСИСТЕМА · МНОГО ВОЗМОЖНОСТЕЙ</p>
+      <h1>Всё для бизнеса<br/><span>и клиентов</span></h1>
+      <p className="synqr-auth-description">Войдите, чтобы управлять записями, избранным и своим профилем. Или создайте аккаунт за пару минут.</p>
+      <div className="synqr-auth-actions">
+        <button className="synqr-auth-primary" onClick={() => { setLoginKind('regular'); setMode('login'); setMsg('') }}><Ico n="user" s={19}/> Войти в аккаунт <span>→</span></button>
+        <button className="synqr-auth-telegram" disabled={otpBusy} onClick={telegramLogin}><Ico n="send" s={19}/> Войти через Telegram</button>
+        <button className="synqr-auth-register" onClick={() => { setLoginKind('regular'); setMode('register'); setMsg('') }}>Создать новый аккаунт</button>
+        <button className="synqr-auth-admin" onClick={() => { setLoginKind('admin'); setMode('login'); setMsg('') }}>Вход для администратора</button>
+      </div>
+      {msg && <p role="status" className="synqr-auth-message">{msg}</p>}
+      <p className="synqr-auth-footnote">SYNQR — один QR-код, целая бизнес-экосистема</p>
+    </section>
   )
 
   return (
