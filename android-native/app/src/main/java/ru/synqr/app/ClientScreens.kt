@@ -61,7 +61,8 @@ import java.util.Locale
         Column(Modifier.padding(22.dp)){Text("Найти услугу",color=Color.White,fontWeight=FontWeight.Bold,fontSize=21.sp);Text("Каталог компаний и специалистов",color=Color.White.copy(.82f));Spacer(Modifier.height(16.dp));Text("Открыть каталог  →",color=Color.White,fontWeight=FontWeight.Bold)}
     }
     Spacer(Modifier.height(12.dp));SectionCard("Я предприниматель","Открыть кабинет бизнеса",Icons.Default.Storefront){nav.navigate("business")}
-    SectionCard("Сканировать QR","Открыть карточку бизнеса по QR-коду",Icons.Default.QrCodeScanner){nav.navigate("scanner")}\n    SectionCard("Мои записи","Планируемые и завершённые визиты",Icons.Default.CalendarMonth){nav.navigate("bookings")}
+    SectionCard("Сканировать QR","Открыть карточку бизнеса по QR-коду",Icons.Default.QrCodeScanner){nav.navigate("scanner")}
+    SectionCard("Мои записи","Планируемые и завершённые визиты",Icons.Default.CalendarMonth){nav.navigate("bookings")}
     SectionCard("Уведомления","Важные события и обновления",Icons.Default.Notifications){nav.navigate("notifications")}
 }
 @Composable internal fun CatalogScreen(nav:NavHostController)=Page{
