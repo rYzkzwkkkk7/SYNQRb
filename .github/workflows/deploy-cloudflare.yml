@@ -37,6 +37,20 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - name: Verify public DNS and HTTPS after deployment
+        if: always()
+        run: |
+          echo "=== Authoritative nameservers published for synqr.ru ==="
+          dig +time=5 +tries=1 NS synqr.ru
+          echo "=== Apex A/AAAA records ==="
+          dig +time=5 +tries=1 A synqr.ru
+          dig +time=5 +tries=1 AAAA synqr.ru
+          echo "=== www records ==="
+          dig +time=5 +tries=1 A www.synqr.ru
+          echo "=== HTTPS response: apex ==="
+          curl -sSIL --max-time 20 https://synqr.ru/ || true
+          echo "=== HTTPS response: www ==="
+          curl -sSIL --max-time 20 https://www.synqr.ru/ || true
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
