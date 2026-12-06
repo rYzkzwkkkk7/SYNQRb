@@ -44,6 +44,7 @@ export default function App() {
   const [q, setQ] = useState('')
   const [navMoreOpen, setNavMoreOpen] = useState(false)
   const [desktopProfileOpen, setDesktopProfileOpen] = useState(false)
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => { try { return localStorage.getItem('synqr_sidebar_collapsed') === 'true' } catch { return false } })
   const [desktopSnowSettingsOpen, setDesktopSnowSettingsOpen] = useState(false)
   const [snowEnabled, setSnowEnabled] = useState(() => { try { return localStorage.getItem('synqr_snow_enabled') !== 'false' } catch { return true } })
   const [snowLevel, setSnowLevel] = useState(() => { try { return Number(localStorage.getItem('synqr_snow_level') || '1') } catch { return 1 } })
@@ -58,6 +59,7 @@ export default function App() {
   }, [])
   useEffect(() => { setNavMoreOpen(false) }, [r.join('/')])
   useEffect(() => { try { localStorage.setItem('synqr_snow_enabled', String(snowEnabled)); localStorage.setItem('synqr_snow_level', String(snowLevel)) } catch {} }, [snowEnabled, snowLevel])
+  useEffect(() => { try { localStorage.setItem('synqr_sidebar_collapsed', String(desktopSidebarCollapsed)) } catch {} }, [desktopSidebarCollapsed])
 
   const switchToTestAccount = async (role: 'CLIENT' | 'BUSINESS') => {
     if (!sb) return
@@ -203,8 +205,8 @@ export default function App() {
   else if (r[0] === 'syncore') page = <SYNCORE user={user} />
   else if (r[0] === 'b') page = <Biz db={db} save={save} user={user} slug={r[1]} src={r[2]} />
   else if (r[0] === 'auth') page = <Auth db={db} save={save} setUser={setUser} pre={r[1]} />
-  else if (r[0] === 'cab') page = need('BUSINESS') || (r[1] === 'manage' ? <><Me db={db} save={save} user={user} /><div className="synqr-business-manager-backdrop" onClick={() => go('cab')}><section className="synqr-business-manager-modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><Cab db={db} save={save} user={user} /></section></div></> : <Me db={db} save={save} user={user} />)
-  else if (r[0] === 'me') page = !user ? <GuestProfile /> : <Me db={db} save={save} user={user} />
+  else if (r[0] === 'cab') page = need('BUSINESS') || (r[1] === 'manage' ? <><Me db={db} save={save} user={user} /><div className="synqr-business-manager-backdrop" onClick={() => go('cab')}><section className="synqr-business-manager-modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><Cab db={db} save={save} user={user} initialTab={r[2] || 'dash'} /></section></div></> : <Me db={db} save={save} user={user} />)
+  else if (r[0] === 'me') page = !user ? <GuestProfile /> : <Me db={db} save={save} user={user} initialTab={r[1] === 'tab' ? (r[2] || 'profile') : 'profile'} />
   else if (r[0] === 'admin') page = !user ? need('ADMIN') : !['ADMIN', 'OWNER'].includes(user.role) ? <div className={card}>Нет доступа к этому разделу.</div> : <Admin db={db} save={save} user={user} sub={r[2]} section={r[1]} onSwitch={switchToTestAccount} />
   else if (r[0] === 'promo') page = <Promo db={db} user={user} />
   else if (r[0] === 'wallet') page = !user ? need('X') : user.role === 'ADMIN' ? need('X') : <Wallet db={db} user={user} />
@@ -213,7 +215,7 @@ export default function App() {
 
   const mine = user?.role === 'BUSINESS' ? ['cab', 'Кабинет'] : ['ADMIN', 'OWNER'].includes(user?.role) ? ['admin', 'Админ'] : ['me', 'Профиль']
   const unread = user ? db.notes.filter((n: any) => n.userId === user.id && !n.read).length : 0
-  const desktopAdminAllowed = (key: string) => user?.role === 'OWNER' || (db.perms || []).some((x: any) => x.user_id === user?.id && (({st:['view_analytics'],mod:['moderate_business','manage_businesses'],biz:['manage_businesses','moderate_business'],usr:['block_users'],tf:['manage_tariffs'],fb:['view_complaints'],cat:['manage_businesses','manage_content'],bk:['view_analytics'],accounts:['owner_only']} as any)[key] || []).includes(x.perm))
+  const desktopAdminAllowed = (key: string) => user?.role === 'OWNER' || (db.perms || []).some((x: any) => x.user_id === user?.id && (({st:['view_analytics'],mod:['moderate_business','manage_businesses'],biz:['manage_businesses','moderate_business'],verify:['verify'],usr:['block_users'],tf:['manage_tariffs'],fb:['view_complaints'],cat:['manage_businesses','manage_content'],bk:['view_analytics'],accounts:['owner_only']} as any)[key] || []).includes(x.perm))
   const tab = (p: string, icon: string, label: string, dot = false) => <a href={'#/' + p} className={'relative flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold ' + (r[0] === p || (p === '' && r[0] === 'catalog') ? 'text-brand' : 'text-slate-500')}>
     <Ico n={icon} s={24} />{label}{dot && <span className="absolute top-0 right-[26%] w-2 h-2 rounded-full bg-red-500" />}
     {(r[0] === p || (p === '' && r[0] === 'catalog')) && <span className="absolute -bottom-2 h-[3px] w-9 rounded-full bg-brand" />}</a>
@@ -221,26 +223,27 @@ export default function App() {
   if (activeBlock) return <FrozenScreen reason={activeBlock.reason} until={activeBlock.until} />
 
   return (
-    <div className={"synqr-shell min-h-screen w-full " + (r[0] === "syncore" ? "pb-0" : "pb-28 md:pb-10") + (nativeApp ? " synqr-app-mode" : "")}>
+    <div className={"synqr-shell min-h-screen w-full " + (r[0] === "syncore" ? "pb-0" : "pb-28 md:pb-10") + (nativeApp ? " synqr-app-mode" : "") + (desktopSidebarCollapsed ? " synqr-sidebar-collapsed" : "")}>
       {snowEnabled && <div className="synqr-snowfall" aria-hidden="true" style={{ opacity: snowLevel === 0 ? 0.18 : snowLevel === 1 ? 0.38 : 0.62, "--snow-speed": snowLevel === 0 ? 1.45 : snowLevel === 1 ? 1 : 0.72 } as any}><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✧</span><span>❄</span><span>·</span></div>}
       {!sb && <div className="bg-amber-100 text-amber-900 text-xs px-4 py-2">Демо-режим: вход и данные работают только в этом браузере, это не серверная авторизация и не база данных.</div>}
       {!['b','u','auth','legal','terms','privacy','personal-data-consent','rules','business-rules','booking-rules','payments','public-offer','refunds','cookies'].includes(r[0]) && !nativeApp && <aside className="synqr-desktop-sidebar">
         <a href="#/" className="synqr-desktop-brand" aria-label="SYNQR — главная"><span className="synqr-desktop-mark">S</span><span><b>SYNQR</b><small>BUSINESS ECOSYSTEM</small></span></a>
+        <button type="button" className="synqr-desktop-sidebar-toggle" aria-label={desktopSidebarCollapsed ? 'Развернуть меню' : 'Свернуть меню'} title={desktopSidebarCollapsed ? 'Развернуть меню' : 'Свернуть меню'} onClick={() => setDesktopSidebarCollapsed(v => !v)}><Ico n={desktopSidebarCollapsed ? 'chevron-right' : 'chevron-left'} s={16}/></button>
         <div className="synqr-desktop-sidebar-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
         <nav className="synqr-desktop-nav">
           {(['ADMIN','OWNER'].includes(user?.role) ? [
-            ['Главная','#/admin','home','st'],['Пользователи','#/admin/users','userplus','usr'],['Бизнес','#/admin/business','wallet','biz'],['Клиенты','#/admin/users','user','usr'],['Записи','#/admin/bookings','history','bk'],['Услуги','#/admin/categories','grid','cat'],['Подписки','#/admin/tariffs','wallet','tf'],['Модерация','#/admin/moderation','shield','mod'],['Обратная связь','#/admin/feedback','headphones','fb'],['Аналитика','#/admin/stats','grid','st'],...(user?.role==='OWNER'?[['Аккаунты','#/admin/accounts','info','accounts']]:[])
+            ['Главная','#/admin','home','st'],['Пользователи','#/admin/users','userplus','usr'],['Бизнес','#/admin/business','wallet','biz'],['Верификация','#/admin/verify','check','verify'],['Записи','#/admin/bookings','history','bk'],['Услуги','#/admin/categories','grid','cat'],['Подписки','#/admin/tariffs','wallet','tf'],['Модерация','#/admin/moderation','shield','mod'],['Обратная связь','#/admin/feedback','headphones','fb'],['Аналитика','#/admin/stats','chart','st'],...(user?.role==='OWNER'?[['Аккаунты','#/admin/accounts','info','accounts']]:[])
           ] : user?.role === 'BUSINESS' ? [
-            ['Главная','#/','home'],['Мой бизнес','#/cab','wallet'],['Записи','#/cab','history'],['Услуги','#/cab/manage','grid'],['Клиенты','#/cab/manage','userplus'],['QR-код','#/qr','qr'],['Подписка','#/cab/manage','wallet'],['Обратная связь','#/support','headphones'],['Настройки','#/me','info']
+            ['Главная','#/','home'],['Мой бизнес','#/cab','wallet'],['Записи','#/cab/manage/bk','history'],['Услуги','#/cab/manage/svc','grid'],['Клиенты','#/cab/manage/crm','users'],['QR-код','#/cab/manage/qr','qr'],['Подписка','#/cab/manage/plan','crown'],['NEXUS','#/nexus','link'],['SYNCORE','#/syncore','network'],['Обратная связь','#/support','headphones'],['Настройки','#/cab/manage/profile','settings']
           ] : [
-            ['Главная','#/','home'],['Каталог','#/catalog','grid'],['Мои записи','#/me','history'],['Избранное','#/me','heart'],['QR-код','#/qr','qr'],['NEXUS','#/nexus','link'],['Обратная связь','#/support','headphones'],['Профиль','#/me','user']
-          ]).filter(([, , , key]: any) => !key || desktopAdminAllowed(key)).map(([label,href,icon,key]: any) => <a key={label} href={href} className={'synqr-desktop-nav-item '+((r[0]==='admin' && href==='#/admin' && !r[1]) || (r[0]==='admin' && href==='#/admin/'+({usr:'userplus',biz:'business',bk:'bookings',cat:'categories',tf:'tariffs',mod:'moderation',fb:'feedback',st:'stats',accounts:'accounts'} as any)[key]) || (href==='#/' && (!r[0] || r[0]==='catalog')) || (href==='#/cab' && r[0]==='cab') || (href==='#/me' && r[0]==='me') || (href==='#/catalog' && r[0]==='catalog') || (href==='#/qr' && r[0]==='qr') || (href==='#/support' && r[0]==='support') || (href==='#/nexus' && r[0]==='nexus') ? 'is-active':'')}><Ico n={icon} s={19}/><span>{label}</span></a>)}
+            ['Главная','#/','home'],['Каталог','#/catalog','grid'],['Мои записи','#/me/tab/bk','history'],['Избранное','#/me/tab/fav','heart'],['QR-код','#/qr','qr'],['NEXUS','#/nexus','link'],['Обратная связь','#/support','headphones'],['Профиль','#/me','user']
+          ]).filter(([, , , key]: any) => !key || desktopAdminAllowed(key)).map(([label,href,icon]: any) => <a key={label} href={href} title={label} className={'synqr-desktop-nav-item '+((location.hash || '#/') === href ? 'is-active':'')}><Ico n={icon} s={19}/><span>{label}</span></a>)}
         </nav>
         <div className="synqr-desktop-qr-card"><div className="synqr-desktop-qr-visual"><QRCodeSVG value="https://synqr.ru" size={76} bgColor="transparent" fgColor="#83DFFF" level="M"/></div><div><b>SYNQR</b><span>Сканируй возможности</span></div><small>1 QR CODE · WHOLE ECOSYSTEM</small></div>
         <div className="synqr-desktop-sidebar-foot">SYNQR · {new Date().getFullYear()}</div>
       </aside>}
       {!['b','u','auth','legal','terms','privacy','personal-data-consent','rules','business-rules','booking-rules','payments','public-offer','refunds','cookies'].includes(r[0]) && !nativeApp && <header className="synqr-desktop-header">
-        <div className="synqr-desktop-current"><span className="synqr-desktop-current-icon"><Ico n={r[0]==='admin'?'shield':r[0]==='cab'?'wallet':r[0]==='notifications'?'info':r[0]==='support'?'headphones':r[0]==='nexus'?'link':r[0]==='qr'?'qr':'home'} s={19}/></span><b>{r[0]==='admin'?(({users:'Пользователи',business:'Бизнес',bookings:'Записи',categories:'Услуги',tariffs:'Подписки',moderation:'Модерация',feedback:'Обратная связь',stats:'Аналитика',accounts:'Настройки'} as any)[r[1]]||'Админ панель'):r[0]==='cab'?'Бизнес':r[0]==='notifications'?'Уведомления':r[0]==='support'?'Обратная связь':r[0]==='nexus'?'NEXUS':r[0]==='qr'?'QR & Smart Link':r[0]==='me'?'Профиль':r[0]==='promo'?'Акции':r[0]==='wallet'?'SYNQRE':'Главная'}</b><i/><span>Платформа SYNQR</span></div>
+        <div className="synqr-desktop-current"><span className="synqr-desktop-current-icon"><Ico n={r[0]==='admin'?'shield':r[0]==='cab'?'wallet':r[0]==='notifications'?'info':r[0]==='support'?'headphones':r[0]==='nexus'?'link':r[0]==='syncore'?'network':r[0]==='qr'?'qr':'home'} s={19}/></span><b>{r[0]==='admin'?(({users:'Пользователи',business:'Бизнес',bookings:'Записи',categories:'Услуги',tariffs:'Подписки',moderation:'Модерация',feedback:'Обратная связь',stats:'Аналитика',accounts:'Настройки'} as any)[r[1]]||'Админ панель'):r[0]==='cab'?'Бизнес':r[0]==='notifications'?'Уведомления':r[0]==='support'?'Обратная связь':r[0]==='nexus'?'NEXUS':r[0]==='syncore'?'SYNCORE':r[0]==='qr'?'QR & Smart Link':r[0]==='me'?'Профиль':r[0]==='promo'?'Акции':r[0]==='wallet'?'SYNQRE':'Главная'}</b><i/><span>Платформа SYNQR</span></div>
         <label className="synqr-desktop-search"><Ico n="search" s={18}/><input placeholder="Найти бизнес или услугу..." value={q} onChange={e=>{setQ(e.target.value);if(r[0]!=='catalog')go('catalog')}}/><kbd>⌕</kbd></label>
         <a href="#/notifications" className="synqr-desktop-icon-button" aria-label="Уведомления"><Ico n="info" s={20}/>{unread>0&&<em>{unread>9?'9+':unread}</em>}</a>
         <div className="synqr-desktop-profile-wrap"><button type="button" className="synqr-desktop-profile" aria-expanded={desktopProfileOpen} onClick={()=>setDesktopProfileOpen(v=>!v)}><span className="synqr-desktop-avatar">{(user?.name||'Г').slice(0,1).toUpperCase()}</span><span><b>{user?.role==='OWNER'?'Владелец SYNQR':user?.role==='ADMIN'?'Администратор':user?.role==='BUSINESS'?'Бизнес аккаунт':user?.name||'Гость'}</b><small>{user?.role==='OWNER'?'OWNER':user?.role||'ГОСТЬ'}</small></span><Ico n="send" s={15}/></button>
