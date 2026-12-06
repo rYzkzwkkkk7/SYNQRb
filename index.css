@@ -1224,7 +1224,7 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
   .synqr-desktop-brand{padding-right:38px}
   .synqr-shell.synqr-sidebar-collapsed{padding-left:130px!important}
   .synqr-sidebar-collapsed .synqr-desktop-sidebar{width:82px;padding:20px 10px 14px}
-  .synqr-sidebar-collapsed .synqr-desktop-brand{justify-content:center;padding:2px 0 20px}
+  .synqr-sidebar-collapsed .synqr-desktop-brand{justify-content:center;padding:2px 0 56px}
   .synqr-sidebar-collapsed .synqr-desktop-brand>span:last-child,
   .synqr-sidebar-collapsed .synqr-desktop-sidebar-label,
   .synqr-sidebar-collapsed .synqr-desktop-nav-item>span,
