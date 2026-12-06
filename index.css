@@ -1214,3 +1214,34 @@ body:before{content:"❄      ✧             ❄          ✦       ❄";positi
   :root[data-synqr-theme="light"] .synqr-admin-table-user small{color:#6B7F9D}
   :root[data-synqr-theme="light"] .synqr-admin-table-scroll td:last-child a{background:#F3F8FF;color:#155EEF;border-color:rgba(21,94,239,.2)}
 }
+
+
+/* SYNQR desktop sidebar collapse: preserve icon navigation and reclaim workspace width. */
+@media(min-width:900px){
+  .synqr-desktop-sidebar{transition:width .22s ease,padding .22s ease}
+  .synqr-desktop-sidebar-toggle{position:absolute;top:24px;right:13px;z-index:2;display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(88,157,255,.25);border-radius:9px;background:rgba(9,43,94,.8);color:#BBD7FF;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+  .synqr-desktop-sidebar-toggle:hover{background:rgba(21,94,239,.32);border-color:rgba(0,207,255,.5);color:#fff}
+  .synqr-desktop-brand{padding-right:38px}
+  .synqr-shell.synqr-sidebar-collapsed{padding-left:130px!important}
+  .synqr-sidebar-collapsed .synqr-desktop-sidebar{width:82px;padding:20px 10px 14px}
+  .synqr-sidebar-collapsed .synqr-desktop-brand{justify-content:center;padding:2px 0 56px}
+  .synqr-sidebar-collapsed .synqr-desktop-brand>span:last-child,
+  .synqr-sidebar-collapsed .synqr-desktop-sidebar-label,
+  .synqr-sidebar-collapsed .synqr-desktop-nav-item>span,
+  .synqr-sidebar-collapsed .synqr-desktop-qr-card,
+  .synqr-sidebar-collapsed .synqr-desktop-sidebar-foot{display:none}
+  .synqr-sidebar-collapsed .synqr-desktop-mark{width:48px;height:48px}
+  .synqr-sidebar-collapsed .synqr-desktop-sidebar-toggle{top:82px;right:25px}
+  .synqr-sidebar-collapsed .synqr-desktop-nav{padding-top:12px;gap:8px}
+  .synqr-sidebar-collapsed .synqr-desktop-nav-item{justify-content:center;min-height:46px;padding:0;border-radius:14px}
+  .synqr-sidebar-collapsed .synqr-desktop-nav-item svg{width:21px;height:21px}
+  .synqr-sidebar-collapsed .synqr-desktop-header{left:130px}
+  .synqr-sidebar-collapsed .synqr-main{padding-left:clamp(18px,2vw,34px);padding-right:clamp(18px,2vw,34px)}
+}
+@media(min-width:900px) and (max-width:1099px){
+  .synqr-shell.synqr-sidebar-collapsed{padding-left:108px!important}
+  .synqr-sidebar-collapsed .synqr-desktop-sidebar{width:70px;padding:16px 7px 12px}
+  .synqr-sidebar-collapsed .synqr-desktop-mark{width:42px;height:42px;font-size:31px}
+  .synqr-sidebar-collapsed .synqr-desktop-sidebar-toggle{top:72px;right:19px}
+  .synqr-sidebar-collapsed .synqr-desktop-header{left:108px}
+}

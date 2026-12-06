@@ -39,7 +39,7 @@ export default function Admin({ db, save, user, sub, section, onSwitch }: any) {
   }
   const tabs = allTabs.filter(([k]) => permissionMap[k].some(can))
   const tabKey = tabs.map(([k]) => k).join('|')
-  const sectionMap: Record<string,string> = { users:'usr', business:'biz', bookings:'bk', categories:'cat', tariffs:'tf', moderation:'mod', feedback:'fb', stats:'st', accounts:'accounts' }
+  const sectionMap: Record<string,string> = { users:'usr', business:'biz', verify:'verify', bookings:'bk', categories:'cat', tariffs:'tf', moderation:'mod', feedback:'fb', stats:'st', accounts:'accounts' }
   useEffect(() => {
     if (sub) {
       setTab('usr')

@@ -10,8 +10,9 @@ const tile = 'rounded-2xl border border-[#244879] bg-[linear-gradient(145deg,#10
 const blue = 'rounded-2xl bg-gradient-to-r from-[#0878FF] to-[#155EEF] px-4 py-3 text-white font-bold shadow-[0_8px_24px_-12px_#0878FF] active:scale-[.98] transition'
 const field = 'w-full rounded-xl border border-[#294A7B] bg-[#08172F] text-white px-3 py-3 text-sm outline-none focus:border-[#00B8FF]'
 
-export default function Me({ db, save, user }: any) {
-  const [tab, setTab] = useState('profile')
+export default function Me({ db, save, user, initialTab = 'profile' }: any) {
+  const [tab, setTab] = useState(initialTab)
+  useEffect(() => { setTab(initialTab || 'profile') }, [initialTab])
   const [settings, setSettings] = useState(false)
   const [hasSyncoreAccess, setHasSyncoreAccess] = useState(false)
   const [businessMemberships, setBusinessMemberships] = useState<any[]>([])
