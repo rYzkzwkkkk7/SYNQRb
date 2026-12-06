@@ -444,3 +444,19 @@ button { touch-action: manipulation; }
     border-color: rgba(21,94,239,.2) !important;
   }
 }
+
+
+/* Light theme footer must use readable light surfaces and dark service information. */
+:root[data-synqr-theme="light"] .synqr-shell .synqr-footer>div{
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(239,246,255,.96))!important;
+  border-color:rgba(21,94,239,.16)!important;
+  color:#10234A!important;
+  box-shadow:0 14px 36px -25px rgba(16,54,120,.25)!important;
+}
+:root[data-synqr-theme="light"] .synqr-shell .synqr-footer p,
+:root[data-synqr-theme="light"] .synqr-shell .synqr-footer .text-slate-500,
+:root[data-synqr-theme="light"] .synqr-shell .synqr-footer .text-slate-400{
+  color:#526582!important;
+}
+:root[data-synqr-theme="light"] .synqr-shell .synqr-footer a{color:#405777!important}
+:root[data-synqr-theme="light"] .synqr-shell .synqr-footer a:hover{color:#155EEF!important}
