@@ -5,15 +5,16 @@ import { card, pri, sec, dng, inp, Field, Area, Pill, Badge, Empty, Msg, QR, Not
 import { todayInZone } from './time.js'
 import { ImageUpload } from './Upload'
 
-export default function Cab({ db, save, user }: any) {
+export default function Cab({ db, save, user, initialTab = 'dash' }: any) {
   const ownedBusinesses = db.biz.filter((b: any) => b.owner === user.id)
   const [selectedBiz, setSelectedBiz] = useState(''), [businessPickerOpen, setBusinessPickerOpen] = useState(false)
   const mine = ownedBusinesses.find((b: any) => b.id === selectedBiz) || ownedBusinesses[0]
-  const [tab, setTab] = useState('dash'), [sectionOpen, setSectionOpen] = useState(false), [msg, setMsg] = useState(''), [sel, setSel] = useState(''), [view, setView] = useState('list'), [eid, setEid] = useState('')
+  const [tab, setTab] = useState(initialTab), [sectionOpen, setSectionOpen] = useState(initialTab !== 'dash'), [msg, setMsg] = useState(''), [sel, setSel] = useState(''), [view, setView] = useState('list'), [eid, setEid] = useState('')
   const [f, setF] = useState<any>(mine || { name: '', cat: db.cats[0], desc: '', addr: '', phone: '', city: '', ownerName: user.name, img: '', timezone: 'Europe/Moscow' })
   const [ns, setNs] = useState({ name: '', price: '', min: '', desc: '' }), [ne, setNe] = useState({ name: '', photo: '' })
   const [sc, setSc] = useState<any>(null)
   useEffect(() => { if (mine) { setF({ ...mine }); setSc(null); setMsg(''); setSel(''); setEid('') } }, [mine?.id])
+  useEffect(() => { if (initialTab) { setTab(initialTab); setSectionOpen(initialTab !== 'dash') } }, [initialTab])
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
   const upd = (fn: (b: any) => void) => save((d: any) => { const target = d.biz.find((b: any) => b.id === mine.id && b.owner === user.id); if (target) fn(target) })
 
